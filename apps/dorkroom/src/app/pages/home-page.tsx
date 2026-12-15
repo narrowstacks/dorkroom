@@ -5,10 +5,40 @@ import {
   CalculatorIcon,
   GitBranch,
   HandCoins,
+  Search,
   ShieldCheck,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { SearchPanel } from '../../components/search/search-panel';
+import { lazy, Suspense, useEffect, useState } from 'react';
+
+// The search panel brings the answer engine (searchHome, the film and recipe
+// catalog, every calculator's maths) with it: about a third of this page's
+// code. Loading it on its own lets the hero, and with it the wordmark that is
+// the page's largest paint, render without waiting for it.
+const SearchPanel = lazy(() =>
+  import('../../components/search/search-panel').then((module) => ({
+    default: module.SearchPanel,
+  }))
+);
+
+/**
+ * Stands in for the search panel while it loads: the box's outline, and
+ * about the height the panel takes at each width (its example answer and
+ * matches), so the tools below do not jump when it arrives. Not interactive,
+ * so hidden from assistive tech.
+ */
+function SearchPanelPlaceholder() {
+  return (
+    <div
+      aria-hidden
+      className="flex flex-col gap-4 min-h-[54rem] sm:min-h-[47rem] md:min-h-[46rem] lg:min-h-[34rem]"
+    >
+      <div className="relative w-full rounded-xl border border-[color:var(--color-border-primary)] bg-[color:var(--color-background)] py-3.5 pl-12 pr-12 text-base text-[color:var(--color-text-tertiary)] sm:text-lg">
+        <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2" />
+        Ask: hp5 at 800 in dd-x
+      </div>
+    </div>
+  );
+}
 
 export function HomePage() {
   const { data: stats, isPending: isStatsLoading } = useStats();
@@ -64,7 +94,9 @@ export function HomePage() {
             ))}
           </p>
         </div>
-        <SearchPanel variant="hero" />
+        <Suspense fallback={<SearchPanelPlaceholder />}>
+          <SearchPanel variant="hero" />
+        </Suspense>
       </div>
 
       {/* Tools Grid */}
