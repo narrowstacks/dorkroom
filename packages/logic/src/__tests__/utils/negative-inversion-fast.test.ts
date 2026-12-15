@@ -11,13 +11,26 @@ import {
   type RgbaImage,
 } from '../../utils/negative-inversion';
 
-/** Deterministic noise over every 8-bit value, so each table entry is hit. */
+/**
+ * Every 8-bit value in each channel (the first 256 pixels sweep them), then
+ * deterministic noise for mixed colours.
+ */
 function noiseImage(width: number, height: number, seed: number): RgbaImage {
   const data = new Uint8ClampedArray(width * height * 4);
-  let s = seed;
-  for (let i = 0; i < data.length; i++) {
-    s = (s * 1103515245 + 12345) & 0x7fffffff;
-    data[i] = i % 4 === 3 ? 255 : s % 256;
+  let s = seed >>> 0;
+  for (let p = 0; p < width * height; p++) {
+    const i = p * 4;
+    if (p < 256) {
+      data[i] = p;
+      data[i + 1] = 255 - p;
+      data[i + 2] = (p * 7) & 255;
+    } else {
+      for (let c = 0; c < 3; c++) {
+        s = (Math.imul(s, 1103515245) + 12345) >>> 0;
+        data[i + c] = s >>> 24;
+      }
+    }
+    data[i + 3] = 255;
   }
   return { width, height, data };
 }
