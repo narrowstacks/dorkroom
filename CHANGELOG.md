@@ -19,6 +19,7 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 
 ### Changed
 
+- **The negative inverter is about 10x faster without a GPU.** In browsers without WebGL, converting and exporting colour negatives now takes about a tenth of the time (black and white, about a third), with identical output.
 - **Slimmer page headers.** Every tool page now opens with a single title row instead of a large header card, so the calculator starts higher on the screen. The short description of each tool is one tap away behind the info button next to the title. On the Border Calculator the title sits at the top of the preview card.
 - **Recipes match the films list.** On /development, the recipe table and cards now sit on a solid background instead of showing the page's gradient. Sort headings use the same arrows as /films and tell screen readers the sort direction, and an empty result now has a Clear filters button.
 - **A tidier film page.** Film details now open with ISO, type, reciprocity and grain together at the top, then About and any manufacturer notes. Grain is capitalized the same way for every film. The film page no longer shows the date a film was added to the database. (#669)
