@@ -78,6 +78,30 @@ describe('VolumeMixer', () => {
     expect(input).toHaveValue(25.4);
   });
 
+  it('draws one block per part for a small ratio, developer first', () => {
+    renderMixer({ dilutionString: '1+2' });
+    const bar = screen.getByTestId('mix-ratio-bar');
+    expect(bar).toHaveAttribute('aria-hidden', 'true');
+    const blocks = [...bar.children];
+    expect(blocks).toHaveLength(3);
+    expect(blocks[0].className).toContain('--color-brand');
+    expect(blocks[1].className).not.toContain('--color-brand');
+  });
+
+  it('draws two proportional blocks for a thin ratio, keeping the developer visible', () => {
+    renderMixer({ dilutionString: '1+31' });
+    const blocks = [...screen.getByTestId('mix-ratio-bar').children];
+    expect(blocks).toHaveLength(2);
+    expect(blocks[0]).toHaveStyle({ flexGrow: '1' });
+    expect(blocks[1]).toHaveStyle({ flexGrow: '31' });
+    expect(blocks[0].className).toContain('min-w-1.5');
+  });
+
+  it('draws no bar for stock', () => {
+    renderMixer({ dilutionString: 'Stock' });
+    expect(screen.queryByTestId('mix-ratio-bar')).toBeNull();
+  });
+
   it('sizes the touch controls only with presets', () => {
     const { unmount } = renderMixer({ dilutionString: '1+1' });
     expect(screen.getByLabelText('Total volume').className).not.toContain(

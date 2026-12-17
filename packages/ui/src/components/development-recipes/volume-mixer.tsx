@@ -16,6 +16,7 @@ import { useVolume } from '../../contexts/volume-context';
 import { cn } from '../../lib/cn';
 import { NumberInput } from '../number-input';
 import { VolumeUnitToggle } from '../volume-unit-toggle';
+import { MixRatioBar } from './mix-ratio-bar';
 import { RecipeChoiceChips } from './recipe-choice-chips';
 
 interface VolumeMixerProps {
@@ -160,23 +161,34 @@ export function VolumeMixer({
         </div>
       </div>
 
-      {/* Results */}
-      <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-lg border border-secondary bg-border-muted p-3">
-          <div className="text-xs uppercase tracking-wide text-muted mb-1">
-            Developer
+      {/* Results: the ratio drawn, then the two amounts at its ends */}
+      <div className="space-y-2">
+        <MixRatioBar parsed={parsed} />
+        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+          <div>
+            <div className="flex items-center gap-1.5 text-xs uppercase tracking-wide text-tertiary">
+              <span
+                aria-hidden="true"
+                className="size-2 rounded-full bg-[color:var(--color-brand)]"
+              />
+              Developer
+            </div>
+            <p className="text-lg font-semibold text-primary tabular-nums">
+              {formatVolume(volumes.concentrate, unit)}
+            </p>
           </div>
-          <p className="text-lg font-semibold text-primary">
-            {formatVolume(volumes.concentrate, unit)}
-          </p>
-        </div>
-        <div className="rounded-lg border border-secondary bg-border-muted p-3">
-          <div className="text-xs uppercase tracking-wide text-muted mb-1">
-            Water
+          <div className="text-right">
+            <div className="flex items-center justify-end gap-1.5 text-xs uppercase tracking-wide text-tertiary">
+              <span
+                aria-hidden="true"
+                className="size-2 rounded-full bg-[color:var(--color-border-primary)]"
+              />
+              Water
+            </div>
+            <p className="text-lg font-semibold text-primary tabular-nums">
+              {formatVolume(volumes.water, unit)}
+            </p>
           </div>
-          <p className="text-lg font-semibold text-primary">
-            {formatVolume(volumes.water, unit)}
-          </p>
         </div>
       </div>
 

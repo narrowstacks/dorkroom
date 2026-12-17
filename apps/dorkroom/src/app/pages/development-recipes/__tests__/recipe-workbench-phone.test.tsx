@@ -301,10 +301,10 @@ describe('the phone workbench', () => {
     spy.mockRestore();
   });
 
-  it('flags a recipe away from 20C under the time and in the picker, not in the header', async () => {
+  it('flags a recipe away from 20C beside the time and in the picker, not in the header', async () => {
     renderWorkbench({ search: `?recipe=${RECIPES.hp5Xtol24C.uuid}` });
     await panelHeading();
-    expect(screen.getAllByText('High temp 24°C (75.2°F)')).toHaveLength(1);
+    expect(screen.getAllByText('High · 75.2°F')).toHaveLength(1);
     expect(within(button(/^Recipe/)).queryByText(/High temp/)).toBeNull();
     expect(screen.queryByText(/^at 24°C/)).toBeNull();
     fireEvent.click(button(/^Recipe/));
@@ -418,12 +418,14 @@ describe('the phone menu', () => {
   it('switches C and F', async () => {
     renderWorkbench({ search: `?${pair}` });
     await panelHeading();
-    expect(screen.getAllByText(/^at 20°C/).length).toBeGreaterThan(0);
+    const temp = () =>
+      screen.getByText('Temp', { selector: 'dt' }).nextElementSibling;
+    expect(temp()).toHaveTextContent('20°C68°F');
     const menu = await openMenu();
     fireEvent.click(
       within(menu).getByRole('switch', { name: /Switch to Fahrenheit/ })
     );
-    expect(screen.getAllByText(/^at 68°F/).length).toBeGreaterThan(0);
+    expect(temp()).toHaveTextContent('68°F20°C');
   });
 
   it('Saved narrows the pickers to saved recipes', async () => {
@@ -605,7 +607,7 @@ describe('crossing the breakpoint', () => {
       })
     ).toBeNull();
     expect(heading()).toHaveTextContent('Ilford HP5 Plus in Kodak XTOL');
-    expect(screen.getAllByText(/^High temp 24°C/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('High · 75.2°F').length).toBeGreaterThan(0);
     expect(volume()).toHaveValue(750);
     expect(button('Save')).toBeVisible();
 
