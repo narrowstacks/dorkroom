@@ -157,26 +157,38 @@ export const RecipePickerSheet: FC<RecipePickerSheetProps> = ({
   emptyText,
   children,
   focusRowRequest,
-}) => (
-  <ResponsiveModal
-    isOpen={isOpen}
-    onClose={onClose}
-    title={title}
-    isMobile
-    closeButtonClassName={SHEET_CLOSE_BUTTON}
-    drawerBodyClassName={SHEET_DRAWER_BODY}
-    returnFocus={returnFocus}
-  >
-    <PickerBody
-      options={options}
-      selectedValue={selectedValue}
-      onSelect={onSelect}
+}) => {
+  // Counts the opens. The closed sheet stays mounted while it slides out, so
+  // one reopened before it is gone would otherwise keep its old filter.
+  const [{ wasOpen, opens }, setOpens] = useState({
+    wasOpen: isOpen,
+    opens: 0,
+  });
+  if (isOpen !== wasOpen) {
+    setOpens({ wasOpen: isOpen, opens: isOpen ? opens + 1 : opens });
+  }
+  return (
+    <ResponsiveModal
+      isOpen={isOpen}
       onClose={onClose}
-      filterLabel={filterLabel}
-      emptyText={emptyText}
-      focusRowRequest={focusRowRequest}
+      title={title}
+      isMobile
+      closeButtonClassName={SHEET_CLOSE_BUTTON}
+      drawerBodyClassName={SHEET_DRAWER_BODY}
+      returnFocus={returnFocus}
     >
-      {children}
-    </PickerBody>
-  </ResponsiveModal>
-);
+      <PickerBody
+        key={opens}
+        options={options}
+        selectedValue={selectedValue}
+        onSelect={onSelect}
+        onClose={onClose}
+        filterLabel={filterLabel}
+        emptyText={emptyText}
+        focusRowRequest={focusRowRequest}
+      >
+        {children}
+      </PickerBody>
+    </ResponsiveModal>
+  );
+};

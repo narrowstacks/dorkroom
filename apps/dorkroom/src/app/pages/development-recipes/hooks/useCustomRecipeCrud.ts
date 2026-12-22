@@ -30,7 +30,8 @@ export interface UseCustomRecipeCrudReturn {
   /** Opens the delete confirmation modal */
   handleDeleteCustomRecipe: (view: DevelopmentCombinationView) => void;
   /** Confirms and performs the deletion (called from modal) */
-  confirmDeleteCustomRecipe: () => Promise<void>;
+  /** Whether the recipe is gone. Storage can refuse, and the dialog then stays. */
+  confirmDeleteCustomRecipe: () => boolean;
 }
 
 /**
@@ -125,9 +126,9 @@ export function useCustomRecipeCrud({
     [openDeleteConfirm]
   );
 
-  const confirmDeleteCustomRecipe = useCallback(async () => {
+  const confirmDeleteCustomRecipe = useCallback(() => {
     if (!deleteConfirmRecipe) {
-      return;
+      return false;
     }
 
     setIsDeleting(true);
@@ -138,10 +139,12 @@ export function useCustomRecipeCrud({
       trackEvent('recipe_deleted', { scope: 'single' });
 
       closeDeleteConfirm();
+      return true;
     } catch (error) {
       debugError('Failed to delete custom recipe:', error);
       showToast('Failed to delete the recipe. Please try again.', 'error');
       setIsDeleting(false);
+      return false;
     }
   }, [
     deleteConfirmRecipe,

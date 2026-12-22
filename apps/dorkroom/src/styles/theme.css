@@ -1331,6 +1331,12 @@
   box-shadow: none !important;
 }
 
+/* A tint over the inverted active item would be a third colour. */
+[data-theme="high-contrast"] .nav-icon-tile,
+[data-theme="darkroom"] .nav-icon-tile {
+  background-color: transparent !important;
+}
+
 [data-theme="high-contrast"] .backdrop-blur,
 [data-theme="darkroom"] .backdrop-blur,
 [data-theme="high-contrast"] .backdrop-blur-sm,

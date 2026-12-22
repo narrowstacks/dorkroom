@@ -331,7 +331,10 @@ const keysNamedByOwnWords = (
       .map(([key]) => key)
   );
 
-/** Pairs whose names cover every word of the query. Numbers are read later. */
+/**
+ * Pairs whose names cover every word of the query. Numbers are read later. Takes
+ * every pair, whatever the scope, so narrowing it never changes what a name means.
+ */
 function matchPairs(
   index: RecipeIndex,
   { tokens, beforeDeveloperWord }: RecipeQuery,
@@ -358,7 +361,7 @@ function matchPairs(
   const developersByOwnWords = keysNamedByOwnWords(developerWords, tokens);
 
   const matches: PairMatch[] = [];
-  for (const [filmKey, byDeveloper] of index.pairs) {
+  for (const [filmKey, byDeveloper] of index.allPairs) {
     const byFilm = filmUsed.get(filmKey) ?? [];
     for (const [developerKey, recipes] of byDeveloper) {
       const byDeveloperName = developerUsed.get(developerKey) ?? [];
@@ -512,8 +515,11 @@ export function searchRecipes(
   const nameNumbers = new Set(matches.flatMap(({ claims }) => claims));
 
   const best = new Map<string, RecipeSearchHit>();
-  for (const match of matches) {
-    const { filmKey, developerKey, recipes } = match;
+  for (const named of matches) {
+    const { filmKey, developerKey } = named;
+    const recipes = index.pairs.get(filmKey)?.get(developerKey);
+    if (!recipes) continue;
+    const match = { ...named, recipes };
     const filmEntry = index.films.get(filmKey);
     const developerEntry = index.developers.get(developerKey);
     if (!filmEntry || !developerEntry) continue;

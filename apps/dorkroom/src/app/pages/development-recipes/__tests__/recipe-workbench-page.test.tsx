@@ -1067,6 +1067,10 @@ describe('review fixes', () => {
     localStorage.setItem = setItem;
     expect(screen.getByRole('dialog', { name: 'Delete Recipe' })).toBeVisible();
     expect(confirm.contains(document.activeElement)).toBe(true);
+
+    // Nothing was deleted, so the recipe is still the open one.
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Cancel' }));
+    expect(button('Delete')).toBeInTheDocument();
   });
 
   it('S4: accepting a shared recipe focuses the heading it opened', async () => {

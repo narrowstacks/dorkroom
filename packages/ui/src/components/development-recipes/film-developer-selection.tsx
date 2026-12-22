@@ -32,6 +32,7 @@ interface FilmDeveloperSelectionProps {
    * the inputs carry no clear control.
    */
   layout?: 'columns' | 'stacked';
+  className?: string;
 }
 
 export function FilmDeveloperSelection({
@@ -44,6 +45,7 @@ export function FilmDeveloperSelection({
   developerOptions,
   needs,
   layout = 'columns',
+  className,
 }: FilmDeveloperSelectionProps) {
   const filmSelectRef = useRef<SearchableSelectHandle>(null);
   useImperativeHandle(ref, () => ({
@@ -63,7 +65,7 @@ export function FilmDeveloperSelection({
     );
 
   return (
-    <div className="relative z-10">
+    <div className={cn('relative z-10', className)}>
       <div
         className={cn('grid grid-cols-1 gap-4', !isStacked && 'md:grid-cols-2')}
       >
