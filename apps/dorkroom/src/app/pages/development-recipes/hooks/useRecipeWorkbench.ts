@@ -130,6 +130,7 @@ export function useRecipeWorkbench(url: RecipeUrlBinding) {
       customRecipeFilter: scopeFilters.customRecipeFilter,
       favoritesOnly: scopeFilters.favoritesOnly,
       selectedRecipeId: openView ? recipeIdOf(openView) : null,
+      isSettled: isSeeded,
     },
     catalog.urlRecipesByUuid
   );

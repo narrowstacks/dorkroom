@@ -44,6 +44,9 @@ export interface RecipeSearchSheetProps {
   returnFocus?: RefObject<HTMLElement | null>;
 }
 
+/** Shown while the box is empty, beside its own "hp5 800 xtol" placeholder. */
+const EXAMPLES = ['tri-x d-76', 'fp4 rodinal'] as const;
+
 /**
  * The phone's search: nearly full height from the start, so the keyboard coming
  * up does not push the page around. `vh` in the inline limit, because Chromium 80
@@ -92,6 +95,25 @@ export const RecipeSearchSheet: FC<RecipeSearchSheetProps> = ({
           className="m-0.5 shrink-0"
         />
         {children}
+        {query.trim() === '' && (
+          <div className="flex shrink-0 flex-wrap items-center gap-2 px-0.5 pt-1">
+            <span className="mr-1 text-sm text-tertiary">Try</span>
+            {EXAMPLES.map((example) => (
+              <button
+                key={example}
+                type="button"
+                onClick={() => {
+                  onQueryChange(example);
+                  // This button unmounts now, which would drop focus to the body.
+                  inputRef.current?.focus();
+                }}
+                className="min-h-11 rounded-full border-1 border-secondary px-4 text-sm text-primary transition-colors hoverable-action-btn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-focus-ring)]"
+              >
+                {example}
+              </button>
+            ))}
+          </div>
+        )}
         <RecipeSearchResults
           query={resultsQuery ?? query}
           result={result}

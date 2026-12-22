@@ -8,12 +8,15 @@ import {
   RecipeSearchResults,
   SavedRecipes,
 } from '@dorkroom/ui/development-recipes';
+import { RotateCcw } from 'lucide-react';
 import { useLayoutEffect, useRef } from 'react';
 import type { RecipeWorkbench } from '../hooks/useRecipeWorkbench';
 import { UnresolvedCustomRecipes } from './unresolved-custom-recipes';
 import {
   AddImportButtons,
+  PromptHeading,
   PromptNote,
+  QUIET_BUTTON,
   SIDE_BUTTON,
   WorkbenchBanners,
   WorkbenchPanel,
@@ -94,37 +97,43 @@ export function WorkbenchWideLayout({ wb }: { wb: RecipeWorkbench }) {
               'flex min-w-0 flex-col gap-4',
               isOpen
                 ? 'shrink-0 md:w-72 lg:w-80'
-                : 'mx-auto w-full max-w-[720px] pt-[clamp(1rem,8vh,5rem)]'
+                : 'mx-auto w-full max-w-[720px] pt-[clamp(1rem,9vh,6rem)]'
             )}
           >
-            <h1
-              id="workbench-title"
+            {isOpen ? (
+              <h1 id="workbench-title" className="sr-only">
+                What are you developing?
+              </h1>
+            ) : (
+              <PromptHeading />
+            )}
+            <div
               className={cn(
+                'flex flex-col',
                 isOpen
-                  ? 'sr-only'
-                  : 'text-3xl font-semibold tracking-tight text-primary md:text-4xl'
+                  ? 'gap-4'
+                  : 'mt-2 gap-5 rounded-2xl border-1 border-primary bg-[color:var(--color-surface)] p-6'
               )}
             >
-              What are you developing?
-            </h1>
-            <FilmDeveloperSelection
-              ref={wb.pickersRef}
-              layout={isOpen ? 'stacked' : 'columns'}
-              needs={wb.needs}
-              selectedFilm={film?.key ?? ''}
-              onFilmChange={wb.selectFilm}
-              filmOptions={wb.filmOptions}
-              selectedDeveloper={developer?.key ?? ''}
-              onDeveloperChange={wb.selectDeveloper}
-              developerOptions={wb.developerOptions}
-            />
-            <PromptNote wb={wb} />
-            <RecipeSearchBox
-              label="Or search"
-              value={wb.query}
-              onChange={wb.setQuery}
-              onEnter={() => firstResultRef.current?.focus()}
-            />
+              <FilmDeveloperSelection
+                ref={wb.pickersRef}
+                layout={isOpen ? 'stacked' : 'columns'}
+                needs={wb.needs}
+                selectedFilm={film?.key ?? ''}
+                onFilmChange={wb.selectFilm}
+                filmOptions={wb.filmOptions}
+                selectedDeveloper={developer?.key ?? ''}
+                onDeveloperChange={wb.selectDeveloper}
+                developerOptions={wb.developerOptions}
+              />
+              <PromptNote wb={wb} />
+              <RecipeSearchBox
+                label="Or search"
+                value={wb.query}
+                onChange={wb.setQuery}
+                onEnter={() => firstResultRef.current?.focus()}
+              />
+            </div>
             <RecipeScopeFilter value={wb.scope} onChange={wb.changeScope} />
 
             {showResults ? (
@@ -151,17 +160,18 @@ export function WorkbenchWideLayout({ wb }: { wb: RecipeWorkbench }) {
               onDelete={wb.deleteRecipe}
             />
 
-            <div className="flex flex-wrap gap-2">
+            <div className={cn('flex flex-wrap gap-2', !isOpen && '-ml-3')}>
               {wb.canStartOver && (
                 <button
                   type="button"
                   onClick={wb.startOver}
-                  className={SIDE_BUTTON}
+                  className={isOpen ? SIDE_BUTTON : QUIET_BUTTON}
                 >
+                  <RotateCcw aria-hidden="true" className="size-4" />
                   Start over
                 </button>
               )}
-              <AddImportButtons wb={wb} />
+              <AddImportButtons wb={wb} isQuiet={!isOpen} />
             </div>
           </section>
 

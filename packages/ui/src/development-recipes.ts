@@ -26,6 +26,7 @@ export { RecipeSearchSheet } from './components/development-recipes/recipe-searc
 export { SHEET_CLOSE_BUTTON } from './components/development-recipes/recipe-sheet-classes';
 export type { SavedRecipe } from './components/development-recipes/saved-recipes';
 export { SavedRecipes } from './components/development-recipes/saved-recipes';
+export { StepMark } from './components/development-recipes/step-mark';
 export { SharedRecipeModal } from './components/development-recipes/shared-recipe-modal';
 export { SharedTemperatureNote } from './components/development-recipes/shared-temperature-note';
 export { TemperatureUnitToggle } from './components/development-recipes/temperature-unit-toggle';

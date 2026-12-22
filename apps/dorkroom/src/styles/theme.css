@@ -352,6 +352,7 @@
   --accent-amber-gradient: none;
   --accent-rose-text: #ff0000;
   --accent-rose-border: #ff0000;
+  --accent-rose-gradient: none;
   --accent-cyan-text: #ff0000;
   --accent-cyan-border: #ff0000;
   --accent-cyan-gradient: none;
@@ -565,6 +566,11 @@
     in oklab,
     oklch(64.5% 0.246 16.439) 50%,
     transparent
+  );
+  --accent-rose-gradient: linear-gradient(
+    to bottom right,
+    color-mix(in oklab, oklch(64.5% 0.246 16.439) 20%, transparent),
+    color-mix(in oklab, oklch(64.5% 0.246 16.439) 20%, transparent)
   );
   --accent-cyan-text: oklch(78.9% 0.154 211.53);
   --accent-cyan-border: color-mix(
@@ -813,6 +819,11 @@
     oklch(64.5% 0.246 16.439) 45%,
     transparent
   );
+  --accent-rose-gradient: linear-gradient(
+    to bottom right,
+    color-mix(in oklab, oklch(64.5% 0.246 16.439) 14%, transparent),
+    color-mix(in oklab, oklch(64.5% 0.246 16.439) 14%, transparent)
+  );
   --accent-cyan-border: color-mix(
     in oklab,
     oklch(71.5% 0.143 215.221) 45%,
@@ -984,6 +995,7 @@
   --accent-amber-gradient: none;
   --accent-rose-text: #000000;
   --accent-rose-border: #000000;
+  --accent-rose-gradient: none;
   --accent-cyan-text: #000000;
   --accent-cyan-border: #000000;
   --accent-cyan-gradient: none;
@@ -1199,6 +1211,12 @@
 /* Pure black and white, or pure red and black: no tints, blur or partial opacity.
    Meaning goes to line weight, dashes and inversion instead. !important because
    these answer inline colour-mix styles and, in the legacy sheet, boosted utilities. */
+/* The chosen chip or row: no tint to help, so its border is heavier. */
+[data-theme="high-contrast"],
+[data-theme="darkroom"] {
+  --recipe-selected-ring: 2px;
+}
+
 [data-theme="high-contrast"] .bg-recipe-selected,
 [data-theme="darkroom"] .bg-recipe-selected {
   background-color: transparent !important;

@@ -103,11 +103,6 @@ const SPEED_TILE = {
   pull: 'bg-recipe-pull border-[color:var(--color-secondary)]',
 } as const;
 
-const SPEED_DETAIL = {
-  push: 'text-[color:var(--color-accent)]',
-  pull: 'text-[color:var(--color-secondary)]',
-} as const;
-
 export interface RecipeReadoutProps {
   /** `null` when it is no longer listed; the tile then says so. */
   dilution: string | null;
@@ -170,7 +165,7 @@ export const RecipeReadout: FC<RecipeReadoutProps> = ({
         value={shootingIso}
         detail={speed}
         className={tone ? SPEED_TILE[tone] : undefined}
-        detailClassName={tone ? SPEED_DETAIL[tone] : undefined}
+        detailClassName={tone ? 'text-primary' : undefined}
       />
       <Tile
         hiddenFromScreenReaders

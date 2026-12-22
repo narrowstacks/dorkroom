@@ -58,17 +58,17 @@ function MixAmount({
   const { amount, inMl } =
     ml === null ? { amount: '–', inMl: null } : formatMixAmount(ml, unit);
   return (
-    <div className={end ? 'text-right' : undefined}>
+    <div className={end ? 'md:text-right' : undefined}>
       <div
         className={cn(
           'flex items-center gap-1.5 text-xs uppercase tracking-wide text-tertiary',
-          end && 'justify-end'
+          end && 'md:justify-end'
         )}
       >
         <span aria-hidden="true" className={cn('size-2 rounded-full', dot)} />
         {label}
       </div>
-      <p className="text-lg font-semibold text-primary tabular-nums">
+      <p className="text-xl font-semibold text-primary tabular-nums">
         {amount}
       </p>
       {inMl && <p className="text-sm text-secondary tabular-nums">{inMl}</p>}
@@ -167,6 +167,7 @@ export function VolumeMixer({
         <RecipeChoiceChips
           label="Total volume presets"
           hideLabel
+          fillOnPhone
           options={presets[unit].map((amount) => ({
             id: String(amount),
             label: `${amount} ${unitLabel}`,
@@ -205,10 +206,11 @@ export function VolumeMixer({
         </div>
       </div>
 
-      {/* Results: the ratio drawn, then the two amounts at its ends */}
+      {/* Results: the ratio drawn, then the two amounts at its
+          ends, or on a phone in two columns clear of the floating menu button */}
       <div className="space-y-2">
         <MixRatioBar parsed={parsed} />
-        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+        <div className="grid grid-cols-2 items-start gap-x-4">
           <MixAmount
             label="Developer"
             ml={isDraftUsable ? volumes.concentrate : null}

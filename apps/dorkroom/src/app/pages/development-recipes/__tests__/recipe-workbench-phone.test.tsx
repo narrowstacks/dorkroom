@@ -88,25 +88,27 @@ describe('the phone prompt', () => {
     await prompt();
     expect(screen.queryByRole('radio')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull();
-    fireEvent.click(button('More options'));
-    const menu = await sheet('More options');
+    fireEvent.click(button('Options'));
+    const menu = await sheet('Options');
     expect(within(menu).getByRole('radio', { name: 'Saved' })).toBeVisible();
     expect(
       within(menu).getByRole('button', { name: 'Start over' })
     ).toBeVisible();
   });
 
-  it('outlines the button still needed', async () => {
+  it('marks the button still needed, and the one done', async () => {
+    const stepState = (field: HTMLElement) =>
+      field.querySelector('[data-step-state]')?.getAttribute('data-step-state');
     renderWorkbench();
     await prompt();
-    expect(button(/^Film/).className).toContain('outline-dashed');
-    expect(button(/^Developer/).className).not.toContain('outline-dashed');
+    expect(stepState(button(/^Film/))).toBe('needed');
+    expect(stepState(button(/^Developer/))).toBe('waiting');
     fireEvent.click(button(/^Film/));
     const films = await sheet('Film');
     fireEvent.click(within(films).getByRole('button', { name: /^Ilford HP5/ }));
     await noSheet();
-    expect(button(/^Developer/).className).toContain('outline-dashed');
-    expect(button(/^Film/).className).not.toContain('outline-dashed');
+    expect(stepState(button(/^Developer/))).toBe('needed');
+    expect(stepState(button(/^Film/))).toBe('done');
   });
 
   it('opens a recipe after a film and a developer, and focuses its heading', async () => {
@@ -201,7 +203,7 @@ describe('the phone workbench', () => {
     expect(button(/^Developer/)).toHaveTextContent('Kodak XTOL');
     expect(button(/^Recipe/)).toHaveTextContent('1+1, EI 400, box speed');
     expect(button('Search recipes')).toBeVisible();
-    expect(button('More options')).toBeVisible();
+    expect(button('Options')).toBeVisible();
     expect(button('Save')).toBeVisible();
     expect(button('Copy link')).toBeVisible();
     expect(screen.queryByRole('switch', { name: /^Switch to/ })).toBeNull();
@@ -255,6 +257,8 @@ describe('the phone workbench', () => {
   it('lets a film name break after a slash, adding nothing to its text', () => {
     render(
       <FieldButton
+        size="row"
+        className=""
         caption="Film"
         value="Kodak T-MAX/Ektapan P3200"
         wrapValue
@@ -273,6 +277,8 @@ describe('the phone workbench', () => {
     const name = 'Home Extraordinarily-Long-Hyphenated-Word Tri-X';
     render(
       <FieldButton
+        size="row"
+        className=""
         caption="Film"
         value={name}
         wrapValue
@@ -290,6 +296,8 @@ describe('the phone workbench', () => {
     const spy = vi.spyOn(console, 'error');
     render(
       <FieldButton
+        size="row"
+        className=""
         caption="Film"
         value="A/A"
         wrapValue
@@ -349,7 +357,7 @@ describe('the phone workbench', () => {
     ['Developer', /^Developer/],
     ['Recipe', /^Recipe/],
     ['Search recipes', 'Search recipes'],
-    ['More options', 'More options'],
+    ['Options', 'Options'],
   ] as const)(
     'the %s sheet returns focus to its button on close',
     async (title, opener) => {
@@ -368,13 +376,13 @@ describe('the phone workbench', () => {
   it('keeps focus in a sheet that is open', async () => {
     renderWorkbench({ search: `?${pair}` });
     await panelHeading();
-    fireEvent.click(button('More options'));
-    const dialog = await sheet('More options');
+    fireEvent.click(button('Options'));
+    const dialog = await sheet('Options');
     screen.getByRole('button', { name: 'Save' }).focus();
     expect(dialog.contains(document.activeElement)).toBe(true);
   });
 
-  it('Save and Copy link work from the bar', async () => {
+  it('Save and Copy link work', async () => {
     renderWorkbench({ search: `?${pair}` });
     await panelHeading();
     fireEvent.click(button('Save'));
@@ -387,32 +395,17 @@ describe('the phone workbench', () => {
     );
   });
 
-  it('has no Save and Copy link bar on the prompt', async () => {
+  it('has no Save and Copy link on the prompt', async () => {
     renderWorkbench();
     await prompt();
     expect(screen.queryByRole('button', { name: 'Copy link' })).toBeNull();
-  });
-
-  it('keeps tabbed-to controls clear of the bar only while the bar is there', async () => {
-    const root = document.documentElement;
-    renderWorkbench({ search: `?${pair}` });
-    await panelHeading();
-    expect(root.style.scrollPaddingBottom).toContain('5rem');
-    fireEvent.click(button('More options'));
-    fireEvent.click(
-      within(await sheet('More options')).getByRole('button', {
-        name: 'Start over',
-      })
-    );
-    await prompt();
-    expect(root.style.scrollPaddingBottom).toBe('');
   });
 });
 
 describe('the phone menu', () => {
   const openMenu = async () => {
-    fireEvent.click(button('More options'));
-    return sheet('More options');
+    fireEvent.click(button('Options'));
+    return sheet('Options');
   };
 
   it('switches C and F', async () => {
@@ -513,7 +506,7 @@ describe('the phone menu', () => {
   it('Add opens the form and Escape returns focus to the menu button', async () => {
     renderWorkbench({ search: `?${pair}` });
     await panelHeading();
-    const trigger = button('More options');
+    const trigger = button('Options');
     const menu = await openMenu();
     fireEvent.click(
       within(menu).getByRole('button', { name: 'Add custom recipe' })
@@ -537,7 +530,7 @@ describe('the phone menu', () => {
     );
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByRole('textbox')).toBeVisible();
-    expect(screen.queryByRole('dialog', { name: 'More options' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Options' })).toBeNull();
   });
 
   it('keeps unresolved custom recipes reachable for edit', async () => {
@@ -552,7 +545,7 @@ describe('the phone menu', () => {
     );
     await screen.findByText('Edit custom recipe');
     await waitFor(() =>
-      expect(screen.queryByRole('dialog', { name: 'More options' })).toBeNull()
+      expect(screen.queryByRole('dialog', { name: 'Options' })).toBeNull()
     );
   });
 
@@ -570,7 +563,7 @@ describe('the phone menu', () => {
       await screen.findByRole('dialog', { name: 'Delete Recipe' })
     ).toBeVisible();
     await waitFor(() =>
-      expect(screen.queryByRole('dialog', { name: 'More options' })).toBeNull()
+      expect(screen.queryByRole('dialog', { name: 'Options' })).toBeNull()
     );
   });
 
@@ -600,7 +593,7 @@ describe('crossing the breakpoint', () => {
     ).toBeVisible();
 
     viewport.resize(390);
-    await screen.findByRole('button', { name: 'More options' });
+    await screen.findByRole('button', { name: 'Options' });
     expect(
       screen.queryByRole('list', {
         name: 'Recipes for this film and developer',
@@ -617,7 +610,7 @@ describe('crossing the breakpoint', () => {
     );
     expect(heading()).toHaveTextContent('Ilford HP5 Plus in Kodak XTOL');
     expect(volume()).toHaveValue(750);
-    expect(screen.queryByRole('button', { name: 'More options' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Options' })).toBeNull();
   });
 
   it('keeps the search text, which opens the sheet on the phone', async () => {
@@ -649,7 +642,7 @@ describe('crossing the breakpoint after closing the search sheet', () => {
     viewport.resize(844);
     await screen.findByRole('combobox', { name: 'Film' });
     viewport.resize(390);
-    await screen.findByRole('button', { name: 'More options' });
+    await screen.findByRole('button', { name: 'Options' });
   };
 
   it('does not reopen the sheet over the recipe, and keeps the text', async () => {
@@ -819,9 +812,9 @@ describe('Start over', () => {
     expect(volume()).toHaveValue(750);
 
     if (width === 390) {
-      fireEvent.click(button('More options'));
+      fireEvent.click(button('Options'));
       fireEvent.click(
-        within(await sheet('More options')).getByRole('button', {
+        within(await sheet('Options')).getByRole('button', {
           name: 'Start over',
         })
       );

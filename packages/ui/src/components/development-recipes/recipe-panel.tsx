@@ -39,40 +39,22 @@ const MIX_PRESETS = { ml: [300, 500, 1000], floz: [8, 16, 32] } as const;
 const ACTION_BUTTON =
   'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border-1 border-primary px-4 text-sm font-medium text-primary transition-colors hoverable-action-btn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-focus-ring)]';
 
-/**
- * For the phone's fixed bar: pills the height of the floating buttons beside
- * them, filled so the page does not show through as it scrolls under.
- */
-const COMPACT_ACTION_BUTTON =
-  'min-h-12 min-w-0 flex-1 gap-1.5 whitespace-nowrap rounded-full bg-[color:var(--color-surface)] px-2';
-
 export interface RecipePanelActionsProps {
   isSaved: boolean;
   onToggleSaved: () => void;
   onCopyLink: () => void;
-  /** Share the row with the floating buttons. "Copy link" shows as "Copy" under 375px. */
-  compact?: boolean;
   className?: string;
 }
 
-/**
- * Save and Copy link. `RecipePanel` renders them itself on the wide layout;
- * on the phone layout it leaves them out so the page can pin them in a fixed
- * bar with this component.
- */
+/** Save and Copy link: under the title on the wide layout, under the mixer on the phone. */
 export const RecipePanelActions: FC<RecipePanelActionsProps> = ({
   isSaved,
   onToggleSaved,
   onCopyLink,
-  compact = false,
   className,
 }) => (
   <div className={cn('flex flex-wrap gap-2', className)}>
-    <button
-      type="button"
-      onClick={onToggleSaved}
-      className={cn(ACTION_BUTTON, compact && COMPACT_ACTION_BUTTON)}
-    >
+    <button type="button" onClick={onToggleSaved} className={ACTION_BUTTON}>
       <Star
         aria-hidden="true"
         className="size-4"
@@ -80,19 +62,9 @@ export const RecipePanelActions: FC<RecipePanelActionsProps> = ({
       />
       {isSaved ? 'Saved' : 'Save'}
     </button>
-    <button
-      type="button"
-      onClick={onCopyLink}
-      className={cn(ACTION_BUTTON, compact && COMPACT_ACTION_BUTTON)}
-    >
+    <button type="button" onClick={onCopyLink} className={ACTION_BUTTON}>
       <Link2 aria-hidden="true" className="size-4" />
-      {compact ? (
-        <span>
-          Copy <span className="sr-only min-[375px]:not-sr-only">link</span>
-        </span>
-      ) : (
-        'Copy link'
-      )}
+      Copy link
     </button>
   </div>
 );
@@ -167,8 +139,9 @@ export interface RecipePanelProps {
   onEdit: () => void;
   onDelete: () => void;
   /**
-   * `phone` leaves out Save, Copy link and the C/F toggle for the page to place,
-   * and hides the title, which the page's header buttons already say.
+   * `phone` leaves out the C/F toggle for the page to place, hides the title,
+   * which the page's header buttons already say, and moves the source, Save and
+   * Copy link below the mixer.
    */
   layout?: 'wide' | 'phone';
   /** For moving focus to the heading after a search pick. */
@@ -264,6 +237,45 @@ export const RecipePanel: FC<RecipePanelProps> = ({
   // flex-1 with a basis sizes a column's height, leaving blank gaps on the phone.
   const chipGroupClass = isPhone ? 'min-w-0' : 'min-w-0 flex-1 basis-64';
 
+  // Reference, not setup, so it is one quiet line: under the readout where there
+  // is room, and on the phone below the mixer, which is needed first.
+  const reference = (
+    <dl className="m-0 flex flex-wrap items-center gap-x-6 text-sm">
+      {agitation && (
+        <div className="flex min-w-0 items-center gap-2">
+          <dt className="text-tertiary">Agitation</dt>
+          <dd className="m-0 min-w-0 text-primary">{agitation}</dd>
+        </div>
+      )}
+      <div className="flex min-w-0 items-center gap-2">
+        <dt className="text-tertiary">Source</dt>
+        <dd className="m-0 flex flex-wrap items-center gap-x-2 text-primary">
+          {combination.tags?.map((tag) => (
+            <Tag key={tag}>{tag}</Tag>
+          ))}
+          {isCustom && (
+            <span className="min-w-0 [overflow-wrap:anywhere]">
+              Your recipe{combination.name && `, “${combination.name}”`}
+            </span>
+          )}
+          {source ? (
+            <a
+              href={source}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-11 items-center gap-1 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-focus-ring)]"
+            >
+              {sourceLabel}
+              <ExternalLink aria-hidden="true" className="size-3" />
+            </a>
+          ) : (
+            !isCustom && <span className="text-tertiary">Not in source</span>
+          )}
+        </dd>
+      </div>
+    </dl>
+  );
+
   return (
     <section
       aria-labelledby={headingId}
@@ -325,43 +337,7 @@ export const RecipePanel: FC<RecipePanelProps> = ({
             unit={unit}
           />
         </div>
-        {/* Reference, not setup: one quiet line under the readout. */}
-        <dl className="m-0 flex flex-wrap items-center gap-x-6 text-sm">
-          {agitation && (
-            <div className="flex min-w-0 items-center gap-2">
-              <dt className="text-tertiary">Agitation</dt>
-              <dd className="m-0 min-w-0 text-primary">{agitation}</dd>
-            </div>
-          )}
-          <div className="flex min-w-0 items-center gap-2">
-            <dt className="text-tertiary">Source</dt>
-            <dd className="m-0 flex flex-wrap items-center gap-x-2 text-primary">
-              {combination.tags?.map((tag) => (
-                <Tag key={tag}>{tag}</Tag>
-              ))}
-              {isCustom && (
-                <span className="min-w-0 [overflow-wrap:anywhere]">
-                  Your recipe{combination.name && `, “${combination.name}”`}
-                </span>
-              )}
-              {source ? (
-                <a
-                  href={source}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex min-h-11 items-center gap-1 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-focus-ring)]"
-                >
-                  {sourceLabel}
-                  <ExternalLink aria-hidden="true" className="size-3" />
-                </a>
-              ) : (
-                !isCustom && (
-                  <span className="text-tertiary">Not in source</span>
-                )
-              )}
-            </dd>
-          </div>
-        </dl>
+        {!isPhone && reference}
       </div>
 
       {(temperatureOptions.length > 1 || speedOptions.length > 1) && (
@@ -396,7 +372,11 @@ export const RecipePanel: FC<RecipePanelProps> = ({
 
       <section
         aria-labelledby={mixHeadingId}
-        className={cn(!isPhone && 'border-t border-secondary pt-5')}
+        className={
+          isPhone
+            ? 'rounded-2xl border-1 border-secondary bg-[color:var(--color-surface)] p-4'
+            : 'border-t border-secondary pt-5'
+        }
       >
         <h3
           id={mixHeadingId}
@@ -424,6 +404,18 @@ export const RecipePanel: FC<RecipePanelProps> = ({
           />
         )}
       </section>
+
+      {isPhone && (
+        <div className="flex flex-col gap-3">
+          {reference}
+          <RecipePanelActions
+            isSaved={isSaved}
+            onToggleSaved={onToggleSaved}
+            onCopyLink={onCopyLink}
+            className="[&>button]:flex-1"
+          />
+        </div>
+      )}
 
       {combination.notes && (
         <div className="rounded-xl border border-secondary bg-border-muted p-4 text-sm">

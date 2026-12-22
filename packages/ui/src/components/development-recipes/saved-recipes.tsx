@@ -23,6 +23,7 @@ export interface SavedRecipesProps {
   onSelect: (recipe: SavedRecipe) => void;
   /** Id of the open recipe, from `recipeIdOf`. */
   currentId?: string | null;
+  className?: string;
 }
 
 /** Saved recipes as one-tap shortcuts. Nothing at all when there are none. */
@@ -30,13 +31,14 @@ export const SavedRecipes: FC<SavedRecipesProps> = ({
   recipes,
   onSelect,
   currentId,
+  className,
 }) => {
   const { unit } = useTemperature();
   const headingId = useId();
   if (recipes.length === 0) return null;
   return (
-    <section aria-labelledby={headingId}>
-      <h2 id={headingId} className="mb-1 text-sm font-semibold text-primary">
+    <section aria-labelledby={headingId} className={className}>
+      <h2 id={headingId} className="mb-2 text-sm font-semibold text-primary">
         Saved recipes
       </h2>
       <RecipeOptionList
@@ -54,6 +56,7 @@ export const SavedRecipes: FC<SavedRecipesProps> = ({
             unit,
           })
         )}
+        className="rounded-2xl border-1 border-secondary bg-[color:var(--color-surface)] p-1"
         currentValue={currentId}
         onSelect={(_value, index) => onSelect(recipes[index])}
       />

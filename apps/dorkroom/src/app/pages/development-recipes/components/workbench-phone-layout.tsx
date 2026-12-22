@@ -7,7 +7,7 @@ import {
   SavedRecipes,
   SharedTemperatureNote,
 } from '@dorkroom/ui/development-recipes';
-import { Ellipsis, Search } from 'lucide-react';
+import { SlidersHorizontal } from 'lucide-react';
 import {
   type RefObject,
   useEffect,
@@ -16,13 +16,14 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useOverlayStep } from '../hooks/useOverlayStep';
 import type { RecipeWorkbench } from '../hooks/useRecipeWorkbench';
+import type { WorkbenchUrlBinding } from '../workbench-url-binding';
 import { UnresolvedCustomRecipes } from './unresolved-custom-recipes';
-import { WorkbenchActionBar } from './workbench-action-bar';
 import {
-  FieldButton,
   ICON_BUTTON,
   type PhoneSheet,
+  SearchButton,
   WorkbenchPhoneHeader,
 } from './workbench-phone-header';
 import { WorkbenchPhoneMenu } from './workbench-phone-menu';
@@ -30,6 +31,7 @@ import { WorkbenchScopeNote } from './workbench-scope-note';
 import {
   AddImportButtons,
   AddSearchedFilmButton,
+  PromptHeading,
   PromptNote,
   RetryButton,
   WorkbenchBanners,
@@ -87,17 +89,38 @@ function SearchSheetStatus({
  * `useRecipeWorkbench` state as the wide layout, so a resize keeps the open
  * recipe, the search text and the mixer volume.
  */
-export function WorkbenchPhoneLayout({ wb }: { wb: RecipeWorkbench }) {
+export function WorkbenchPhoneLayout({
+  wb,
+  url,
+}: {
+  wb: RecipeWorkbench;
+  url: WorkbenchUrlBinding;
+}) {
   const { unit } = useTemperature();
   const { openView, film, developer } = wb;
   const isOpen = !!openView;
 
   // A search text already here, from `?q=` or the wide layout, opens the sheet,
   // unless this sheet was already closed on it.
-  const [sheet, setSheet] = useState<PhoneSheet | null>(() =>
-    wb.query.trim() === '' || wb.searchDismissed ? null : 'search'
+  const [{ sheet, isFromUrl }, setOpenSheet] = useState<{
+    sheet: PhoneSheet | null;
+    isFromUrl?: boolean;
+  }>(() =>
+    wb.query.trim() === '' || wb.searchDismissed
+      ? { sheet: null }
+      : { sheet: 'search', isFromUrl: true }
   );
+  const setSheet = (next: PhoneSheet | null) => setOpenSheet({ sheet: next });
   const close = () => setSheet(null);
+  // One that came with the URL adds no step: it is how this entry looks, and a
+  // new step after Back would drop the recipe that Forward leads to.
+  const hasStep = (sheet !== null && !isFromUrl) || wb.modals.isAnyOpen;
+  useOverlayStep(url.overlayStep, hasStep, () => {
+    if (sheet === 'search') wb.dismissSearch();
+    close();
+    if (wb.modals.isSharedRecipeModalOpen) wb.declineSharedRecipe();
+    wb.modals.closeAll();
+  });
   const closeSearch = () => {
     wb.dismissSearch();
     close();
@@ -173,23 +196,27 @@ export function WorkbenchPhoneLayout({ wb }: { wb: RecipeWorkbench }) {
                 What are you developing?
               </h1>
             ) : (
-              <div className="flex items-center justify-between gap-2">
-                <h1
-                  id="workbench-title"
-                  className="text-2xl font-semibold tracking-tight text-primary"
-                >
-                  What are you developing?
-                </h1>
-                <button
-                  ref={menuRef}
-                  type="button"
-                  aria-label="More options"
-                  aria-haspopup="dialog"
-                  onClick={() => setSheet('menu')}
-                  className={ICON_BUTTON}
-                >
-                  <Ellipsis aria-hidden="true" className="size-5" />
-                </button>
+              // Sets Film and Developer across the middle of the screen, in reach
+              // of a thumb: half the height, less their own half, the gap and the
+              // page padding. `svh`, so they stay put as the browser's bar hides.
+              <div className="mb-2 flex min-h-[calc(50svh-7rem)] flex-col justify-end">
+                <PromptHeading
+                  action={
+                    <button
+                      ref={menuRef}
+                      type="button"
+                      aria-label="Options"
+                      aria-haspopup="dialog"
+                      onClick={() => setSheet('menu')}
+                      className={ICON_BUTTON}
+                    >
+                      <SlidersHorizontal
+                        aria-hidden="true"
+                        className="size-5"
+                      />
+                    </button>
+                  }
+                />
               </div>
             )}
             <WorkbenchPhoneHeader
@@ -205,14 +232,13 @@ export function WorkbenchPhoneLayout({ wb }: { wb: RecipeWorkbench }) {
             <PromptNote wb={wb} />
             {!isOpen && (
               <>
-                <FieldButton
+                <SearchButton
                   ref={searchRef}
-                  caption="Or search"
-                  value={wb.query.trim() || 'Film, developer or speed'}
-                  icon={Search}
+                  query={wb.query.trim()}
                   onClick={() => setSheet('search')}
                 />
                 <SavedRecipes
+                  className="mt-3"
                   recipes={wb.savedRecipes}
                   onSelect={(recipe) => {
                     pick();
@@ -224,19 +250,14 @@ export function WorkbenchPhoneLayout({ wb }: { wb: RecipeWorkbench }) {
                   onEdit={wb.editRecipe}
                   onDelete={wb.deleteRecipe}
                 />
-                <div className="flex flex-col gap-2">
-                  <AddImportButtons wb={wb} />
+                <div className="-mt-1 flex flex-wrap gap-x-1">
+                  <AddImportButtons wb={wb} isQuiet />
                 </div>
               </>
             )}
           </section>
 
-          {openView && (
-            <>
-              <WorkbenchPanel wb={wb} layout="phone" />
-              <WorkbenchActionBar wb={wb} />
-            </>
-          )}
+          {openView && <WorkbenchPanel wb={wb} layout="phone" />}
         </>
       )}
 

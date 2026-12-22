@@ -41,7 +41,10 @@ interface DrawerProps {
   modal?: boolean;
   /** Id of the element that names the dialog. Used only with `modal`. */
   ariaLabelledBy?: string;
-  /** Where focus goes on open. Used only with `modal`. */
+  /**
+   * Where focus goes on open. Used only with `modal`. A bottom drawer then opens
+   * all but in place instead of sliding up from below the screen.
+   */
   initialFocus?: RefObject<HTMLElement | null>;
   /** Where focus goes on close, in place of the opener. Used only with `modal`. */
   returnFocus?: RefObject<HTMLElement | null>;
@@ -111,8 +114,14 @@ export function Drawer({
     { keepInteractive: [backdropRef], initialFocus, returnFocus }
   );
 
+  // Focus lands before the slide-in starts. On a panel still below the screen,
+  // iOS scrolls the page down to the field for its keyboard, and the panel then
+  // slides up to somewhere above the visible area. So the panel starts a nudge
+  // below its place, with the field already where it will stay.
+  const closedBottom =
+    modal && isOpen && initialFocus ? 'translate-y-6' : 'translate-y-full';
   const transformClasses = {
-    bottom: animateOpen ? 'translate-y-0' : 'translate-y-full',
+    bottom: animateOpen ? 'translate-y-0' : closedBottom,
     top: animateOpen ? 'translate-y-0' : '-translate-y-full',
     left: animateOpen ? 'translate-x-0' : '-translate-x-full',
     right: animateOpen ? 'translate-x-0' : 'translate-x-full',

@@ -431,26 +431,35 @@ There is no table, no card grid, no compare view and no browse-all list.
   default recipe opens in the panel: box speed at 20C first, then any recipe at
   20C, then the first listed. Ties go to the speed nearest the box speed, then
   1+1, then Stock, then the rest; published recipes come before custom ones.
-- The panel shows the time, then the temperature, then dilution, agitation
-  ("Not in source" when the data has none), the mixing amounts (`VolumeMixer`)
-  and the Film and Developer sections. Chips switch between the published
+- The panel shows the time, then dilution, speed and temperature, the source and
+  agitation (left out when the data has none), the mixing amounts
+  (`VolumeMixer`) and the Film and Developer sections. On the phone the source,
+  Save and Copy link come after the mixing amounts. Chips switch between the published
   temperatures and speeds of the pair. A recipe not at 20C carries a High temp
   or Low temp chip wherever it appears, with an icon and words.
 - Search takes free text such as `hp5 800 xtol`, `tri-x d-76`, `hp5 1600`,
   `1+1` or `24c`, across films, developers, dilutions, speeds and temperatures
   (`searchRecipes` in `packages/logic`). It is separate from the home search.
+  Pushes and pulls work too: `hp5 push 2`, `hp5 +1`. Results lead with box speed
+  at 20C, then the shortest time, eight at first with Show more. A search or a
+  link that names a color film, or a link to a recipe that is gone, says so.
 - Scope filter: All, Official, Custom, Saved. It narrows the pickers and the
   search. Start over resets the film, developer, search, scope, hints and open
   recipe; the C/F setting and saved recipes are preferences and stay.
 - Wide layout: pickers and search on the left, the recipe panel on the right.
-  Phone layout (`useIsMobile`): one-line pickers, a header, a fixed Save and
-  Copy link bar, and a "..." menu with C/F, saved recipes, Start over, Add and
-  Import. The search opens as a sheet.
+  Phone layout (`useIsMobile`): one-line pickers, a header, and an options sheet
+  with C/F, saved recipes, Start over, Add and Import. The search opens as a
+  sheet. The floating site search button is hidden on this page.
+- Back: opening a recipe from the prompt adds a history entry, so Back returns to
+  the prompt as it was. On the phone an open sheet or dialog adds one too, and
+  Back closes it (`components/use-development-url.ts`).
 - Film names come from `getFilmDisplayName`, a seam that returns the name
   unchanged. Rebranded films share recipes with their whole family, the same
   rule as `/films` and the home search.
 - Custom recipes: create, edit, delete, import from filmdev.org or a code, and
-  share by URL or clipboard. Saved recipes are favorites.
+  share by URL or clipboard. A new one starts from the film, developer, dilution,
+  speed and temperature on screen, with the time left blank. Saved recipes are
+  favorites.
 
 **URL search params:**
 
@@ -459,7 +468,8 @@ All of these are read, validated and written by `useRecipeUrlState`
 browser API: the route (`components/development-route.tsx`) hands it the
 router's search and a writer, and its one debounced (300ms) write becomes a
 TanStack Router navigation with `replace: true` that keeps the hash and any
-other param (`utm_*`), so changes never add history entries. `q` seeds the
+other param (`utm_*`), so filter changes never add history entries; the one
+push is a recipe opened from the prompt. `q` seeds the
 search box at mount; the rest are applied once the catalogue loads
 (`seedFromUrl` in `utils/workbench-selection.ts`). No param is written back until the catalogue has
 loaded, `q` included, so if loading fails the URL keeps what the link carried.

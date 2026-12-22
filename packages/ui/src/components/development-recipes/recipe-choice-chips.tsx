@@ -22,6 +22,8 @@ export interface RecipeChoiceChipsProps<T extends string = string> {
   onChange: (id: T) => void;
   /** One swipeable row, for phones. Otherwise the chips wrap. */
   scroll?: boolean;
+  /** The chips share a phone's full width equally. */
+  fillOnPhone?: boolean;
   className?: string;
 }
 
@@ -45,8 +47,9 @@ function revealInRow(row: HTMLElement, chip: Element) {
 /**
  * A single-choice group of tappable chips. Each is a native radio input, so
  * the browser gives the group one tab stop and arrow keys that move and select.
- * The selected chip has a heavier border as well as a tint, because the
- * darkroom and high-contrast themes drop the tint.
+ * The selected chip has a brand border as well as a tint. The darkroom and
+ * high-contrast themes drop the tint and have one colour, so there the border is
+ * heavier too (`--recipe-selected-ring` in theme.css).
  */
 export function RecipeChoiceChips<T extends string = string>({
   label,
@@ -55,6 +58,7 @@ export function RecipeChoiceChips<T extends string = string>({
   value,
   onChange,
   scroll = false,
+  fillOnPhone = false,
   className,
 }: RecipeChoiceChipsProps<T>) {
   const labelId = useId();
@@ -102,14 +106,22 @@ export function RecipeChoiceChips<T extends string = string>({
         role="radiogroup"
         aria-labelledby={labelId}
         className={cn(
-          'flex gap-1.5 p-0.5',
+          // The padding is room for the focus ring; the margin keeps the first
+          // chip in line with its heading.
+          '-mx-0.5 flex gap-1.5 p-0.5',
           scroll ? 'overflow-x-auto pb-2 [scrollbar-width:thin]' : 'flex-wrap'
         )}
       >
         {options.map((option) => {
           const selected = option.id === value;
           return (
-            <label key={option.id} className="relative shrink-0">
+            <label
+              key={option.id}
+              className={cn(
+                'relative flex shrink-0',
+                fillOnPhone && 'max-md:flex-1'
+              )}
+            >
               <input
                 type="radio"
                 name={groupName}
@@ -128,14 +140,16 @@ export function RecipeChoiceChips<T extends string = string>({
               />
               <span
                 className={cn(
-                  'recipe-focus-dash relative flex min-h-11 min-w-11 cursor-pointer flex-col items-center justify-center rounded-xl border-1 px-2.5 py-1.5 text-center tabular-nums transition-colors',
+                  'recipe-focus-dash relative flex min-h-11 min-w-11 flex-1 cursor-pointer flex-col items-center justify-center rounded-xl border-1 px-2.5 py-1.5 text-center tabular-nums transition-colors',
                   'peer-focus-visible:ring-2 peer-focus-visible:ring-[color:var(--color-focus-ring)]',
                   selected
-                    ? 'border-primary bg-recipe-selected text-primary shadow-[inset_0_0_0_2px_var(--color-border-primary)]'
+                    ? 'border-[color:var(--color-brand)] bg-recipe-selected text-primary shadow-[inset_0_0_0_var(--recipe-selected-ring,1px)_var(--color-brand)]'
                     : 'border-secondary text-primary hover:bg-hover-surface hover:text-on-hover-surface'
                 )}
               >
-                <span className="text-sm font-medium">{option.label}</span>
+                <span className="whitespace-nowrap text-sm font-medium">
+                  {option.label}
+                </span>
                 {option.detail && (
                   <span className="text-xs">{option.detail}</span>
                 )}

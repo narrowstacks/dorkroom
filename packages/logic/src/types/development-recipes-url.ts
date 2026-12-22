@@ -39,6 +39,11 @@ export type RecipeUrlSearchUpdater = (prev: RecipeUrlSearch) => RecipeUrlSearch;
 export interface RecipeUrlBinding {
   search: RecipeUrlSearch;
   replaceSearch: (update: RecipeUrlSearchUpdater) => void;
+  /**
+   * The same as a new history entry, so Back returns to the page as it was
+   * before a recipe opened. Without it that write is a replace too.
+   */
+  pushSearch?: (update: RecipeUrlSearchUpdater) => void;
 }
 
 export interface InitialUrlState {

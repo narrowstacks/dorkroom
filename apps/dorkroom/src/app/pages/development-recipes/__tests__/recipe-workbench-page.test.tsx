@@ -76,22 +76,28 @@ afterEach(() => {
   document.body.style.overflow = '';
 });
 
+/** The step mark drawn in a picker's label. */
+const stepState = (picker: HTMLElement) =>
+  document
+    .querySelector(`label[for="${picker.id}"] [data-step-state]`)
+    ?.getAttribute('data-step-state');
+
 describe('the prompt', () => {
-  it('outlines the picker still needed, film first', async () => {
+  it('marks the picker still needed, film first', async () => {
     renderWorkbench();
     await prompt();
-    expect(filmPicker().className).toContain('outline-dashed');
-    expect(developerPicker().className).not.toContain('outline-dashed');
+    expect(stepState(filmPicker())).toBe('needed');
+    expect(stepState(developerPicker())).not.toBe('needed');
     await choose(filmPicker(), /^Ilford HP5 Plus/);
-    expect(developerPicker().className).toContain('outline-dashed');
-    expect(filmPicker().className).not.toContain('outline-dashed');
+    expect(stepState(developerPicker())).toBe('needed');
+    expect(stepState(filmPicker())).not.toBe('needed');
   });
 
-  it('outlines the film when the developer came first', async () => {
+  it('marks the film when the developer came first', async () => {
     renderWorkbench();
     await prompt();
     await choose(developerPicker(), /^Kodak XTOL/);
-    expect(filmPicker().className).toContain('outline-dashed');
+    expect(stepState(filmPicker())).toBe('needed');
     expect(queryRecipeList()).toBeNull();
   });
 

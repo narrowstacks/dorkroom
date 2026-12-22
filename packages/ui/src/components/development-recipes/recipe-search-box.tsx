@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { type FC, type RefObject, useId, useRef } from 'react';
 import { cn } from '../../lib/cn';
 
@@ -53,6 +53,10 @@ export const RecipeSearchBox: FC<RecipeSearchBoxProps> = ({
         {label}
       </label>
       <div className="relative">
+        <Search
+          aria-hidden="true"
+          className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-tertiary"
+        />
         <input
           id={id}
           ref={ref}
@@ -78,7 +82,7 @@ export const RecipeSearchBox: FC<RecipeSearchBoxProps> = ({
           autoCorrect="off"
           spellCheck={false}
           className={cn(
-            'block min-h-11 w-full rounded-xl border-1 border-secondary bg-[color:var(--color-surface-muted)] py-2 pl-3 pr-11 text-base text-primary placeholder:text-[color:var(--color-text-tertiary)]',
+            'block min-h-12 w-full rounded-xl border-1 border-secondary bg-[color:var(--color-surface-muted)] py-2 pl-10 pr-12 text-base text-primary placeholder:text-[color:var(--color-text-tertiary)]',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-focus-ring)]',
             '[&::-webkit-search-cancel-button]:appearance-none'
           )}
@@ -94,7 +98,7 @@ export const RecipeSearchBox: FC<RecipeSearchBoxProps> = ({
               // This button unmounts now, which would drop focus to the body.
               ref.current?.focus();
             }}
-            className="absolute right-0 top-0 flex size-11 items-center justify-center rounded-xl text-secondary transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--color-focus-ring)] hoverable-icon-btn"
+            className="absolute right-0.5 top-0.5 flex size-11 items-center justify-center rounded-xl text-secondary transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--color-focus-ring)] hoverable-icon-btn"
           >
             <X aria-hidden="true" className="size-4" />
           </button>
