@@ -9,6 +9,7 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 
 ### Added
 
+- **An f-stop printing table on /stops.** Below the calculator, a table built around the time you enter lists base times within a stop either side, with the seconds to dodge (up to -1 stop) or burn (up to +2 stops) for each. Rows can be every 1/12, 1/6 or 1/3 stop. Your time's row and the column for your current adjustment are highlighted.
 - **API client filters.** `fetchFilms`, `fetchDevelopers` and `fetchCombinations` in `@dorkroom/api` accept typed, optional query params (slug, brand, colour type, film, developer, page and so on) matching the API reference. Calls without params behave as before, and failures already throw `DorkroomApiError`. (fixes #254)
 - **Film photos credit their source.** A film's page now shows who took the packaging photo and its licence, linked to where it came from.
 - **A sortable films table.** /films lists films in a full-width table. Click the Film, ISO or Recipes heading to sort; the sort is kept in the link. Opening a film narrows the table to a list beside the film's page, and on phones each film is a row that opens as its own page. The Darkroom theme shows no film photos, since they were too bright for its red-only screen. (#669)
@@ -19,6 +20,8 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 ### Changed
 
 - **Rebranded films share recipes with their whole family.** A film's recipes now include those of its base film and of every other film rebranded from that base, so Arista and Holga films show the recipes published under Lomography's Lady Grey and Earl Grey. This applies to the recipe counts and sort on /films and the recipes on a film's page. (#679)
+- **The negative inverter is about 10x faster without a GPU.** In browsers without WebGL, converting and exporting colour negatives now takes about a tenth of the time (black and white, about a third), with identical output.
+- **Slimmer page headers.** Every tool page now opens with a single title row instead of a large header card, so the calculator starts higher on the screen. The short description of each tool is one tap away behind the info button next to the title. On the Border Calculator the title sits at the top of the preview card.
 - **Recipes match the films list.** On /development, the recipe table and cards now sit on a solid background instead of showing the page's gradient. Sort headings use the same arrows as /films and tell screen readers the sort direction, and an empty result now has a Clear filters button.
 - **A tidier film page.** Film details now open with ISO, type, reciprocity and grain together at the top, then About and any manufacturer notes. Grain is capitalized the same way for every film. The film page no longer shows the date a film was added to the database. (#669)
 - **The negative inverter prints like a darkroom print.** Converted negatives now go through a virtual paper curve, with a soft roll-off into paper white and a deep black, instead of a straight line. Contrast works like a paper grade, a dark frame is brightened a little (a bright one is never darkened), and warmth and tint act like enlarger filtration, so whites and blacks stay clean when you colour-correct. Default contrast and brightness stay close to before. (#527)

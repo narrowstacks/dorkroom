@@ -22,6 +22,9 @@ const POLL_MS = 250;
 export interface CameraMeter {
   device: ReturnType<typeof useCameraDevice>;
   hasPermission: boolean;
+  /** False once access was denied: iOS will not ask again, only Settings can
+   * turn it on. */
+  canRequestPermission: boolean;
   requestPermission: () => Promise<boolean>;
   cameraRef: RefObject<CameraRef | null>;
   ev: number | null;
@@ -35,7 +38,8 @@ export interface CameraMeter {
  * exposes a tap-to-meter lock. Returns EV at ISO 100 for the pure solver.
  */
 export const useCameraMeter = (calibrationOffset: number): CameraMeter => {
-  const { hasPermission, requestPermission } = useCameraPermission();
+  const { hasPermission, canRequestPermission, requestPermission } =
+    useCameraPermission();
   const device = useCameraDevice('back');
   const cameraRef = useRef<CameraRef | null>(null);
   // Raw (uncalibrated) EV samples; the offset is applied at display time so a
@@ -106,6 +110,7 @@ export const useCameraMeter = (calibrationOffset: number): CameraMeter => {
   return {
     device,
     hasPermission,
+    canRequestPermission,
     requestPermission,
     cameraRef,
     ev,
