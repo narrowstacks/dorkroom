@@ -1,19 +1,20 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Bash(git * --hard*)",
+      "Bash(git clean *)",
+      "Bash(git checkout -- *)",
+      "Bash(git restore *)",
+      "Bash(git stash drop *)",
+      "Bash(git stash clear*)",
+      "Bash(git * --no-verify*)",
+      "Edit(/.claude/hooks/**)",
+      "Edit(/.claude/settings.json)",
+      "Edit(/scripts/check.sh)"
+    ]
+  },
   "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "WebSearch",
-        "hooks": [
-          {
-            "type": "command",
-            "command": ".claude/hooks/websearch-add-year.sh",
-            "timeout": 5,
-            "statusMessage": "Adding year to search..."
-          }
-        ]
-      }
-    ],
     "PostToolUse": [
       {
         "matcher": "Edit|Write|MultiEdit",
@@ -22,6 +23,18 @@
             "type": "command",
             "command": ".claude/hooks/format-on-save.sh",
             "statusMessage": "Formatting with bun fmt..."
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/on-stop.sh",
+            "timeout": 300,
+            "statusMessage": "Running scripts/check.sh..."
           }
         ]
       }

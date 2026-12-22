@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { BottomSheet } from '@/components/bottom-sheet';
+import { usePhaseHue } from '@/theme/use-phase-accent';
 import { SearchBar } from './search-bar';
 
 export interface PickerOption<T extends string | number> {
@@ -48,6 +49,7 @@ const PickerRowInner = <T extends string | number>({
   selected,
   onSelect,
 }: PickerRowProps<T>) => {
+  const hue = usePhaseHue();
   const onPress = useCallback(
     () => onSelect(option.value),
     [onSelect, option.value]
@@ -64,12 +66,12 @@ const PickerRowInner = <T extends string | number>({
           {option.label}
         </Text>
         {option.sublabel ? (
-          <Text className="text-sm text-white/50" numberOfLines={1}>
+          <Text className="text-sm text-ink-50" numberOfLines={1}>
             {option.sublabel}
           </Text>
         ) : null}
       </View>
-      {selected ? <Check size={18} color="#f43f5e" /> : null}
+      {selected ? <Check size={18} color={hue} /> : null}
     </Pressable>
   );
 };
@@ -145,9 +147,9 @@ export function OptionPickerSheet<T extends string | number>({
 const LIST_STYLE = { maxHeight: 360 } as const;
 
 function ItemSeparator() {
-  return <View className="h-px bg-white/10" />;
+  return <View className="h-px bg-edge" />;
 }
 
 function EmptyState() {
-  return <Text className="py-6 text-center text-white/50">No matches</Text>;
+  return <Text className="py-6 text-center text-ink-50">No matches</Text>;
 }
