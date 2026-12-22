@@ -2,7 +2,7 @@ import {
   calculatePushPull,
   type DevelopmentCombinationView,
   formatTemperatureWithUnit,
-  getCombinationDilution,
+  getKnownCombinationDilution,
   getRecipeAgitation,
   isFilmDevOrgUrl,
 } from '@dorkroom/logic';
@@ -37,7 +37,8 @@ export function DevelopmentRecipeDetail({
     : (combination.pushPull ?? 0);
 
   // Get dilution label for volume mixer
-  const dilutionLabel = getCombinationDilution(combination, developer);
+  const dilution = getKnownCombinationDilution(combination, developer);
+  const dilutionLabel = dilution ?? 'Not known';
 
   return (
     <div className="space-y-5 text-sm">
@@ -108,7 +109,14 @@ export function DevelopmentRecipeDetail({
         isExpanded={isVolumeMixerExpanded}
         onToggle={() => setIsVolumeMixerExpanded(!isVolumeMixerExpanded)}
       >
-        <VolumeMixer dilutionString={dilutionLabel} />
+        {dilution === null ? (
+          <p className="text-secondary">
+            This recipe's dilution is no longer listed, so there is nothing to
+            mix from.
+          </p>
+        ) : (
+          <VolumeMixer dilutionString={dilution} />
+        )}
       </CollapsibleSection>
 
       <RecipeAboutSections view={view} className="space-y-5" />

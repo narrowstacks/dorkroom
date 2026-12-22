@@ -26,17 +26,18 @@ export function getCombinationDilution(
 
 /**
  * `getCombinationDilution`, or null when the recipe points at a developer's
- * dilution and that developer is gone. Reading that as "Stock" would tell someone
- * to pour neat developer, so say it is unknown instead. A recipe with no dilution
- * at all really is Stock.
+ * dilution and the developer is gone or no longer lists it. Reading that as
+ * "Stock" would tell someone to pour neat developer, so say it is unknown
+ * instead. A recipe with no dilution at all still reads as Stock.
  */
 export function getKnownCombinationDilution(
   combination: Pick<Combination, 'customDilution' | 'dilutionId'>,
   developer: Pick<Developer, 'dilutions'> | null | undefined
 ): string | null {
+  const { customDilution, dilutionId } = combination;
   const isUnknown =
-    !combination.customDilution?.trim() &&
-    !!combination.dilutionId &&
-    !developer;
+    !customDilution?.trim() &&
+    !!dilutionId &&
+    !developer?.dilutions.some((d) => String(d.id) === String(dilutionId));
   return isUnknown ? null : getCombinationDilution(combination, developer);
 }

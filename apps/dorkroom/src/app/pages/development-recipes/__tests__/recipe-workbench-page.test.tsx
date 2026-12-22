@@ -762,6 +762,9 @@ async function fillCustomFilmForm() {
   );
   fireEvent.change(film, { target: { value: FILMS.hp5.uuid } });
   fireEvent.change(developer, { target: { value: DEVELOPERS.xtol.uuid } });
+  fireEvent.change(screen.getByLabelText('Custom dilution'), {
+    target: { value: 'Stock' },
+  });
 }
 
 describe('deep links and analytics', () => {

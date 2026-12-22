@@ -22,6 +22,15 @@ describe('getKnownCombinationDilution', () => {
     ).toBeNull();
   });
 
+  it('does not call a dilution Stock when its developer no longer lists it', () => {
+    expect(
+      getKnownCombinationDilution(
+        { customDilution: null, dilutionId: '999' },
+        developer
+      )
+    ).toBeNull();
+  });
+
   it('keeps a typed dilution without a developer', () => {
     expect(
       getKnownCombinationDilution(

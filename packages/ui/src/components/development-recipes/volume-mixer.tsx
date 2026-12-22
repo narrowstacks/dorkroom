@@ -3,6 +3,7 @@ import {
   convertDisplayToMl,
   convertMlToDisplay,
   formatDilutionDescription,
+  formatMixAmount,
   formatVolume,
   getDefaultVolumeMl,
   getVolumePrecision,
@@ -10,13 +11,14 @@ import {
   getVolumeUnitLabel,
   isStockDilution,
   parseDilution,
+  type VolumeUnit,
 } from '@dorkroom/logic';
 import { useId, useState } from 'react';
 import { useVolume } from '../../contexts/volume-context';
 import { cn } from '../../lib/cn';
 import { NumberInput } from '../number-input';
 import { VolumeUnitToggle } from '../volume-unit-toggle';
-import { MixRatioBar } from './mix-ratio-bar';
+import { MIX_DEVELOPER, MIX_WATER, MixRatioBar } from './mix-ratio-bar';
 import { RecipeChoiceChips } from './recipe-choice-chips';
 
 interface VolumeMixerProps {
@@ -35,6 +37,40 @@ interface VolumeMixerProps {
    */
   volumeMl?: number;
   onVolumeMlChange?: (ml: number) => void;
+}
+
+/** One of the two amounts, under a dot that matches its part of the bar. */
+function MixAmount({
+  label,
+  ml,
+  unit,
+  dot,
+  end = false,
+}: {
+  label: string;
+  ml: number;
+  unit: VolumeUnit;
+  dot: string;
+  end?: boolean;
+}) {
+  const { amount, inMl } = formatMixAmount(ml, unit);
+  return (
+    <div className={end ? 'text-right' : undefined}>
+      <div
+        className={cn(
+          'flex items-center gap-1.5 text-xs uppercase tracking-wide text-tertiary',
+          end && 'justify-end'
+        )}
+      >
+        <span aria-hidden="true" className={cn('size-2 rounded-full', dot)} />
+        {label}
+      </div>
+      <p className="text-lg font-semibold text-primary tabular-nums">
+        {amount}
+      </p>
+      {inMl && <p className="text-sm text-secondary tabular-nums">{inMl}</p>}
+    </div>
+  );
 }
 
 /**
@@ -165,30 +201,19 @@ export function VolumeMixer({
       <div className="space-y-2">
         <MixRatioBar parsed={parsed} />
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
-          <div>
-            <div className="flex items-center gap-1.5 text-xs uppercase tracking-wide text-tertiary">
-              <span
-                aria-hidden="true"
-                className="size-2 rounded-full bg-[color:var(--color-brand)]"
-              />
-              Developer
-            </div>
-            <p className="text-lg font-semibold text-primary tabular-nums">
-              {formatVolume(volumes.concentrate, unit)}
-            </p>
-          </div>
-          <div className="text-right">
-            <div className="flex items-center justify-end gap-1.5 text-xs uppercase tracking-wide text-tertiary">
-              <span
-                aria-hidden="true"
-                className="size-2 rounded-full bg-[color:var(--color-border-primary)]"
-              />
-              Water
-            </div>
-            <p className="text-lg font-semibold text-primary tabular-nums">
-              {formatVolume(volumes.water, unit)}
-            </p>
-          </div>
+          <MixAmount
+            label="Developer"
+            ml={volumes.concentrate}
+            unit={unit}
+            dot={MIX_DEVELOPER}
+          />
+          <MixAmount
+            end
+            label="Water"
+            ml={volumes.water}
+            unit={unit}
+            dot={MIX_WATER}
+          />
         </div>
       </div>
 

@@ -5,8 +5,10 @@ import { cn } from '../../lib/cn';
 /** Past this many parts, one block per part turns into hairlines. */
 const MAX_DRAWN_PARTS = 16;
 
-const DEVELOPER = 'bg-[color:var(--color-brand)]';
-const WATER = 'bg-[color:var(--color-border-primary)]';
+/** Shared with the legend dots, so a dot always matches its part of the bar. */
+export const MIX_DEVELOPER = 'bg-[color:var(--color-brand)]';
+/** Outlined instead of filled in the two-colour themes (theme.css). */
+export const MIX_WATER = 'bg-mix-water';
 
 export interface MixRatioBarProps {
   parsed: DilutionParsed;
@@ -42,14 +44,14 @@ export const MixRatioBar: FC<MixRatioBarProps> = ({ parsed, className }) => {
     <div
       aria-hidden="true"
       data-testid="mix-ratio-bar"
-      className={cn('flex h-4 gap-0.5 overflow-hidden rounded-full', className)}
+      className={cn('flex h-4 gap-0.5', className)}
     >
       {blocks.map(({ key, grow, isDeveloper }) => (
         <span
           key={key}
           className={cn(
-            'block h-full',
-            isDeveloper ? cn(DEVELOPER, 'min-w-1.5') : WATER
+            'block h-full first:rounded-l-full last:rounded-r-full',
+            isDeveloper ? cn(MIX_DEVELOPER, 'min-w-1.5') : MIX_WATER
           )}
           style={{ flexGrow: grow, flexBasis: 0 }}
         />

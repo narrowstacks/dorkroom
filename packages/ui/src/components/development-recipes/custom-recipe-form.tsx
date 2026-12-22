@@ -551,23 +551,29 @@ function cleanSubmission(
 }
 
 /**
- * A blank custom dilution, or an id the developer no longer has, would save and
- * then read as Stock. Having no dilution selected at all really is Stock.
+ * A recipe saved without a dilution reads as Stock, which tells someone to pour
+ * neat developer. So a dilution is always asked for, Stock included.
  */
 function findDilutionProblem(
   { selectedDilutionId, customDilution }: CustomRecipeFormData,
-  developer: Developer
+  developer: Developer | undefined
 ): string | null {
+  const hasCustom = !!customDilution?.trim();
+  if (!developer?.dilutions.length) {
+    // The box is the only input here. An id left from another developer, or from
+    // a list since emptied, is cleared by typing in it.
+    const hasStaleId = !!selectedDilutionId && selectedDilutionId !== 'custom';
+    return hasCustom && !(developer && hasStaleId)
+      ? null
+      : 'Enter a dilution, such as 1+1 or Stock.';
+  }
   if (selectedDilutionId === 'custom') {
-    return customDilution?.trim() ? null : 'Enter the custom dilution.';
+    return hasCustom ? null : 'Enter the custom dilution.';
   }
-  if (
-    selectedDilutionId &&
-    !developer.dilutions.some(({ id }) => String(id) === selectedDilutionId)
-  ) {
-    return "This recipe's dilution is no longer listed for this developer. Choose another, or enter your own.";
-  }
-  return null;
+  if (!selectedDilutionId) return 'Choose a dilution.';
+  return developer.dilutions.some(({ id }) => String(id) === selectedDilutionId)
+    ? null
+    : "This recipe's dilution is no longer listed for this developer. Choose another, or enter your own.";
 }
 
 /**
@@ -588,7 +594,7 @@ function findProblem(
   if (submission.useExistingDeveloper && !developer) {
     return 'Choose a developer, or enter your own.';
   }
-  return developer ? findDilutionProblem(submission, developer) : null;
+  return findDilutionProblem(submission, developer);
 }
 
 export function CustomRecipeForm({

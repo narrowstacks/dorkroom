@@ -97,6 +97,22 @@ describe('VolumeMixer', () => {
     expect(blocks[0].className).toContain('min-w-1.5');
   });
 
+  it('adds ml under each fl oz amount', () => {
+    localStorage.setItem('dorkroom-volume-unit', 'floz');
+    renderMixer({ dilutionString: '1+100' });
+    expect(screen.getByText('0.167 fl oz')).toBeInTheDocument();
+    expect(screen.getByText('5 ml')).toBeInTheDocument();
+    expect(screen.getByText('16.7 fl oz')).toBeInTheDocument();
+    expect(screen.getByText('495 ml')).toBeInTheDocument();
+  });
+
+  it('gives water its own class, which the two-colour themes outline', () => {
+    renderMixer({ dilutionString: '1+31' });
+    const [developer, water] = screen.getByTestId('mix-ratio-bar').children;
+    expect(water.className).toContain('bg-mix-water');
+    expect(developer.className).not.toContain('bg-mix-water');
+  });
+
   it('draws no bar for stock', () => {
     renderMixer({ dilutionString: 'Stock' });
     expect(screen.queryByTestId('mix-ratio-bar')).toBeNull();

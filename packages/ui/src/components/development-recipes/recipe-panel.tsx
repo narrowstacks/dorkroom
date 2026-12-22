@@ -304,7 +304,7 @@ export const RecipePanel: FC<RecipePanelProps> = ({
       {/* Side by side only when the panel has room for the time and three
           readable tiles; otherwise the tiles take a full-width row below. */}
       <div className="@container flex flex-col gap-3">
-        <div className="grid grid-cols-1 items-end gap-4 @min-[40rem]:grid-cols-[auto_minmax(0,1fr)] @min-[40rem]:gap-x-8">
+        <div className="grid grid-cols-1 items-end gap-4 @min-[40rem]:grid-cols-[auto_minmax(min-content,1fr)] @min-[40rem]:gap-x-8">
           <TimeReadout
             timeMinutes={combination.timeMinutes}
             temperatureF={combination.temperatureF}
@@ -401,8 +401,11 @@ export const RecipePanel: FC<RecipePanelProps> = ({
         </h3>
         {dilution === null ? (
           <p className="text-sm text-primary">
-            Dilution not known: this recipe's developer is gone, so there is
-            nothing to mix from. Check where the recipe came from.
+            Dilution not known: the one this recipe was saved with is no longer
+            listed, so there is nothing to mix from.{' '}
+            {isCustom
+              ? 'Edit the recipe to choose another.'
+              : 'Check where the recipe came from.'}
           </p>
         ) : (
           <VolumeMixer
