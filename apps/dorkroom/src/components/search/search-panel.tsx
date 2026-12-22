@@ -19,7 +19,7 @@ import { AnswerCard } from './answer-card';
 import { ResultGroups } from './result-groups';
 import { resultSections } from './result-sections';
 import { SearchCombobox } from './search-combobox';
-import { PAGE_SEARCH_ID } from './search-shortcut';
+import { PAGE_SEARCH_ID, SEARCH_PLACEHOLDER } from './search-shortcut';
 import { useSearchData } from './use-search-data';
 
 /**
@@ -251,7 +251,7 @@ function SearchPanelBody({
         activeId={activeId}
         onActiveChange={choose}
         onFocusedChange={onFocusedChange}
-        placeholder="Ask: hp5 at 800 in dd-x"
+        placeholder={SEARCH_PLACEHOLDER}
         standalone={!inDialog}
       />
       <output className="sr-only">{announcement}</output>
