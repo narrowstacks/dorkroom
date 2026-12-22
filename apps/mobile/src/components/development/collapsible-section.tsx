@@ -7,7 +7,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { GlassCard } from '@/components/glass-card';
+import { Surface } from '@/components/surface';
 
 interface CollapsibleSectionProps {
   title: string;
@@ -17,7 +17,7 @@ interface CollapsibleSectionProps {
 }
 
 /**
- * A GlassCard whose body expands/collapses on header tap. The chevron rotates
+ * A Surface whose body expands/collapses on header tap. The chevron rotates
  * via Reanimated; the body fades in when shown.
  */
 export function CollapsibleSection({
@@ -40,7 +40,7 @@ export function CollapsibleSection({
   };
 
   return (
-    <GlassCard className="gap-0">
+    <Surface className="gap-0">
       <Pressable
         onPress={toggle}
         accessibilityRole="button"
@@ -50,7 +50,7 @@ export function CollapsibleSection({
         <View className="flex-1">
           <Text className="text-base font-semibold text-white">{title}</Text>
           {subtitle ? (
-            <Text className="text-sm text-white/50" numberOfLines={1}>
+            <Text className="text-sm text-ink-50" numberOfLines={1}>
               {subtitle}
             </Text>
           ) : null}
@@ -64,6 +64,6 @@ export function CollapsibleSection({
           {children}
         </Animated.View>
       ) : null}
-    </GlassCard>
+    </Surface>
   );
 }
