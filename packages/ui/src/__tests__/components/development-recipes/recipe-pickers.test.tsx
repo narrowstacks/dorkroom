@@ -359,14 +359,14 @@ describe('RecipeSearchResults', () => {
   });
 
   it('does not promise 20°C when the first recipe is at another temperature', () => {
-    const warm = [400, 800].map((shootingIso) =>
+    const warmViews = [400, 800].map((shootingIso) =>
       makeView(`w${shootingIso}`, hp5, xtol, {
         shootingIso,
         temperatureC: 24,
         temperatureF: 75.2,
       })
     );
-    const index = indexOf(warm, films, [xtol]);
+    const index = indexOf(warmViews, films, [xtol]);
     inProvider(
       <RecipeSearchResults
         query="hp5 24c"
