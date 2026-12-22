@@ -179,6 +179,10 @@ build-time prerender snapshots stay deterministic.
 - Calculated new exposure time
 - Shows percentage change and multiplier
 - Formula display: `time × 2^stops`
+- F-stop printing table built around the entered time: base times from -1 to
+  +1 stop (rows every 1/12, 1/6 or 1/3 stop) against dodge (-1 to -1/6) and
+  burn (+1/6 to +2) columns, each cell the seconds to dodge or burn. Marks the
+  entered time's row and the column matching the current adjustment
 - State persistence to localStorage
 - Share button in the header: hands on a link that reopens the current
   inputs (see [Link Parameters](#link-parameters))
@@ -187,6 +191,7 @@ build-time prerender snapshots stay deterministic.
 
 - `calculateNewExposureTime(originalTime, stops)` → `originalTime × 2^stops`
 - `calculatePercentageIncrease(original, new)`
+- `buildFStopTable(baseTime, denominator, range = 1)` → table columns and rows
 
 ---
 
@@ -613,10 +618,13 @@ All calculator pages follow a consistent pattern:
 
 1. **Layout:** `CalculatorLayout` with title, description, sidebar, and results
    slots. The border calculator also uses `CalculatorLayout` on desktop
-   (`ResponsiveBorderLayout`); its mobile drawer layout keeps its bespoke
-   structure but gets the same accent header.
+   (`ResponsiveBorderLayout`) with `titleInCard`, so its title bar sits in
+   the preview card; its mobile drawer layout keeps its bespoke structure and
+   puts the same title bar in its preview card. Every other page shows the
+   title bar above the first card. See "Page titles" in
+   `packages/ui/CLAUDE.md`.
 2. **Per-calculator accent identity:** each page passes an `icon` +
-   `accentTone` to its header (the `--accent-<tone>-*` family from plan 003,
+   `accentTone` to its title bar (the `--accent-<tone>-*` family from plan 003,
    aligned with nav categories so color = category, shade = tool). The same
    tone backs the primary results `CalculatorCard accent` and any toned
    `CalculatorStat`. Tones collapse to monochrome in high-contrast/darkroom.
