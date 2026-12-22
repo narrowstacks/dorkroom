@@ -19,6 +19,7 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 
 ### Changed
 
+- **Rebranded films share recipes with their whole family.** A film's recipes now include those of its base film and of every other film rebranded from that base, so Arista and Holga films show the recipes published under Lomography's Lady Grey and Earl Grey. This applies to the recipe counts and sort on /films and the recipes on a film's page. (#679)
 - **The negative inverter is about 10x faster without a GPU.** In browsers without WebGL, converting and exporting colour negatives now takes about a tenth of the time (black and white, about a third), with identical output.
 - **Slimmer page headers.** Every tool page now opens with a single title row instead of a large header card, so the calculator starts higher on the screen. The short description of each tool is one tap away behind the info button next to the title. On the Border Calculator the title sits at the top of the preview card.
 - **Recipes match the films list.** On /development, the recipe table and cards now sit on a solid background instead of showing the page's gradient. Sort headings use the same arrows as /films and tell screen readers the sort direction, and an empty result now has a Clear filters button.
