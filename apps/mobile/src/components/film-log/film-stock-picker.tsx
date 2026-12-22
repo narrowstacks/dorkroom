@@ -101,6 +101,9 @@ export function FilmStockPicker({
         <SectionList
           sections={sections}
           keyExtractor={(item) => item.id}
+          // Enough rows to fill the list at once: the sheet takes its height from
+          // the first ones and does not grow when the rest load as it slides in.
+          initialNumToRender={20}
           style={{ maxHeight: 560 }}
           contentContainerStyle={{ gap: 4 }}
           keyboardShouldPersistTaps="handled"

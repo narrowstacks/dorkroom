@@ -167,6 +167,9 @@ export function GearPickerField({
         <FlatList
           data={rows}
           keyExtractor={rowKey}
+          // Enough rows to fill the list at once: the sheet takes its height from
+          // the first ones and does not grow when the rest load as it slides in.
+          initialNumToRender={20}
           keyboardShouldPersistTaps="handled"
           style={{ maxHeight: windowHeight * MAX_BODY_SHARE }}
           ItemSeparatorComponent={ItemSeparator}

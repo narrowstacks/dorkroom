@@ -16,7 +16,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import {
   initialWindowMetrics,
-  SafeAreaProvider,
+  SafeAreaInsetsContext,
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
 import {
@@ -69,6 +69,7 @@ const DISMISS_TEXT = { fontSize: 16 } as const;
  */
 export function BottomSheet(props: BottomSheetProps) {
   const { visible, onClose, onDismiss } = props;
+  const screenInsets = useSafeAreaInsets();
   // A sheet opens with the keyboard down: one left up by the form under it
   // belongs to a field this sheet covers.
   useEffect(() => {
@@ -82,11 +83,15 @@ export function BottomSheet(props: BottomSheetProps) {
       onRequestClose={onClose}
       onDismiss={onDismiss}
     >
-      {/* A Modal has no safe-area context of its own: the screen's (a tab's,
-          which includes the tab bar) left an empty band under the content. */}
-      <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+      {/* The sheet covers the window, so it takes the window's insets: the
+          screen's (a tab's, which includes the tab bar) left an empty band under
+          the content. Only the context, not a `SafeAreaProvider`: its native
+          view hid every sheet after the first from VoiceOver. */}
+      <SafeAreaInsetsContext.Provider
+        value={initialWindowMetrics?.insets ?? screenInsets}
+      >
         <BottomSheetBody {...props} />
-      </SafeAreaProvider>
+      </SafeAreaInsetsContext.Provider>
     </Modal>
   );
 }

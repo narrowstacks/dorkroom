@@ -198,8 +198,10 @@ skill (`.claude/skills/ios-build/`). Read it before testing on a device.
 - Bottom surfaces: `BottomSheet` (one detent, dark scrim) for short pickers and
   forms; `DetentSheet` (two detents, page stays visible) for forms over live
   content like the Meter; `DetentPanel` for in-screen stage controls.
-  Both sheets have their own `SafeAreaProvider` inside their `Modal`, because a
-  tab's provider includes the tab bar and left a gap under the content.
+  A sheet uses the window's insets, because a tab's include the tab bar and left
+  a gap under the content. `BottomSheet` passes them through
+  `SafeAreaInsetsContext`: a `SafeAreaProvider` inside its `Modal` hid every
+  sheet after the first from VoiceOver.
   `BottomSheet` limits its panel to what the keyboard and status bar leave, so a
   list inside it needs no keyboard maths of its own: a direct child list shrinks
   to fit, and a wrapper `View` around one needs `shrink`. A form goes in
