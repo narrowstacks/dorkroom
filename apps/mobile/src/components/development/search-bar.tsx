@@ -38,7 +38,10 @@ export function SearchBar({
         autoCorrect={false}
         returnKeyType="search"
         clearButtonMode="never"
-        className="flex-1 py-3 text-base text-white"
+        // `text-base` sets a line height, and iOS draws the text below the
+        // middle of the line it makes in a single-line field.
+        style={{ lineHeight: 0 }}
+        className="min-h-12 flex-1 py-3 text-base text-white"
       />
       {value.length > 0 ? (
         <Pressable
