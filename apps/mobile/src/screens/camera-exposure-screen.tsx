@@ -1,4 +1,7 @@
-import { useCameraExposureCalculator } from '@dorkroom/logic';
+import {
+  cameraExposureLink,
+  useCameraExposureCalculator,
+} from '@dorkroom/logic';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Text, View } from 'react-native';
 import { EquivalentExposureList } from '@/components/camera-exposure/equivalent-exposure-list';
@@ -11,21 +14,31 @@ import {
   formatSignedStops,
   SOLVE_FOR_OPTIONS,
 } from '@/components/camera-exposure/format';
+import { SaveToRollAction } from '@/components/film-log/save-to-roll-action';
 import { FormulaRow } from '@/components/formula-row';
-import { GlassCard } from '@/components/glass-card';
-import { ResultCard } from '@/components/result-card';
+import { Readout } from '@/components/readout';
 import { ResultRow } from '@/components/result-row';
 import { ResultStat } from '@/components/result-stat';
 import { Screen } from '@/components/screen';
 import { SectionLabel } from '@/components/section-label';
 import { SegmentedControl } from '@/components/segmented-control';
 import { ShareButton } from '@/components/share-button';
+import { Surface } from '@/components/surface';
 import { WarningsCard } from '@/components/warnings-card';
+import { useLinkOverrides } from '@/hooks/use-link-overrides';
+import { readingFromValues } from '@/lib/log-frame';
 import { buildCameraExposureShare } from '@/lib/share-text';
 
 const SOLVE_FOR_LABEL = 'When selecting a preset, adjust';
 
-export function CameraExposureScreen() {
+interface CameraExposureScreenBodyProps {
+  /** Values the screen was opened with (a Home answer or a deep link). */
+  overrides?: ReturnType<typeof cameraExposureLink.read>;
+}
+
+function CameraExposureScreenBody({
+  overrides,
+}: CameraExposureScreenBodyProps) {
   const {
     values,
     set,
@@ -34,7 +47,7 @@ export function CameraExposureScreen() {
     exposureValue,
     equivalentExposures,
     comparison,
-  } = useCameraExposureCalculator();
+  } = useCameraExposureCalculator({ overrides });
 
   // Counts preset taps so the announcement below re-fires when the same
   // out-of-range preset is tapped again and the warning text is unchanged.
@@ -68,8 +81,29 @@ export function CameraExposureScreen() {
   );
 
   return (
-    <Screen>
-      <GlassCard className="gap-3">
+    <Screen
+      header={
+        <Readout
+          accent="yellow"
+          toolId="camera-exposure"
+          label="Exposure value"
+          value={`EV ${exposureValue.ev}`}
+          facts={[settings, exposureValue.description]}
+          actions={
+            exposureValue.isValid ? (
+              <SaveToRollAction
+                reading={readingFromValues({
+                  aperture: values.aperture,
+                  shutterSpeed: values.shutterSpeed,
+                  iso: values.iso,
+                })}
+              />
+            ) : undefined
+          }
+        />
+      }
+    >
+      <Surface className="gap-3">
         <SectionLabel>Exposure A</SectionLabel>
         <ExposureTriangleFields
           aperture={values.aperture}
@@ -79,21 +113,14 @@ export function CameraExposureScreen() {
           onShutterSpeedChange={(v) => set('shutterSpeed', v)}
           onIsoChange={(v) => set('iso', v)}
         />
-      </GlassCard>
+      </Surface>
 
       {/* No invalid-EV fallback: the pickers only offer positive standard
           values and hydration only accepts positive numbers. */}
-      <ResultCard accent="violet" className="gap-3">
-        <ResultStat
-          accent="violet"
-          label="Exposure value"
-          value={`EV ${exposureValue.ev}`}
-          helper={exposureValue.description}
-        />
+      <View className="gap-3">
         <FormulaRow
           formula={`EV = log₂(N² × 100 / (t × S)) = ${exposureValue.ev}`}
         />
-        <ResultRow label="Settings" value={settings} />
         <ShareButton
           message={buildCameraExposureShare({
             settings,
@@ -101,40 +128,40 @@ export function CameraExposureScreen() {
             description: exposureValue.description,
           })}
         />
-      </ResultCard>
+      </View>
 
-      <GlassCard className="gap-3">
+      <Surface className="gap-3">
         <SectionLabel>Lighting presets</SectionLabel>
-        <Text className="text-sm text-white/60">
+        <Text className="text-sm text-ink-60">
           Pick a scene. The calculator adjusts the value you choose to match.
         </Text>
         <Text
-          className="text-sm text-white/60"
+          className="text-sm text-ink-60"
           // Each segment speaks this label itself (see accessibilityLabel).
           accessibilityElementsHidden
         >
           {SOLVE_FOR_LABEL}
         </Text>
         <SegmentedControl
-          accent="violet"
+          accent="yellow"
           accessibilityLabel={SOLVE_FOR_LABEL}
           options={SOLVE_FOR_OPTIONS}
           value={values.solveFor}
           onChange={(v) => set('solveFor', v)}
         />
         <EvPresetGrid onSelect={onPresetSelect} />
-      </GlassCard>
+      </Surface>
 
       <WarningsCard warnings={warning ? [warning] : []} />
 
       {exposureValue.isValid && equivalentExposures.length > 0 ? (
-        <GlassCard className="gap-3">
+        <Surface className="gap-3">
           <SectionLabel>{`Equivalent exposures · EV ${exposureValue.ev} at ISO ${values.iso}`}</SectionLabel>
           <EquivalentExposureList exposures={equivalentExposures} />
-        </GlassCard>
+        </Surface>
       ) : null}
 
-      <GlassCard className="gap-3">
+      <Surface className="gap-3">
         <SectionLabel>Compare with exposure B</SectionLabel>
         <ExposureTriangleFields
           aperture={values.compareAperture}
@@ -156,7 +183,13 @@ export function CameraExposureScreen() {
             <ResultRow label="Exposure B" value={`EV ${comparison.evB}`} />
           </View>
         ) : null}
-      </GlassCard>
+      </Surface>
     </Screen>
   );
+}
+
+export function CameraExposureScreen() {
+  const { overrides, prefillId } = useLinkOverrides(cameraExposureLink);
+  // Re-mounts on a new link: the shared hooks apply overrides on mount only.
+  return <CameraExposureScreenBody key={prefillId} overrides={overrides} />;
 }
