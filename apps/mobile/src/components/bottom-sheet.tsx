@@ -1,18 +1,34 @@
-import type { ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { type ReactNode, useEffect } from 'react';
+import {
+  Keyboard,
+  Modal,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import Animated, {
   FadeIn,
   SlideInDown,
   useAnimatedKeyboard,
   useAnimatedStyle,
 } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  initialWindowMetrics,
+  SafeAreaProvider,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import {
   SafelightOverlay,
   SafelightRoot,
 } from '@/components/safelight/safelight-overlay';
 import { useSafelight } from '@/components/safelight/safelight-provider';
-import { SHEET_TITLE_MAX_FONT_SCALE } from './bottom-sheet-layout';
+import {
+  SHEET_TITLE_MAX_FONT_SCALE,
+  sheetBottomPadding,
+  sheetMaxHeight,
+} from './bottom-sheet-layout';
 
 interface BottomSheetProps {
   visible: boolean;
@@ -44,26 +60,20 @@ const DISMISS_TEXT = { fontSize: 16 } as const;
  * A bottom-anchored sheet on RN Modal. The Modal itself does no animation
  * (`animationType="none"`); the scrim fades and the panel slides via Reanimated
  * on one shared timeline. The scrim is a full-screen layer behind everything,
- * so it covers the page under the panel too. The panel tracks the keyboard via
- * `useAnimatedKeyboard`, so it glides up/down in sync with the native keyboard
- * animation to keep focused text fields visible.
+ * so it covers the page under the panel too.
+ *
+ * The panel rides on the keyboard and is never taller than what the keyboard
+ * and the status bar leave, so its title and dismiss action stay on screen. A
+ * list or scroll view that is a direct child shrinks to fit; anything wrapped
+ * in a `View` needs `shrink` on that wrapper.
  */
-export function BottomSheet({
-  visible,
-  title,
-  onClose,
-  onDismiss,
-  children,
-  dismissLabel = 'Done',
-}: BottomSheetProps) {
-  const insets = useSafeAreaInsets();
-  const { on: safelight } = useSafelight();
-  const keyboard = useAnimatedKeyboard();
-  // Lift the panel by the keyboard's height; reading the shared value here means
-  // the movement follows the keyboard's own animation curve (smooth + quick).
-  const liftStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: -keyboard.height.value }],
-  }));
+export function BottomSheet(props: BottomSheetProps) {
+  const { visible, onClose, onDismiss } = props;
+  // A sheet opens with the keyboard down: one left up by the form under it
+  // belongs to a field this sheet covers.
+  useEffect(() => {
+    if (visible) Keyboard.dismiss();
+  }, [visible]);
   return (
     <Modal
       visible={visible}
@@ -72,62 +82,94 @@ export function BottomSheet({
       onRequestClose={onClose}
       onDismiss={onDismiss}
     >
-      <SafelightRoot overlay={false}>
+      {/* A Modal has no safe-area context of its own: the screen's (a tab's,
+          which includes the tab bar) left an empty band under the content. */}
+      <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+        <BottomSheetBody {...props} />
+      </SafeAreaProvider>
+    </Modal>
+  );
+}
+
+function BottomSheetBody({
+  title,
+  onClose,
+  children,
+  dismissLabel = 'Done',
+}: BottomSheetProps) {
+  const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
+  const { on: safelight } = useSafelight();
+  const keyboard = useAnimatedKeyboard();
+  // Reading the shared value here means the movement follows the keyboard's own
+  // animation curve (smooth + quick).
+  const liftStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: -keyboard.height.value }],
+  }));
+  const fitStyle = useAnimatedStyle(() => ({
+    maxHeight: sheetMaxHeight({
+      windowHeight,
+      topInset: insets.top,
+      keyboardHeight: keyboard.height.value,
+    }),
+    paddingBottom: sheetBottomPadding(insets.bottom, keyboard.height.value),
+  }));
+  return (
+    <SafelightRoot overlay={false}>
+      <Animated.View
+        entering={FadeIn.duration(ENTER_MS)}
+        pointerEvents="none"
+        style={[
+          StyleSheet.absoluteFill,
+          { backgroundColor: 'rgba(0,0,0,0.6)' },
+        ]}
+      />
+      <Pressable
+        className="flex-1"
+        onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel={`Dismiss ${title}`}
+      />
+      {/* Outer view tracks the keyboard; inner keeps the slide-in entrance. */}
+      <Animated.View style={liftStyle}>
         <Animated.View
-          entering={FadeIn.duration(ENTER_MS)}
-          pointerEvents="none"
+          entering={SlideInDown.duration(ENTER_MS)}
+          className="rounded-t-3xl bg-[#161618] px-5 pt-4"
           style={[
-            StyleSheet.absoluteFill,
-            { backgroundColor: 'rgba(0,0,0,0.6)' },
+            fitStyle,
+            safelight ? { overflow: 'hidden', isolation: 'isolate' } : null,
           ]}
-        />
-        <Pressable
-          className="flex-1"
-          onPress={onClose}
-          accessibilityRole="button"
-          accessibilityLabel={`Dismiss ${title}`}
-        />
-        {/* Outer view tracks the keyboard; inner keeps the slide-in entrance. */}
-        <Animated.View style={liftStyle}>
-          <Animated.View
-            entering={SlideInDown.duration(ENTER_MS)}
-            className="rounded-t-3xl bg-[#161618] px-5 pt-4"
-            style={[
-              { paddingBottom: insets.bottom + 16 },
-              safelight ? { overflow: 'hidden', isolation: 'isolate' } : null,
-            ]}
-          >
-            <View className="mb-4 flex-row items-center justify-between gap-3">
-              {/* Shrinks and wraps, so a large text size never runs the title
+        >
+          <View className="mb-4 flex-row items-center justify-between gap-3">
+            {/* Shrinks and wraps, so a large text size never runs the title
                   under the dismiss action. */}
+            <Text
+              maxFontSizeMultiplier={SHEET_TITLE_MAX_FONT_SCALE}
+              className="flex-1 font-semibold text-white"
+              style={TITLE_TEXT}
+            >
+              {title}
+            </Text>
+            <Pressable
+              className="min-h-11 min-w-11 items-center justify-center"
+              onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel={dismissLabel}
+            >
               <Text
                 maxFontSizeMultiplier={SHEET_TITLE_MAX_FONT_SCALE}
-                className="flex-1 font-semibold text-white"
-                style={TITLE_TEXT}
+                className="font-semibold text-ink-70"
+                style={DISMISS_TEXT}
               >
-                {title}
+                {dismissLabel}
               </Text>
-              <Pressable
-                className="min-h-11 min-w-11 items-center justify-center"
-                onPress={onClose}
-                accessibilityRole="button"
-                accessibilityLabel={dismissLabel}
-              >
-                <Text
-                  maxFontSizeMultiplier={SHEET_TITLE_MAX_FONT_SCALE}
-                  className="font-semibold text-ink-70"
-                  style={DISMISS_TEXT}
-                >
-                  {dismissLabel}
-                </Text>
-              </Pressable>
-            </View>
-            {children}
-            {/* The sheet window is transparent, so the overlay lives on the panel. */}
-            <SafelightOverlay />
-          </Animated.View>
+            </Pressable>
+          </View>
+          {children}
+          {/* The sheet window is transparent, so the overlay lives on the panel. */}
+          <SafelightOverlay />
         </Animated.View>
-      </SafelightRoot>
-    </Modal>
+      </Animated.View>
+    </SafelightRoot>
   );
 }

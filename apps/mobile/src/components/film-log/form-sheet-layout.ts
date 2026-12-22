@@ -1,9 +1,12 @@
 // Pure height maths for a form inside a `BottomSheet` whose body scrolls
 // (the camera and lens forms, #733). Tested in `form-sheet-layout.test.ts`.
 
-import { sheetHeaderHeight } from '@/components/bottom-sheet-layout';
-/** Room kept above the sheet so its title never goes under the status bar. */
-export const SHEET_TOP_GAP = 24;
+import {
+  sheetBottomPadding,
+  sheetHeaderHeight,
+  sheetMaxHeight,
+} from '@/components/bottom-sheet-layout';
+
 /** The body never takes more than this share of the window, so the page
  * behind stays in view. */
 export const MAX_BODY_SHARE = 0.6;
@@ -19,10 +22,10 @@ export function stacksLensKind(fontScale: number): boolean {
 }
 
 /**
- * The scrolling body's maximum height: what is left of the window once the
- * keyboard (the sheet rides on it), the safe areas, the sheet's header, the
- * pinned footer (the commit) and the sheet's bottom padding are taken out,
- * capped at 60% of the window.
+ * How tall the scrolling body is with the keyboard at a given height: the
+ * sheet's own maximum less its header, the pinned footer (the commit) and its
+ * bottom padding, capped at 60% of the window. The layout itself comes from the
+ * sheet; this says how much room a focused field has to be scrolled into.
  */
 export function formBodyMaxHeight(input: {
   windowHeight: number;
@@ -33,14 +36,10 @@ export function formBodyMaxHeight(input: {
   fontScale: number;
 }): number {
   const free =
-    input.windowHeight -
-    input.keyboardHeight -
-    input.topInset -
-    SHEET_TOP_GAP -
+    sheetMaxHeight(input) -
     sheetHeaderHeight(input.fontScale) -
     input.footerHeight -
-    // BottomSheet pads its panel by the bottom inset plus 16.
-    (input.bottomInset + 16);
+    sheetBottomPadding(input.bottomInset, input.keyboardHeight);
   return Math.max(
     MIN_BODY_HEIGHT,
     Math.min(input.windowHeight * MAX_BODY_SHARE, free)

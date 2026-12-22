@@ -25,9 +25,9 @@ describe('formBodyMaxHeight', () => {
     // The sheet's header, from first principles: 16pt top padding, a row as
     // tall as the 44pt Cancel button (the 18pt title is shorter), 16pt gap.
     const header = 16 + 44 + 16;
-    // The panel stacked bottom up: keyboard, bottom padding (inset + 16),
+    // The panel stacked bottom up: keyboard, 16pt bottom padding,
     // the pinned footer, the body, the header.
-    const sheetTop = 874 - keyboard - (34 + 16) - 58 - height - header;
+    const sheetTop = 874 - keyboard - 16 - 58 - height - header;
     expect(sheetTop - 62).toBeCloseTo(24);
     expect(height).toBeGreaterThan(MIN_BODY_HEIGHT);
   });

@@ -198,9 +198,12 @@ skill (`.claude/skills/ios-build/`). Read it before testing on a device.
 - Bottom surfaces: `BottomSheet` (one detent, dark scrim) for short pickers and
   forms; `DetentSheet` (two detents, page stays visible) for forms over live
   content like the Meter; `DetentPanel` for in-screen stage controls.
-  `DetentSheet` has its own `SafeAreaProvider` inside its `Modal` because a
-  tab's provider includes the tab bar and left a gap under the footer;
-  `BottomSheet` does not do this yet.
+  Both sheets have their own `SafeAreaProvider` inside their `Modal`, because a
+  tab's provider includes the tab bar and left a gap under the content.
+  `BottomSheet` limits its panel to what the keyboard and status bar leave, so a
+  list inside it needs no keyboard maths of its own: a direct child list shrinks
+  to fit, and a wrapper `View` around one needs `shrink`. A form goes in
+  `FormSheetBody`, which also scrolls the focused field into view.
 - `DetentSheet` latch contract (`sheet-latch.ts`): an opening ends in at most one
   of `onClose` or an accepted `onCommit`. `onCommit` returns `false` to refuse
   and keep the sheet open; anything else spends it, and the parent must then
