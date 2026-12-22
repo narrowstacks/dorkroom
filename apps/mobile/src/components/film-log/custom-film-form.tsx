@@ -1,6 +1,8 @@
 import { parseDecimalInput, sanitizeText } from '@dorkroom/logic';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { BottomSheet } from '@/components/bottom-sheet';
+import { CommitButton } from '@/components/commit-button';
+import { FormSheetBody } from '@/components/film-log/form-sheet-body';
 import { LabeledTextField } from '@/components/labeled-text-field';
 import { SegmentedControl } from '@/components/segmented-control';
 import { useFormState } from '@/hooks/use-form-state';
@@ -52,7 +54,9 @@ export function CustomFilmForm({
 
   return (
     <BottomSheet visible={visible} title="Add custom film" onClose={onClose}>
-      <View className="gap-4">
+      <FormSheetBody
+        footer={<CommitButton onPress={onSave} label="Add film" />}
+      >
         <LabeledTextField
           label="Brand (optional)"
           value={form.brand}
@@ -73,22 +77,14 @@ export function CustomFilmForm({
           placeholder="250"
         />
         <View className="gap-2">
-          <Text className="text-sm text-white/60">Type</Text>
+          <Text className="text-sm text-ink-60">Type</Text>
           <SegmentedControl
             options={PROCESS_OPTIONS}
             value={form.process}
             onChange={(v) => set('process', v)}
           />
         </View>
-
-        <Pressable
-          onPress={onSave}
-          accessibilityRole="button"
-          className="items-center rounded-xl bg-rose-600 px-4 py-3"
-        >
-          <Text className="text-base font-semibold text-white">Add film</Text>
-        </Pressable>
-      </View>
+      </FormSheetBody>
     </BottomSheet>
   );
 }
