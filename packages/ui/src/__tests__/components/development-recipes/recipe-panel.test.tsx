@@ -214,6 +214,23 @@ describe('RecipePanel', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows the name of an imported custom recipe with its source link', () => {
+    renderPanel([
+      make(
+        'c',
+        {
+          name: 'Winter tap water',
+          infoSource: 'https://www.filmdev.org/recipe/1',
+        },
+        'custom'
+      ),
+    ]);
+    expect(
+      screen.getByText('Your recipe, “Winter tap water”')
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /FilmDev\.org/ })).toBeVisible();
+  });
+
   it('shows a stored agitation value as stored', () => {
     renderPanel([
       make('a', { agitationSchedule: '30s first, then 10s per minute' }),
