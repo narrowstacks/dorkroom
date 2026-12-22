@@ -3,6 +3,7 @@ import type {
   RecipeSearchResult,
   TemperatureUnit,
 } from '@dorkroom/logic';
+import { isNonStandardTemperature } from '@dorkroom/logic';
 import { type FC, type ReactNode, type Ref, useRef } from 'react';
 import { flushSync } from 'react-dom';
 import { useTemperature } from '../../contexts/temperature-context';
@@ -42,8 +43,11 @@ const statusText = (
     ? `Showing ${result.hits.length} of ${result.total}`
     : `${result.total} recipes`;
   // A search for a push or another speed has no box speed to lead with.
+  // Nor has a typed 24°C, or a film published only away from 20°C, that to claim.
   const [first] = result.hits;
-  return first?.view.combination.shootingIso === first?.film.isoSpeed
+  const { shootingIso, temperatureF } = first.view.combination;
+  return shootingIso === first.film.isoSpeed &&
+    !isNonStandardTemperature(temperatureF)
     ? `${count}, box speed at ${unit === 'celsius' ? '20°C' : '68°F'} first.`
     : `${count}.`;
 };

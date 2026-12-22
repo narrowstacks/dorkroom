@@ -1354,6 +1354,21 @@ describe('review fixes', () => {
     expect(within(dialog).getByLabelText('Shooting ISO')).toHaveValue('50');
   });
 
+  it('starts from the open recipe once one is picked after that search', async () => {
+    renderWorkbench({ search: `?${pair}` });
+    await panelHeading();
+    fireEvent.change(screen.getByRole('searchbox'), {
+      target: { value: 'pan f' },
+    });
+    await screen.findByText('No recipes for Ilford Pan F Plus yet.');
+    fireEvent.click(screen.getByRole('radio', { name: /^EI 800/ }));
+    fireEvent.click(button('Add custom recipe'));
+    const dialog = await screen.findByRole('dialog');
+    const [film] = within(dialog).getAllByRole('combobox');
+    expect(film).toHaveDisplayValue('Ilford HP5 Plus');
+    expect(within(dialog).getByLabelText('Shooting ISO')).toHaveValue('800');
+  });
+
   it('says a linked color film has no recipes here, and can start one', async () => {
     const client = createClient();
     const portra = {
@@ -1373,6 +1388,9 @@ describe('review fixes', () => {
     await screen.findByText(
       'Kodak Portra 400 is a color film. The recipes here are for black and white film.'
     );
+    // Past the 300ms URL writer: the link still names the film.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 400)));
+    expect(params().get('film')).toBe(portra.slug);
     fireEvent.click(button('Add custom recipe'));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByDisplayValue('Portra 400')).toBeVisible();
