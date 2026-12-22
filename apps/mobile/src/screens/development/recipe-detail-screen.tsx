@@ -12,6 +12,7 @@ import {
   officialTagLabel,
   pushPullDisplay,
   resolveDilution,
+  stopsText,
   UNKNOWN_DILUTION,
 } from '@/components/development/recipe-format';
 import { VolumeMixer } from '@/components/development/volume-mixer';
@@ -174,7 +175,7 @@ export function RecipeDetailScreen() {
         />
         <ResultRow
           label="Push / Pull"
-          value={pp ? `${pp.label} stops` : 'Box speed'}
+          value={pp ? stopsText(pp.label) : 'Box speed'}
         />
         {tags.length > 0 ? (
           <ResultRow

@@ -24,7 +24,7 @@ export function OuterMatFields({ values, set }: OuterMatSectionProps) {
           label="Width (in)"
           value={values.outerW}
           onChangeText={(value) => set('outerW', value)}
-          keyboardType="default"
+          keyboardType="numbers-and-punctuation"
         />
       </View>
       <View className="flex-1">
@@ -32,7 +32,7 @@ export function OuterMatFields({ values, set }: OuterMatSectionProps) {
           label="Height (in)"
           value={values.outerH}
           onChangeText={(value) => set('outerH', value)}
-          keyboardType="default"
+          keyboardType="numbers-and-punctuation"
         />
       </View>
       <FlipButton

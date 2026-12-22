@@ -30,7 +30,7 @@ export function ArtworkBestFitSection({
             label="Art width (in)"
             value={values.artW}
             onChangeText={(value) => set('artW', value)}
-            keyboardType="default"
+            keyboardType="numbers-and-punctuation"
           />
         </View>
         <View className="flex-1">
@@ -38,7 +38,7 @@ export function ArtworkBestFitSection({
             label="Art height (in)"
             value={values.artH}
             onChangeText={(value) => set('artH', value)}
-            keyboardType="default"
+            keyboardType="numbers-and-punctuation"
           />
         </View>
         <FlipButton
@@ -53,7 +53,7 @@ export function ArtworkBestFitSection({
         label="Reveal per side (in)"
         value={values.reveal}
         onChangeText={(value) => set('reveal', value)}
-        keyboardType="default"
+        keyboardType="numbers-and-punctuation"
       />
       <ToggleRow
         label="Bottom-weight optical center"

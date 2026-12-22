@@ -183,6 +183,7 @@ function ReciprocityScreenBody({ overrides }: ReciprocityScreenBodyProps) {
         <PresetChipRow
           accent="yellow"
           options={exposurePresets.map((n) => ({ label: `${n}s`, value: n }))}
+          value={parsedTime ?? undefined}
           onSelect={(n) => setMeteredTime(`${n}s`)}
         />
       </View>

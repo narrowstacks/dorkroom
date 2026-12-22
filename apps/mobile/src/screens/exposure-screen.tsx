@@ -123,7 +123,7 @@ function ExposureScreenBody({ overrides }: ExposureScreenBodyProps) {
           max={STOPS_MAX}
           format={storedStopsText}
           speakValue={speakStops}
-          keyboardType="default"
+          keyboardType="numbers-and-punctuation"
         />
         {ladderBase === null ? null : (
           <StopLadder

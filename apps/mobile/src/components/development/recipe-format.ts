@@ -2,6 +2,7 @@ import type { Combination, Developer } from '@dorkroom/api';
 import {
   formatTemperature,
   getKnownCombinationDilution,
+  officialTagMaker,
 } from '@dorkroom/logic';
 
 /** Temperature unit shown in recipe UI (mobile-local preference). */
@@ -93,18 +94,16 @@ export function officialTagColor(tag: string): string {
   return OFFICIAL_TAG_COLORS.get(tag.toLowerCase()) ?? DEFAULT_TAG_COLOR;
 }
 
-/** "official-cinestill" -> "Official Cinestill Recipe" (web parity);
- * non-official tags pass through unchanged. */
+/** "official-cinestill" -> "Official CineStill Recipe", with the maker's name
+ * as they write it; other tags pass through unchanged. */
 export function officialTagLabel(tag: string): string {
-  const m = tag.match(/^official-(.+)$/i);
-  if (!m) return tag;
-  const brand = m[1]
-    .split('-')
-    .map((w) =>
-      w.length <= 3 ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1)
-    )
-    .join(' ');
-  return `Official ${brand} Recipe`;
+  const maker = officialTagMaker(tag.toLowerCase());
+  return maker === null ? tag : `Official ${maker} Recipe`;
+}
+
+/** "+1" -> "+1 stop", "-2" -> "-2 stops", "+0.5" -> "+0.5 stop". */
+export function stopsText(label: string): string {
+  return `${label} ${Math.abs(Number(label)) <= 1 ? 'stop' : 'stops'}`;
 }
 
 /**

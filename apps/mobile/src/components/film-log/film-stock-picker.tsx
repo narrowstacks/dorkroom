@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   Pressable,
   SectionList,
@@ -36,12 +36,19 @@ export function FilmStockPicker({
   const [open, setOpen] = useState(false);
   const tint = useSelectionTint();
   const [query, setQuery] = useState('');
+  const listRef = useRef<SectionList<FilmStock, FilmSection>>(null);
   const selected = films.find((f) => f.id === value);
 
   const sections = useMemo(
     () => buildFilmSections(films, query),
     [films, query]
   );
+
+  // New results start at the top, wherever the last ones were scrolled to.
+  const search = (text: string) => {
+    setQuery(text);
+    listRef.current?.getScrollResponder()?.scrollTo({ y: 0, animated: false });
+  };
 
   const close = () => {
     setOpen(false);
@@ -94,11 +101,12 @@ export function FilmStockPicker({
         <View className="mb-3">
           <SearchBar
             value={query}
-            onChangeText={setQuery}
+            onChangeText={search}
             placeholder="Search brand or film"
           />
         </View>
         <SectionList
+          ref={listRef}
           sections={sections}
           keyExtractor={(item) => item.id}
           // Enough rows to fill the list at once: the sheet takes its height from

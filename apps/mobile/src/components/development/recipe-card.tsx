@@ -15,6 +15,7 @@ import {
   formatRecipeTime,
   pushPullDisplay,
   resolveDilution,
+  stopsText,
   type TempUnit,
   UNKNOWN_DILUTION,
 } from './recipe-format';
@@ -72,7 +73,7 @@ export function RecipeCard({
 
   const isoTempAccessibilityExtra = [
     pp
-      ? `, ${pp.direction === 'push' ? 'pushed' : 'pulled'} ${pp.label.replace(/^[+-]/, '')} stops`
+      ? `, ${pp.direction === 'push' ? 'pushed' : 'pulled'} ${stopsText(pp.label.replace(/^[+-]/, ''))}`
       : '',
     nonStandardTemp
       ? tempHigher

@@ -8,7 +8,8 @@ interface LabeledTextFieldProps {
   accessibilityLabel?: string;
   value: string;
   onChangeText: (value: string) => void;
-  keyboardType?: 'default' | 'numeric' | 'decimal-pad';
+  keyboardType?:
+    'default' | 'numeric' | 'decimal-pad' | 'numbers-and-punctuation';
   placeholder?: string;
   /** Focus the field on mount (raises the keyboard immediately). */
   autoFocus?: boolean;

@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { backTitleAfter } from '@/components/hub/back-title';
 import { PhaseStack } from '@/components/hub/phase-stack';
 import { BACK_SWIPE_ZONE } from '@/components/stage/stage-layout';
+import { rollFormTitle } from '@/lib/film-log-options';
 import { STANDARD_TITLE } from '@/theme/stack-header-options';
 
 // A deep link builds the stack with the hub underneath the tool.
@@ -13,7 +14,12 @@ export default function ShootLayout() {
   return (
     <PhaseStack phase="shoot">
       <Stack.Screen name="film-log/index" options={{ title: 'Film Log' }} />
-      <Stack.Screen name="film-log/roll-form" options={{ title: 'Roll' }} />
+      <Stack.Screen
+        name="film-log/roll-form"
+        options={({ route }) => ({
+          title: rollFormTitle(route.params),
+        })}
+      />
       <Stack.Screen name="film-log/roll/[rollId]" options={{ title: 'Roll' }} />
       <Stack.Screen
         name="film-log/roll-map"

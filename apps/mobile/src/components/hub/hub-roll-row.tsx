@@ -18,7 +18,7 @@ interface HubRollRowProps {
 /**
  * One roll in a hub's grouped list: its label, a detail line, an optional
  * status pill and a chevron. A row of an `InsetGroup`, so it draws no fill or
- * separator of its own. At the accessibility text sizes the pill moves under
+ * separator of its own. Its side padding matches the tool tiles below it. At the accessibility text sizes the pill moves under
  * the text so the title keeps the width.
  */
 export function HubRollRow({
@@ -41,7 +41,7 @@ export function HubRollRow({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
-      className="min-h-11 flex-row items-center justify-between gap-3 px-4 py-3 active:opacity-60"
+      className="min-h-11 flex-row items-center justify-between gap-3 px-5 py-3 active:opacity-60"
     >
       <View className="flex-1 gap-0.5">
         <Text className="text-base font-semibold text-white">{title}</Text>

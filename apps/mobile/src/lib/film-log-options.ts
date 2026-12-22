@@ -157,3 +157,8 @@ export function rollSubtitle(
   const film = roll.name?.trim() ? roll.filmStockName : undefined;
   return joinFacts([film, frameCountDisplay(roll.shots.length)]);
 }
+
+/** The roll form's title: it adds a roll unless it was opened with one. */
+export function rollFormTitle(params: { rollId?: string } | undefined): string {
+  return params?.rollId ? 'Edit roll' : 'New roll';
+}

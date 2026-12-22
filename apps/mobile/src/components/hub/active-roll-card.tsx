@@ -38,7 +38,7 @@ export function ActiveRollCard() {
       <View key="mark" className="items-start">
         <Button
           variant="plain"
-          className="self-start"
+          className="self-start px-5"
           label="Mark as shot"
           onPress={() => confirmMarkShot(roll)}
           accessibilityLabel={`Mark ${title} as shot`}

@@ -8,6 +8,7 @@ import {
   lastUsedPlace,
   nextFrameNumber,
   ROLL_STATUS_OPTIONS,
+  rollFormTitle,
   rollLabel,
   rollStatusLabel,
   rollSubtitle,
@@ -47,6 +48,15 @@ describe('rollLabel', () => {
       'HP5+'
     );
     expect(rollLabel(roll)).toBe('Roll');
+  });
+});
+
+describe('rollFormTitle', () => {
+  it('says whether the form adds or edits a roll', () => {
+    expect(rollFormTitle(undefined)).toBe('New roll');
+    expect(rollFormTitle({})).toBe('New roll');
+    expect(rollFormTitle({ rollId: undefined })).toBe('New roll');
+    expect(rollFormTitle({ rollId: 'r1' })).toBe('Edit roll');
   });
 });
 

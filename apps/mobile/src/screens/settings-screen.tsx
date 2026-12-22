@@ -62,7 +62,7 @@ export function SettingsScreen() {
 
         <LabeledGroup
           title="Safelight"
-          footer="Turns the app deep red on black and hides the status bar. The keyboard, photo picker, system alerts and sheets stay bright, and camera and photo previews show as bright red images. Not tested as safe for photographic paper. Red light is not safe for film or colour paper."
+          footer="Turns the app deep red on black and hides the status bar. The keyboard, photo picker, system alerts and sheets stay bright, and camera and photo previews show as bright red images. Not tested as safe for photographic paper. Red light is not safe for film or color paper."
         >
           <ToggleRow
             key="safelight"

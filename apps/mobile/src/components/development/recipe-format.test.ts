@@ -7,6 +7,7 @@ import {
   officialTagLabel,
   pushPullDisplay,
   resolveDilution,
+  stopsText,
 } from './recipe-format';
 
 describe('formatRecipeTime', () => {
@@ -103,10 +104,11 @@ describe('officialTagLabel', () => {
   it('labels a longer brand', () => {
     expect(officialTagLabel('official-kodak')).toBe('Official Kodak Recipe');
   });
-  it('labels a longer brand with multiple words', () => {
+  it("writes a maker's name their way", () => {
     expect(officialTagLabel('official-cinestill')).toBe(
-      'Official Cinestill Recipe'
+      'Official CineStill Recipe'
     );
+    expect(officialTagLabel('official-fuji')).toBe('Official Fujifilm Recipe');
   });
   it('uppercases short brand segments', () => {
     expect(officialTagLabel('official-jch')).toBe('Official JCH Recipe');
@@ -143,5 +145,14 @@ describe('formatAgitationMethod', () => {
   });
   it('capitalizes stand agitation', () => {
     expect(formatAgitationMethod('stand')).toBe('Stand');
+  });
+});
+
+describe('stopsText', () => {
+  it('uses the singular up to one stop', () => {
+    expect(stopsText('+1')).toBe('+1 stop');
+    expect(stopsText('-1')).toBe('-1 stop');
+    expect(stopsText('+0.5')).toBe('+0.5 stop');
+    expect(stopsText('-2')).toBe('-2 stops');
   });
 });

@@ -1,5 +1,5 @@
 import { Check, Plus } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   FlatList,
   Pressable,
@@ -58,6 +58,7 @@ export function GearPickerField({
 }: GearPickerFieldProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const listRef = useRef<FlatList<Row>>(null);
   const hue = usePhaseHue();
   const { height: windowHeight } = useWindowDimensions();
 
@@ -71,6 +72,12 @@ export function GearPickerField({
       ...result.rows.map((option) => ({ kind: 'option' as const, option })),
     ];
   }, [options, query]);
+
+  // New results start at the top, wherever the last ones were scrolled to.
+  const search = (text: string) => {
+    setQuery(text);
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  };
 
   const close = () => {
     setOpen(false);
@@ -160,11 +167,12 @@ export function GearPickerField({
         <View className="mb-3">
           <SearchBar
             value={query}
-            onChangeText={setQuery}
+            onChangeText={search}
             placeholder={searchPlaceholder}
           />
         </View>
         <FlatList
+          ref={listRef}
           data={rows}
           keyExtractor={rowKey}
           // Enough rows to fill the list at once: the sheet takes its height from

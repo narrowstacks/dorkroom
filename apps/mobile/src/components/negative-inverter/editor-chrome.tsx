@@ -34,8 +34,8 @@ export function FilmTypeToggle({
         onChange(c41 ? 'bw' : 'c41');
       }}
       accessibilityRole="button"
-      accessibilityLabel={`Film type, ${c41 ? 'C-41 colour' : 'black and white'}`}
-      accessibilityHint={`Switches to ${c41 ? 'black and white' : 'C-41 colour'} film`}
+      accessibilityLabel={`Film type, ${c41 ? 'C-41 color' : 'black and white'}`}
+      accessibilityHint={`Switches to ${c41 ? 'black and white' : 'C-41 color'} film`}
       className={`min-h-11 flex-row items-center gap-1.5 rounded-full border-hw border-line bg-surface px-3.5 active:opacity-70 ${className}`}
     >
       <View

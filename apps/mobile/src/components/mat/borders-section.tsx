@@ -27,7 +27,7 @@ export function BordersSection({ values, set }: BordersSectionProps) {
               label={`${label} (in)`}
               value={values[key]}
               onChangeText={(value) => set(key, value)}
-              keyboardType="default"
+              keyboardType="numbers-and-punctuation"
             />
           </View>
         ))}
