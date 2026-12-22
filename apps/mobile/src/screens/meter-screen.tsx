@@ -391,7 +391,10 @@ export function MeterScreen() {
 
   if (!meter.hasPermission) {
     return (
-      <PermissionFallback onRequest={() => void meter.requestPermission()} />
+      <PermissionFallback
+        canRequest={meter.canRequestPermission}
+        onRequest={() => void meter.requestPermission()}
+      />
     );
   }
   if (meter.device == null) {

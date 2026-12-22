@@ -145,6 +145,10 @@ function StatBody({
     >
       <Text
         maxFontSizeMultiplier={METER_MAX_FONT_SCALE}
+        // "APERTURE" is wider than its cell at some text sizes; it broke in two.
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.7}
         style={[MONO, SHADOW, styles.caption]}
         className="uppercase text-ink-80"
       >
@@ -566,7 +570,7 @@ const styles = StyleSheet.create({
   caption: {
     fontSize: 11,
     lineHeight: 14,
-    letterSpacing: 1.8,
+    letterSpacing: 0.8,
   },
   value: {
     alignSelf: 'center',
