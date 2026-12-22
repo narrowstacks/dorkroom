@@ -11,6 +11,7 @@ import {
 import { useMemo, useState } from 'react';
 import { cn } from '../../lib/cn';
 import { optionChangeHandler } from '../../lib/select-options';
+import { parseTimeInput, timeInputText } from '../../lib/time-input';
 import { Select } from '../select';
 import { LiveStatusAlert } from '../status-alert';
 import { TextInput } from '../text-input';
@@ -356,13 +357,10 @@ function DevelopmentDetailsSection({
         value={timeMinutesInput}
         onValueChange={(value) => {
           onTimeMinutesInputChange(value);
-          const numValue = Number(value);
-          if (value !== '' && !Number.isNaN(numValue)) {
-            onChange('timeMinutes', numValue);
-          }
+          const minutes = parseTimeInput(value);
+          if (minutes !== null) onChange('timeMinutes', minutes);
         }}
-        inputMode="decimal"
-        placeholder="9.75"
+        placeholder="7:30 or 7.5"
       />
       <TextInput
         label="Shooting ISO"
@@ -480,12 +478,12 @@ interface FormActionsProps {
 
 function FormActions({ isSubmitting, onCancel }: FormActionsProps) {
   return (
-    <div className="flex flex-col gap-3 pt-2 md:flex-row md:justify-end">
+    <div className="flex justify-end gap-3">
       {onCancel && (
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-full border border-primary px-4 py-2 text-sm font-medium text-tertiary transition hover:text-primary"
+          className="min-h-11 flex-1 rounded-full md:flex-none border border-primary px-4 py-2 text-sm font-medium text-tertiary transition hover:text-primary"
         >
           Cancel
         </button>
@@ -494,7 +492,7 @@ function FormActions({ isSubmitting, onCancel }: FormActionsProps) {
         type="submit"
         disabled={isSubmitting}
         className={cn(
-          'rounded-full bg-text-primary px-5 py-2 text-sm font-semibold text-background transition enabled:hover:bg-text-secondary',
+          'min-h-11 flex-1 rounded-full md:flex-none bg-text-primary px-5 py-2 text-sm font-semibold text-background transition enabled:hover:bg-text-secondary',
           isSubmitting && 'cursor-wait opacity-70'
         )}
       >
@@ -576,25 +574,62 @@ function findDilutionProblem(
     : "This recipe's dilution is no longer listed for this developer. Choose another, or enter your own.";
 }
 
+/** Boxes that hold no usable number, which the submission can't show. */
+interface InputProblems {
+  workingLife: string | null;
+  stockLife: string | null;
+  time: string | null;
+  iso: string | null;
+}
+
 /**
- * The first thing stopping this form from saving, or null. A selected id must
- * still name something: a recipe whose film has left the catalogue keeps the old
- * id, and the schema alone would let it be saved broken again.
+ * The first thing stopping this form from saving, or null, in the order the form
+ * lists its fields. A selected id must still name something: a recipe whose film
+ * has left the catalogue keeps the old id, and the schema alone would let it be
+ * saved broken again.
  */
 function findProblem(
   submission: CustomRecipeFormData,
   film: Film | undefined,
-  developer: Developer | undefined
+  developer: Developer | undefined,
+  inputs: InputProblems
 ): string | null {
   const parsed = customRecipeSchema.safeParse(submission);
-  if (!parsed.success) return parsed.error.issues[0].message;
-  if (submission.useExistingFilm && !film) {
-    return 'Choose a film, or enter your own.';
-  }
-  if (submission.useExistingDeveloper && !developer) {
-    return 'Choose a developer, or enter your own.';
-  }
-  return findDilutionProblem(submission, developer);
+  const issues = parsed.success ? [] : parsed.error.issues;
+  /** The first issue in a field, or in the named parts of it. */
+  const issueIn = (field: string, parts?: ReadonlySet<string>) =>
+    issues.find(
+      ({ path }) => path[0] === field && (!parts || parts.has(String(path[1])))
+    )?.message ?? null;
+
+  const filmProblem = submission.useExistingFilm
+    ? film
+      ? null
+      : 'Choose a film, or enter your own.'
+    : issueIn('customFilm');
+  const developerProblem = submission.useExistingDeveloper
+    ? developer
+      ? null
+      : 'Choose a developer, or enter your own.'
+    : (issueIn('customDeveloper', new Set(['manufacturer', 'name', 'type'])) ??
+      inputs.workingLife ??
+      issueIn('customDeveloper', new Set(['workingLifeHours'])) ??
+      inputs.stockLife ??
+      issueIn('customDeveloper'));
+  return (
+    issueIn('name') ??
+    filmProblem ??
+    developerProblem ??
+    issueIn('temperatureF') ??
+    inputs.time ??
+    issueIn('timeMinutes') ??
+    inputs.iso ??
+    issueIn('shootingIso') ??
+    issueIn('agitationSchedule') ??
+    findDilutionProblem(submission, developer) ??
+    issues.at(0)?.message ??
+    null
+  );
 }
 
 export function CustomRecipeForm({
@@ -613,7 +648,7 @@ export function CustomRecipeForm({
 
   // Local string state for numeric inputs to allow decimal entry
   const [timeMinutesInput, setTimeMinutesInput] = useState(() =>
-    String(initialValue.timeMinutes || '')
+    timeInputText(initialValue.timeMinutes)
   );
   const [shootingIsoInput, setShootingIsoInput] = useState(() =>
     String(initialValue.shootingIso || '')
@@ -765,14 +800,18 @@ export function CustomRecipeForm({
       selectedDeveloper,
       calculatedPushPull
     );
-    const problem =
-      numberInputProblem('a development time', timeMinutesInput) ??
-      numberInputProblem('a shooting ISO', shootingIsoInput) ??
-      (formData.useExistingDeveloper
-        ? null
-        : (optionalNumberInputProblem('a working life', workingLifeInput) ??
-          optionalNumberInputProblem('a stock life', stockLifeInput))) ??
-      findProblem(submission, selectedFilm, selectedDeveloper);
+    const problem = findProblem(submission, selectedFilm, selectedDeveloper, {
+      workingLife: optionalNumberInputProblem(
+        'a working life',
+        workingLifeInput
+      ),
+      stockLife: optionalNumberInputProblem('a stock life', stockLifeInput),
+      time:
+        parseTimeInput(timeMinutesInput) === null
+          ? 'Enter a development time, such as 7:30 or 7.5.'
+          : null,
+      iso: numberInputProblem('a shooting ISO', shootingIsoInput),
+    });
     setFormError(problem);
     if (!problem) onSubmit(submission);
   };
@@ -874,9 +913,12 @@ export function CustomRecipeForm({
         Add to favorites after saving
       </label>
 
-      <LiveStatusAlert action="error" message={formError} />
-
-      <FormActions isSubmitting={isSubmitting} onCancel={onCancel} />
+      {/* Pinned to the foot of the dialog's scroller, with the message beside the
+          button that caused it, so neither is ever below the fold. */}
+      <div className="sticky bottom-0 z-10 space-y-3 border-t border-secondary bg-[color:var(--color-surface)] pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:pb-1">
+        <LiveStatusAlert action="error" message={formError} />
+        <FormActions isSubmitting={isSubmitting} onCancel={onCancel} />
+      </div>
     </form>
   );
 }

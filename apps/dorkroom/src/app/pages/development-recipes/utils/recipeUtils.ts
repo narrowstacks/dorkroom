@@ -1,8 +1,10 @@
+import type { Developer, Film } from '@dorkroom/api';
 import type { CustomRecipe, CustomRecipeFormData } from '@dorkroom/logic';
 import type { DevelopmentCombinationView } from '@dorkroom/ui';
 
 /**
- * Default values for custom recipe form
+ * Default values for custom recipe form. No time or agitation: a made-up value
+ * would save as if the user had entered it.
  */
 export const CUSTOM_RECIPE_FORM_DEFAULT: CustomRecipeFormData = {
   name: '',
@@ -13,10 +15,10 @@ export const CUSTOM_RECIPE_FORM_DEFAULT: CustomRecipeFormData = {
   selectedDeveloperId: '',
   customDeveloper: undefined,
   temperatureF: 68,
-  timeMinutes: 9.5,
+  timeMinutes: 0,
   shootingIso: 400,
   pushPull: 0,
-  agitationSchedule: '30s initial, 10s every minute',
+  agitationSchedule: '',
   notes: '',
   selectedDilutionId: '',
   customDilution: '',
@@ -103,5 +105,47 @@ export const convertRecipeToFormData = (
     customDilution: combination.customDilution || '',
     isPublic: false, // Default to false for editing
     isFavorite: false,
+  };
+};
+
+/** What is on screen when "Add custom recipe" is pressed. */
+export interface CustomRecipeStart {
+  view: DevelopmentCombinationView | null;
+  /** The pickers' film and developer, when they are the catalogue's own. */
+  film?: Film;
+  developer?: Developer;
+}
+
+/**
+ * A new recipe that starts from what is open: its film, developer, dilution, EI
+ * and temperature. The time, name, agitation and notes are the user's to give.
+ */
+export const startCustomRecipeFormData = (
+  { view, film, developer }: CustomRecipeStart,
+  stored?: CustomRecipe
+): CustomRecipeFormData => {
+  const base = view
+    ? {
+        ...convertRecipeToFormData(view, stored),
+        name: '',
+        timeMinutes: 0,
+        agitationSchedule: '',
+        notes: '',
+      }
+    : {
+        ...CUSTOM_RECIPE_FORM_DEFAULT,
+        shootingIso: film?.isoSpeed ?? CUSTOM_RECIPE_FORM_DEFAULT.shootingIso,
+      };
+  return {
+    ...base,
+    // The picker's film wins: a row shared by rebrands names a sibling.
+    ...(film &&
+      base.useExistingFilm && {
+        selectedFilmId: film.uuid,
+      }),
+    ...(developer &&
+      base.useExistingDeveloper && {
+        selectedDeveloperId: developer.uuid,
+      }),
   };
 };

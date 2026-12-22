@@ -459,6 +459,11 @@ export function useRecipeWorkbench(url: RecipeUrlBinding) {
     setMixVolumeMl,
     focusHeading: () => setFocusRequest({ target: 'heading' }),
     openCustomForm,
+    customRecipeStart: {
+      view: openView,
+      film: film?.isCustom ? undefined : film?.film,
+      developer: developer?.isCustom ? undefined : developer?.developer,
+    },
     openImport: () => modals.setIsImportModalOpen(true),
     copyLink,
     retry: actions.handleRefreshAll,

@@ -9,6 +9,7 @@ import {
   SharedRecipeModal,
 } from '@dorkroom/ui/development-recipes';
 import type { FC } from 'react';
+import type { CustomRecipeStart } from '../utils/recipeUtils';
 import { CustomRecipeModal } from './custom-recipe-modal';
 import { ImportRecipeModal } from './import-recipe-modal';
 
@@ -17,6 +18,7 @@ export interface RecipeModalsProps {
   // Custom recipe modal
   isCustomModalOpen: boolean;
   editingRecipe: DevelopmentCombinationView | null;
+  customRecipeStart: CustomRecipeStart;
   isSubmittingRecipe: boolean;
   onCloseCustomModal: () => void;
   onCustomRecipeSubmit: (data: CustomRecipeFormData) => Promise<void>;
@@ -53,6 +55,7 @@ export const RecipeModals: FC<RecipeModalsProps> = (props) => {
     isMobile,
     isCustomModalOpen,
     editingRecipe,
+    customRecipeStart,
     isSubmittingRecipe,
     onCloseCustomModal,
     onCustomRecipeSubmit,
@@ -87,6 +90,7 @@ export const RecipeModals: FC<RecipeModalsProps> = (props) => {
         onClose={onCloseCustomModal}
         isMobile={isMobile}
         editingRecipe={editingRecipe}
+        start={customRecipeStart}
         isSubmitting={isSubmittingRecipe}
         onSubmit={onCustomRecipeSubmit}
         filmOptions={filmOptions}

@@ -29,6 +29,7 @@ export default function RecipeWorkbenchPage({
         isMobile={isMobile}
         isCustomModalOpen={modals.isCustomModalOpen}
         editingRecipe={modals.editingRecipe}
+        customRecipeStart={wb.customRecipeStart}
         isSubmittingRecipe={modals.isSubmittingRecipe}
         onCloseCustomModal={() => {
           modals.setIsCustomModalOpen(false);
