@@ -574,32 +574,61 @@ function findDilutionProblem(
     : "This recipe's dilution is no longer listed for this developer. Choose another, or enter your own.";
 }
 
+/** Boxes that hold no usable number, which the submission can't show. */
+interface InputProblems {
+  workingLife: string | null;
+  stockLife: string | null;
+  time: string | null;
+  iso: string | null;
+}
+
 /**
- * The first thing stopping this form from saving, or null, starting from the top
- * of the form. A selected id must still name something: a recipe whose film has
- * left the catalogue keeps the old id, and the schema alone would let it be saved
- * broken again. `inputProblem` is a number box that holds no usable number.
+ * The first thing stopping this form from saving, or null, in the order the form
+ * lists its fields. A selected id must still name something: a recipe whose film
+ * has left the catalogue keeps the old id, and the schema alone would let it be
+ * saved broken again.
  */
 function findProblem(
   submission: CustomRecipeFormData,
   film: Film | undefined,
   developer: Developer | undefined,
-  inputProblem: string | null
+  inputs: InputProblems
 ): string | null {
   const parsed = customRecipeSchema.safeParse(submission);
   const issues = parsed.success ? [] : parsed.error.issues;
-  const nameIssue = issues.find(({ path }) => path[0] === 'name');
-  if (nameIssue) return nameIssue.message;
-  if (submission.useExistingFilm && !film) {
-    return 'Choose a film, or enter your own.';
-  }
-  if (submission.useExistingDeveloper && !developer) {
-    return 'Choose a developer, or enter your own.';
-  }
+  /** The first issue in a field, or in the named parts of it. */
+  const issueIn = (field: string, parts?: ReadonlySet<string>) =>
+    issues.find(
+      ({ path }) => path[0] === field && (!parts || parts.has(String(path[1])))
+    )?.message ?? null;
+
+  const filmProblem = submission.useExistingFilm
+    ? film
+      ? null
+      : 'Choose a film, or enter your own.'
+    : issueIn('customFilm');
+  const developerProblem = submission.useExistingDeveloper
+    ? developer
+      ? null
+      : 'Choose a developer, or enter your own.'
+    : (issueIn('customDeveloper', new Set(['manufacturer', 'name', 'type'])) ??
+      inputs.workingLife ??
+      issueIn('customDeveloper', new Set(['workingLifeHours'])) ??
+      inputs.stockLife ??
+      issueIn('customDeveloper'));
   return (
-    inputProblem ??
+    issueIn('name') ??
+    filmProblem ??
+    developerProblem ??
+    issueIn('temperatureF') ??
+    inputs.time ??
+    issueIn('timeMinutes') ??
+    inputs.iso ??
+    issueIn('shootingIso') ??
+    issueIn('agitationSchedule') ??
+    findDilutionProblem(submission, developer) ??
     issues.at(0)?.message ??
-    findDilutionProblem(submission, developer)
+    null
   );
 }
 
@@ -771,21 +800,18 @@ export function CustomRecipeForm({
       selectedDeveloper,
       calculatedPushPull
     );
-    const inputProblem =
-      (parseTimeInput(timeMinutesInput) === null
-        ? 'Enter a development time, such as 7:30 or 7.5.'
-        : null) ??
-      numberInputProblem('a shooting ISO', shootingIsoInput) ??
-      (formData.useExistingDeveloper
-        ? null
-        : (optionalNumberInputProblem('a working life', workingLifeInput) ??
-          optionalNumberInputProblem('a stock life', stockLifeInput)));
-    const problem = findProblem(
-      submission,
-      selectedFilm,
-      selectedDeveloper,
-      inputProblem
-    );
+    const problem = findProblem(submission, selectedFilm, selectedDeveloper, {
+      workingLife: optionalNumberInputProblem(
+        'a working life',
+        workingLifeInput
+      ),
+      stockLife: optionalNumberInputProblem('a stock life', stockLifeInput),
+      time:
+        parseTimeInput(timeMinutesInput) === null
+          ? 'Enter a development time, such as 7:30 or 7.5.'
+          : null,
+      iso: numberInputProblem('a shooting ISO', shootingIsoInput),
+    });
     setFormError(problem);
     if (!problem) onSubmit(submission);
   };

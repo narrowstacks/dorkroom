@@ -138,7 +138,7 @@ export function AddSearchedFilmButton({
       type="button"
       onClick={() => {
         onAction();
-        wb.openCustomForm();
+        wb.openCustomForm({ fromSearch: true });
       }}
       className={`${SIDE_BUTTON} self-start`}
     >

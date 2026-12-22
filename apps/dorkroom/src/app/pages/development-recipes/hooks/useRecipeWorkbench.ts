@@ -71,11 +71,16 @@ export function useRecipeWorkbench(url: RecipeUrlBinding) {
   // Closing the phone's search sheet keeps the text, which would otherwise open
   // the sheet again each time the layout remounts across the breakpoint.
   const [searchDismissed, setSearchDismissed] = useState(false);
+  // The search text outlives the search, so a new custom recipe starts from it
+  // only until something else is chosen.
+  const [isSearchCurrent, setIsSearchCurrent] = useState(true);
+  const [formStartsFromSearch, setFormStartsFromSearch] = useState(false);
   const [resultLimit, setResultLimit] = useState(FIRST_RESULTS);
   const setQuery = (next: string) => {
     setQueryText(next);
     setResultLimit(FIRST_RESULTS);
     setSearchDismissed(false);
+    setIsSearchCurrent(true);
   };
   const [isSeeded, setIsSeeded] = useState(false);
   const [expectsContent] = useState(() => opensSomething(url));
@@ -93,6 +98,7 @@ export function useRecipeWorkbench(url: RecipeUrlBinding) {
   function applyChoice(next: WorkbenchSelection) {
     setIsSeeded(true);
     setSelection(next);
+    setIsSearchCurrent(false);
   }
 
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -116,7 +122,7 @@ export function useRecipeWorkbench(url: RecipeUrlBinding) {
     {
       searchQuery: query,
       // A custom film's slug would fail the URL's own validation.
-      selectedFilm: film && !film.isCustom ? film.film : null,
+      selectedFilm: film?.isCustom ? null : (film?.film ?? selection.colorFilm),
       selectedDeveloper:
         developer && !developer.isCustom ? developer.developer : null,
       dilutionFilter: selection.hint.dilution,
@@ -204,7 +210,7 @@ export function useRecipeWorkbench(url: RecipeUrlBinding) {
     [isLoaded, searchResult.total, deferredQuery, index, colorFilms]
   );
   const searchedFilm =
-    filmsWithoutRecipes.length === 1
+    formStartsFromSearch && filmsWithoutRecipes.length === 1
       ? filmsWithoutRecipes[0]
       : (selection.colorFilm ?? undefined);
   const settledQuery = useDebounce(query, 300);
@@ -328,7 +334,11 @@ export function useRecipeWorkbench(url: RecipeUrlBinding) {
     setFocusRequest({ target: 'film' });
   };
 
-  const openCustomForm = () => modals.openCustomRecipeModal();
+  /** The search's own button closes the search, so it says where it came from. */
+  const openCustomForm = ({ fromSearch = isSearchCurrent } = {}) => {
+    setFormStartsFromSearch(fromSearch);
+    modals.openCustomRecipeModal();
+  };
 
   /** The panel's film wins, or a shared row's link would name a sibling. */
   const copyLink = () => {
@@ -449,7 +459,10 @@ export function useRecipeWorkbench(url: RecipeUrlBinding) {
     query,
     setQuery,
     searchDismissed,
-    dismissSearch: () => setSearchDismissed(true),
+    dismissSearch: () => {
+      setSearchDismissed(true);
+      setIsSearchCurrent(false);
+    },
     resultsQuery: isLoaded ? deferredQuery : '',
     searchResult,
     showMoreResults: () => setResultLimit((limit) => limit + MORE_RESULTS),

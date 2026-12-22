@@ -119,10 +119,15 @@ export function titledRecipeToOption({
 /** Where a row comes from: a custom recipe's name, or the source's site. */
 const sourceOf = ({ view }: RecipeRow): string => {
   if (view.source === 'custom') return view.combination.name ?? '';
-  const { infoSource } = view.combination;
-  return infoSource && URL.canParse(infoSource)
-    ? new URL(infoSource).hostname.replace(/^www\./, '')
-    : '';
+  try {
+    // Not URL.canParse: supported browsers start before it (Chrome 120).
+    return new URL(view.combination.infoSource ?? '').hostname.replace(
+      /^www\./,
+      ''
+    );
+  } catch {
+    return '';
+  }
 };
 
 /**
