@@ -77,17 +77,32 @@ export const RecipeSearchResults: FC<RecipeSearchResultsProps> = ({
       showRoomTemperature: true,
     })
   );
+  // Six rows of one film in one developer differ only in their second line, so the
+  // pair is said once above them and that line leads.
+  const pair = options[0]?.label;
+  const isOnePair =
+    options.length > 1 && options.every((option) => option.label === pair);
+  const rows = isOnePair
+    ? options.map((option) => ({
+        ...option,
+        label: option.detail ?? option.label,
+        detail: undefined,
+      }))
+    : options;
   return (
     <div className={cn('flex flex-col gap-1', className)}>
       {/* Always mounted: a live region inserted with its text is often skipped. */}
       <output className="block px-2 text-xs text-secondary">
         {statusText(query, result, emptyText, unit)}
       </output>
+      {isOnePair && (
+        <p className="px-3 pt-2 text-base font-semibold text-primary">{pair}</p>
+      )}
       {hits.length > 0 && (
         <RecipeOptionList
           ref={listRef}
           label="Search results"
-          options={options}
+          options={rows}
           onSelect={(_value, index) => onSelectHit(hits[index])}
           rowRefValue={options[0]?.value}
           rowRef={firstResultRef}

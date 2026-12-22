@@ -5,6 +5,7 @@ import {
   SearchableSelect,
   type SearchableSelectHandle,
 } from '../searchable-select';
+import { StepMark } from './step-mark';
 
 export interface FilmDeveloperSelectionHandle {
   /**
@@ -22,24 +23,16 @@ interface FilmDeveloperSelectionProps {
   selectedDeveloper: string;
   onDeveloperChange: (value: string) => void;
   developerOptions: SelectItem[];
-  /** The picker still needed, which gets the brand outline. */
+  /** The picker still needed, which `columns` marks with a filled number. */
   needs?: 'film' | 'developer';
   /**
    * `columns` puts the two side by side from `md` up, `stacked` always one
-   * above the other. Both give the inputs 44px targets and no frame, for a
+   * above the other. Both give the inputs 44px targets or more and no frame, for a
    * page that lays out its own surfaces. The page has its own Start over, so
    * the inputs carry no clear control.
    */
   layout?: 'columns' | 'stacked';
 }
-
-/**
- * Dashed and set away from the input, because high contrast and darkroom give
- * the brand and focus tokens one colour. The input's focus style removes it, so
- * the two never show together.
- */
-const NEEDED_OUTLINE =
-  'outline-2 outline-offset-2 outline-dashed outline-[color:var(--color-brand)]';
 
 export function FilmDeveloperSelection({
   ref,
@@ -57,16 +50,22 @@ export function FilmDeveloperSelection({
     focusFilm: () => filmSelectRef.current?.focusWithoutOpening(),
   }));
 
-  const triggerClass = (picker: 'film' | 'developer') =>
-    cn('min-h-11', needs === picker && NEEDED_OUTLINE);
+  const isStacked = layout === 'stacked';
+  const triggerClass = isStacked
+    ? 'min-h-11 pr-8'
+    : 'min-h-13 rounded-xl text-base';
+  const mark = (picker: 'film' | 'developer', step: number, value: string) =>
+    isStacked ? undefined : (
+      <StepMark
+        step={step}
+        state={value ? 'done' : needs === picker ? 'needed' : 'waiting'}
+      />
+    );
 
   return (
     <div className="relative z-10">
       <div
-        className={cn(
-          'grid grid-cols-1 gap-4',
-          layout !== 'stacked' && 'md:grid-cols-2'
-        )}
+        className={cn('grid grid-cols-1 gap-4', !isStacked && 'md:grid-cols-2')}
       >
         <SearchableSelect
           ref={filmSelectRef}
@@ -75,7 +74,8 @@ export function FilmDeveloperSelection({
           selectedValue={selectedFilm}
           onValueChange={onFilmChange}
           items={filmOptions}
-          triggerClassName={triggerClass('film')}
+          labelMark={mark('film', 1, selectedFilm)}
+          triggerClassName={triggerClass}
           allowClear={false}
         />
         <SearchableSelect
@@ -84,11 +84,12 @@ export function FilmDeveloperSelection({
           selectedValue={selectedDeveloper}
           onValueChange={onDeveloperChange}
           items={developerOptions}
-          triggerClassName={triggerClass('developer')}
+          labelMark={mark('developer', 2, selectedDeveloper)}
+          triggerClassName={triggerClass}
           allowClear={false}
         />
       </div>
-      {/* The outline alone says nothing to a screen reader. */}
+      {/* The mark alone says nothing to a screen reader. */}
       <p aria-live="polite" className="sr-only">
         {needs ? `Choose a ${needs} next.` : ''}
       </p>

@@ -96,17 +96,19 @@ describe('the phone prompt', () => {
     ).toBeVisible();
   });
 
-  it('outlines the button still needed', async () => {
+  it('marks the button still needed, and the one done', async () => {
+    const stepState = (field: HTMLElement) =>
+      field.querySelector('[data-step-state]')?.getAttribute('data-step-state');
     renderWorkbench();
     await prompt();
-    expect(button(/^Film/).className).toContain('outline-dashed');
-    expect(button(/^Developer/).className).not.toContain('outline-dashed');
+    expect(stepState(button(/^Film/))).toBe('needed');
+    expect(stepState(button(/^Developer/))).toBe('waiting');
     fireEvent.click(button(/^Film/));
     const films = await sheet('Film');
     fireEvent.click(within(films).getByRole('button', { name: /^Ilford HP5/ }));
     await noSheet();
-    expect(button(/^Developer/).className).toContain('outline-dashed');
-    expect(button(/^Film/).className).not.toContain('outline-dashed');
+    expect(stepState(button(/^Developer/))).toBe('needed');
+    expect(stepState(button(/^Film/))).toBe('done');
   });
 
   it('opens a recipe after a film and a developer, and focuses its heading', async () => {
@@ -255,6 +257,8 @@ describe('the phone workbench', () => {
   it('lets a film name break after a slash, adding nothing to its text', () => {
     render(
       <FieldButton
+        size="row"
+        className=""
         caption="Film"
         value="Kodak T-MAX/Ektapan P3200"
         wrapValue
@@ -273,6 +277,8 @@ describe('the phone workbench', () => {
     const name = 'Home Extraordinarily-Long-Hyphenated-Word Tri-X';
     render(
       <FieldButton
+        size="row"
+        className=""
         caption="Film"
         value={name}
         wrapValue
@@ -290,6 +296,8 @@ describe('the phone workbench', () => {
     const spy = vi.spyOn(console, 'error');
     render(
       <FieldButton
+        size="row"
+        className=""
         caption="Film"
         value="A/A"
         wrapValue

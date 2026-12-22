@@ -1,12 +1,41 @@
 import { LiveStatusAlert, Skeleton } from '@dorkroom/ui';
 import { RecipePanel } from '@dorkroom/ui/development-recipes';
-import { Plus, RotateCcw, Upload } from 'lucide-react';
+import { FlaskConical, Plus, RotateCcw, Upload } from 'lucide-react';
+import type { ReactNode } from 'react';
 import type { RecipeWorkbench } from '../hooks/useRecipeWorkbench';
 import { OpenRecipeAnnouncement } from './open-recipe-announcement';
 import { SharedRecipeNotice } from './shared-recipe-notice';
 
 export const SIDE_BUTTON =
   'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border-1 border-secondary px-4 text-sm font-medium text-primary transition-colors hoverable-action-btn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-focus-ring)]';
+
+/** For actions that must not compete with the pickers: no frame, same target. */
+export const QUIET_BUTTON =
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-medium text-secondary transition-colors hoverable-action-btn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-focus-ring)]';
+
+/** The page's question, under the same tile that the home page gives this tool. */
+export function PromptHeading({ action }: { action?: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center justify-between gap-2">
+        <span
+          aria-hidden="true"
+          className="flex size-11 items-center justify-center rounded-xl border-1 border-[color:var(--accent-rose-border)] text-[color:var(--color-on-accent)] [background:var(--accent-rose-gradient)]"
+        >
+          <FlaskConical className="size-5" />
+        </span>
+        {action}
+      </div>
+      <h1
+        id="workbench-title"
+        className="text-balance text-[2.5rem] font-semibold leading-[1.1] tracking-tight text-primary max-[374px]:text-4xl md:text-5xl"
+        style={{ fontFamily: 'var(--font-family-display)' }}
+      >
+        What are you developing?
+      </h1>
+    </div>
+  );
+}
 
 export function WorkbenchSkeleton() {
   return (
@@ -85,11 +114,15 @@ export function PromptNote({ wb }: { wb: RecipeWorkbench }) {
 export function AddImportButtons({
   wb,
   onAction,
+  isQuiet = false,
 }: {
   wb: RecipeWorkbench;
   /** Runs before either action, for a sheet that has to close first. */
   onAction?: () => void;
+  /** Without frames, for the prompt, where the pickers come first. */
+  isQuiet?: boolean;
 }) {
+  const buttonClass = isQuiet ? QUIET_BUTTON : SIDE_BUTTON;
   return (
     <>
       <button
@@ -98,7 +131,7 @@ export function AddImportButtons({
           onAction?.();
           wb.openCustomForm();
         }}
-        className={SIDE_BUTTON}
+        className={buttonClass}
       >
         <Plus aria-hidden="true" className="size-4" />
         Add custom recipe
@@ -110,7 +143,7 @@ export function AddImportButtons({
             onAction?.();
             wb.openImport();
           }}
-          className={SIDE_BUTTON}
+          className={buttonClass}
         >
           <Upload aria-hidden="true" className="size-4" />
           Import recipe

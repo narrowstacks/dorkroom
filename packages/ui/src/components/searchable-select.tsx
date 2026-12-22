@@ -1,6 +1,7 @@
 import type { SelectItem } from '@dorkroom/logic';
 import { Check, ChevronDown, X } from 'lucide-react';
 import {
+  type ReactNode,
   type Ref,
   type RefObject,
   useEffect,
@@ -44,6 +45,8 @@ export interface SearchableSelectHandle {
 interface SearchableSelectProps {
   ref?: Ref<SearchableSelectHandle>;
   label?: string;
+  /** Drawn before the visible label only: the accessible name stays `label`. */
+  labelMark?: ReactNode;
   selectedValue: string;
   onValueChange: (value: string) => void;
   items: SelectItem[];
@@ -283,9 +286,32 @@ function NoResultsHint() {
   );
 }
 
+interface FieldLabelProps {
+  htmlFor: string;
+  mark?: ReactNode;
+  children: ReactNode;
+}
+
+function FieldLabel({ htmlFor, mark, children }: FieldLabelProps) {
+  return (
+    <label
+      htmlFor={htmlFor}
+      className={cn(
+        'text-sm font-medium',
+        mark ? 'flex items-center gap-2' : 'block'
+      )}
+      style={{ color: 'var(--color-text-secondary)' }}
+    >
+      {mark}
+      {children}
+    </label>
+  );
+}
+
 export function SearchableSelect({
   ref,
   label,
+  labelMark,
   selectedValue,
   onValueChange,
   items,
@@ -457,13 +483,9 @@ export function SearchableSelect({
   return (
     <div ref={rootRef} className={cn('relative space-y-2', className)}>
       {label && (
-        <label
-          htmlFor={id}
-          className="block text-sm font-medium"
-          style={{ color: 'var(--color-text-secondary)' }}
-        >
+        <FieldLabel htmlFor={id} mark={labelMark}>
           {label}
-        </label>
+        </FieldLabel>
       )}
 
       <div className="relative">
@@ -506,7 +528,7 @@ export function SearchableSelect({
           placeholder={selectedValue ? displayValue : placeholder}
           aria-label={label ?? placeholder}
           className={cn(
-            'w-full rounded-lg border px-3 py-2 pr-16 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-focus-ring)]',
+            'w-full text-ellipsis rounded-lg border px-3 py-2 pr-16 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-focus-ring)]',
             triggerClassName
           )}
           style={cssVars({

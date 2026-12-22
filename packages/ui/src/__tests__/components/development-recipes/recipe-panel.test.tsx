@@ -351,10 +351,10 @@ describe('RecipePanel', () => {
       expect(selected.parentElement?.querySelector('svg')).toBeNull();
       const chip = (radio: HTMLElement) => radio.nextElementSibling;
       expect(chip(selected)).toHaveClass(
-        'shadow-[inset_0_0_0_2px_var(--color-border-primary)]'
+        'shadow-[inset_0_0_0_var(--recipe-selected-ring,1px)_var(--color-brand)]'
       );
       expect(chip(other)).not.toHaveClass(
-        'shadow-[inset_0_0_0_2px_var(--color-border-primary)]'
+        'shadow-[inset_0_0_0_var(--recipe-selected-ring,1px)_var(--color-brand)]'
       );
     });
 

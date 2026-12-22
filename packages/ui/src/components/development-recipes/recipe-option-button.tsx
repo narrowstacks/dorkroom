@@ -32,6 +32,8 @@ export const RecipeOptionButton: FC<RecipeOptionButtonProps> = ({
     isNonStandardTemperature(option.temperature.temperatureF)
       ? option.temperature
       : null;
+  // A film or developer row has no time, so its recipe count takes that place.
+  const isCount = !option.time && !!option.detail;
   const hasNotes = flagged || option.temperatureNote || option.isCustom;
   return (
     <button
@@ -44,15 +46,20 @@ export const RecipeOptionButton: FC<RecipeOptionButtonProps> = ({
         'recipe-focus-dash flex min-h-11 w-full items-center gap-2 rounded-xl border-1 px-3 py-1.5 text-left transition-colors',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--color-focus-ring)]',
         isCurrent
-          ? 'border-primary bg-recipe-selected text-primary shadow-[inset_0_0_0_2px_var(--color-border-primary)] focus-visible:shadow-[inset_0_0_0_4px_var(--color-focus-ring)]'
+          ? 'border-[color:var(--color-brand)] bg-recipe-selected text-primary shadow-[inset_0_0_0_var(--recipe-selected-ring,1px)_var(--color-brand)] focus-visible:shadow-[inset_0_0_0_4px_var(--color-focus-ring)]'
           : 'border-transparent text-primary hover:border-primary hover:bg-hover-surface hover:text-on-hover-surface hover:focus-visible:shadow-[inset_0_0_0_4px_var(--color-on-hover-surface)]'
       )}
     >
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-medium [overflow-wrap:anywhere]">
+        <span
+          className={cn(
+            'block font-medium [overflow-wrap:anywhere]',
+            isCount ? 'text-base' : 'text-sm'
+          )}
+        >
           {option.label}
         </span>
-        {option.detail && (
+        {option.detail && !isCount && (
           <span className="block text-xs [overflow-wrap:anywhere]">
             {option.detail}
           </span>
@@ -76,6 +83,9 @@ export const RecipeOptionButton: FC<RecipeOptionButtonProps> = ({
           </span>
         )}
       </span>
+      {isCount && (
+        <span className="shrink-0 text-xs tabular-nums">{option.detail}</span>
+      )}
       {option.time && (
         <span className="shrink-0 text-base font-medium tabular-nums">
           {option.time}

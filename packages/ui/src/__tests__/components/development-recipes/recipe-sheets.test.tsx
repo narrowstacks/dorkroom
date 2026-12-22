@@ -305,6 +305,24 @@ describe('RecipeSearchSheet', () => {
     expect(within(dialog).getByText('Scope goes here')).toBeVisible();
   });
 
+  it('offers examples while empty, and searches one with focus kept in the box', async () => {
+    const user = userEvent.setup();
+    render(<SearchHarness />);
+    await user.click(screen.getByRole('button', { name: 'Open search' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Search recipes',
+    });
+    await user.click(
+      within(dialog).getByRole('button', { name: 'tri-x d-76' })
+    );
+    const box = within(dialog).getByRole('searchbox');
+    expect(box).toHaveValue('tri-x d-76');
+    expect(box).toHaveFocus();
+    expect(
+      within(dialog).queryByRole('button', { name: 'tri-x d-76' })
+    ).toBeNull();
+  });
+
   it('returns focus to the opener on Escape', async () => {
     const user = userEvent.setup();
     render(<SearchHarness />);

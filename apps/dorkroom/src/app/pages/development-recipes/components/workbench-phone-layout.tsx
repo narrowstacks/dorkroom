@@ -7,7 +7,7 @@ import {
   SavedRecipes,
   SharedTemperatureNote,
 } from '@dorkroom/ui/development-recipes';
-import { Search, SlidersHorizontal } from 'lucide-react';
+import { SlidersHorizontal } from 'lucide-react';
 import {
   type RefObject,
   useEffect,
@@ -21,9 +21,9 @@ import type { RecipeWorkbench } from '../hooks/useRecipeWorkbench';
 import type { WorkbenchUrlBinding } from '../workbench-url-binding';
 import { UnresolvedCustomRecipes } from './unresolved-custom-recipes';
 import {
-  FieldButton,
   ICON_BUTTON,
   type PhoneSheet,
+  SearchButton,
   WorkbenchPhoneHeader,
 } from './workbench-phone-header';
 import { WorkbenchPhoneMenu } from './workbench-phone-menu';
@@ -31,6 +31,7 @@ import { WorkbenchScopeNote } from './workbench-scope-note';
 import {
   AddImportButtons,
   AddSearchedFilmButton,
+  PromptHeading,
   PromptNote,
   RetryButton,
   WorkbenchBanners,
@@ -198,25 +199,24 @@ export function WorkbenchPhoneLayout({
               // Sets Film and Developer across the middle of the screen, in reach
               // of a thumb: half the height, less their own half, the gap and the
               // page padding. `svh`, so they stay put as the browser's bar hides.
-              <div className="flex min-h-[calc(50svh-5rem)] flex-col justify-end">
-                <div className="flex items-center justify-between gap-2">
-                  <h1
-                    id="workbench-title"
-                    className="text-2xl font-semibold tracking-tight text-primary"
-                  >
-                    What are you developing?
-                  </h1>
-                  <button
-                    ref={menuRef}
-                    type="button"
-                    aria-label="Options"
-                    aria-haspopup="dialog"
-                    onClick={() => setSheet('menu')}
-                    className={ICON_BUTTON}
-                  >
-                    <SlidersHorizontal aria-hidden="true" className="size-5" />
-                  </button>
-                </div>
+              <div className="mb-2 flex min-h-[calc(50svh-7rem)] flex-col justify-end">
+                <PromptHeading
+                  action={
+                    <button
+                      ref={menuRef}
+                      type="button"
+                      aria-label="Options"
+                      aria-haspopup="dialog"
+                      onClick={() => setSheet('menu')}
+                      className={ICON_BUTTON}
+                    >
+                      <SlidersHorizontal
+                        aria-hidden="true"
+                        className="size-5"
+                      />
+                    </button>
+                  }
+                />
               </div>
             )}
             <WorkbenchPhoneHeader
@@ -232,14 +232,13 @@ export function WorkbenchPhoneLayout({
             <PromptNote wb={wb} />
             {!isOpen && (
               <>
-                <FieldButton
+                <SearchButton
                   ref={searchRef}
-                  caption="Or search"
-                  value={wb.query.trim() || 'Film, developer or speed'}
-                  icon={Search}
+                  query={wb.query.trim()}
                   onClick={() => setSheet('search')}
                 />
                 <SavedRecipes
+                  className="mt-3"
                   recipes={wb.savedRecipes}
                   onSelect={(recipe) => {
                     pick();
@@ -251,8 +250,8 @@ export function WorkbenchPhoneLayout({
                   onEdit={wb.editRecipe}
                   onDelete={wb.deleteRecipe}
                 />
-                <div className="flex flex-col gap-2">
-                  <AddImportButtons wb={wb} />
+                <div className="-mt-1 flex flex-wrap gap-x-1">
+                  <AddImportButtons wb={wb} isQuiet />
                 </div>
               </>
             )}

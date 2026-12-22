@@ -372,7 +372,11 @@ export const RecipePanel: FC<RecipePanelProps> = ({
 
       <section
         aria-labelledby={mixHeadingId}
-        className={cn(!isPhone && 'border-t border-secondary pt-5')}
+        className={
+          isPhone
+            ? 'rounded-2xl border-1 border-secondary bg-[color:var(--color-surface)] p-4'
+            : 'border-t border-secondary pt-5'
+        }
       >
         <h3
           id={mixHeadingId}

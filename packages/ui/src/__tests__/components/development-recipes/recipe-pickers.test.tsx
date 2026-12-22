@@ -166,25 +166,18 @@ describe('FilmDeveloperSelection', () => {
         {...props}
       />
     );
-  const outline = 'outline-[color:var(--color-brand)]';
-
-  it('outlines only the picker still needed', () => {
+  it('checks off the film and points at the developer', () => {
     setup({ needs: 'developer' });
-    expect(screen.getByRole('combobox', { name: 'Developer' })).toHaveClass(
-      outline
+    const states = [...document.querySelectorAll('[data-step-state]')].map(
+      (mark) => mark.getAttribute('data-step-state')
     );
-    expect(screen.getByRole('combobox', { name: 'Film' })).not.toHaveClass(
-      outline
-    );
+    expect(states).toEqual(['done', 'needed']);
     expect(screen.getByText('Choose a developer next.')).toBeInTheDocument();
   });
 
-  it('moves the outline to the film', () => {
-    setup({ needs: 'film' });
-    expect(screen.getByRole('combobox', { name: 'Film' })).toHaveClass(outline);
-    expect(screen.getByRole('combobox', { name: 'Developer' })).not.toHaveClass(
-      outline
-    );
+  it('draws no steps beside an open recipe', () => {
+    setup({ layout: 'stacked' });
+    expect(document.querySelector('[data-step-state]')).toBeNull();
   });
 
   it('has no clear controls, since the page has its own Start over', () => {
@@ -192,11 +185,11 @@ describe('FilmDeveloperSelection', () => {
     expect(screen.queryByRole('button', { name: /clear/i })).toBeNull();
   });
 
-  it('gives the inputs 44px targets in both layouts', () => {
+  it('gives the inputs 44px targets or more in both layouts', () => {
     for (const layout of ['columns', 'stacked'] as const) {
       const view = setup({ layout });
       expect(screen.getByRole('combobox', { name: 'Film' })).toHaveClass(
-        'min-h-11'
+        layout === 'stacked' ? 'min-h-11' : 'min-h-13'
       );
       view.unmount();
     }
@@ -471,7 +464,7 @@ describe('RecipeList', () => {
     expect(current).toHaveAccessibleName(/7 minutes/);
     expect(current.querySelector('svg')).toBeNull();
     expect(current).toHaveClass(
-      'shadow-[inset_0_0_0_2px_var(--color-border-primary)]'
+      'shadow-[inset_0_0_0_var(--recipe-selected-ring,1px)_var(--color-brand)]'
     );
   });
 
@@ -726,12 +719,13 @@ describe('FilmDeveloperSelection layouts', () => {
     expect(live()).toHaveTextContent('Choose a film next.');
   });
 
-  it('draws the needed outline dashed and offset, unlike the solid focus ring', () => {
+  it('fills the number of the picker needed next, and keeps it out of its name', () => {
     setup({ needs: 'film' });
-    expect(screen.getByRole('combobox', { name: 'Film' })).toHaveClass(
-      'outline-dashed',
-      'outline-offset-2'
+    const states = [...document.querySelectorAll('[data-step-state]')].map(
+      (mark) => mark.getAttribute('data-step-state')
     );
+    expect(states).toEqual(['needed', 'waiting']);
+    expect(screen.getByRole('combobox', { name: 'Film' })).toBeVisible();
   });
 
   describe('focusFilm', () => {
@@ -958,7 +952,7 @@ describe('RecipeList details', () => {
       />
     );
     expect(screen.getByRole('button', { current: true })).toHaveClass(
-      'border-primary',
+      'border-[color:var(--color-brand)]',
       // Wider than its resting 2px, or the focus ring lands on top of it.
       'focus-visible:shadow-[inset_0_0_0_4px_var(--color-focus-ring)]'
     );
