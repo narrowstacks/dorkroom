@@ -955,13 +955,13 @@ describe('SavedRecipes details', () => {
     expect(screen.getByText('1+4, EI 400')).toBeVisible();
   });
 
-  it('omits an invented Stock when the developer is missing', () => {
+  it('says the dilution is not known, never Stock, when the developer is missing', () => {
     const lost = {
       ...makeView('lost', hp5, xtol, { customDilution: null, dilutionId: '7' }),
       developer: undefined,
     };
     inProvider(<SavedRecipes recipes={[{ view: lost }]} onSelect={vi.fn()} />);
-    expect(screen.getByText('EI 400')).toBeVisible();
+    expect(screen.getByText('Dilution not known, EI 400')).toBeVisible();
     expect(screen.queryByText(/Stock/)).toBeNull();
   });
 

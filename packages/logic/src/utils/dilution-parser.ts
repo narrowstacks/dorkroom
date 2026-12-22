@@ -120,8 +120,12 @@ export function parseDilution(dilution: string): DilutionParsed | null {
   return null;
 }
 
-/** Same mix, however it is written: "1+31" matches "1:31", "stock" matches "Stock". */
-export function sameDilution(a: string, b: string): boolean {
+/**
+ * Same mix, however it is written: "1+31" matches "1:31", "stock" matches "Stock".
+ * Null is a dilution that is not known, which matches no mix.
+ */
+export function sameDilution(a: string | null, b: string | null): boolean {
+  if (a === null || b === null) return a === b;
   const x = parseDilution(a);
   const y = parseDilution(b);
   if (!x || !y) return a.trim().toLowerCase() === b.trim().toLowerCase();

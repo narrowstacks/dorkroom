@@ -1,6 +1,6 @@
 import type { Developer, Film } from '@dorkroom/api';
 import type { DevelopmentCombinationView } from '../types/development-recipe-view';
-import { getCombinationDilution } from './combination-dilution';
+import { getKnownCombinationDilution } from './combination-dilution';
 import { sameDilution } from './dilution-parser';
 import {
   catalogTokens,
@@ -42,7 +42,8 @@ export interface RecipeSearchHit {
   view: RecipeView;
   film: Film;
   developer: Developer;
-  dilution: string;
+  /** Null when the developer no longer lists the one the recipe points at. */
+  dilution: string | null;
 }
 
 export interface RecipeSearchResult {
@@ -335,7 +336,10 @@ const rowsFor = (
         .filter((view) => isAtTemperature(view, temperature))
         .map((view) => ({
           view,
-          dilution: getCombinationDilution(view.combination, view.developer),
+          dilution: getKnownCombinationDilution(
+            view.combination,
+            view.developer
+          ),
         }))
     : getRecipeRows(recipes);
 

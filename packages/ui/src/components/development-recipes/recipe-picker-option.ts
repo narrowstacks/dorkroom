@@ -71,6 +71,8 @@ export const spokenRecipeName = (parts: {
     .filter(Boolean)
     .join(', ');
 
+const UNKNOWN_DILUTION = 'Dilution not known';
+
 /**
  * A recipe as a row headed by its film and developer. `showRoomTemperature` puts
  * a 20°C recipe's temperature on the second line; anything else gets the chip
@@ -85,14 +87,14 @@ export function titledRecipeToOption({
 }: {
   view: DevelopmentCombinationView;
   title: string;
-  /** Null when not known: the row then gives the speed alone. */
+  /** Null when not known, which the row says. */
   dilution: string | null;
   unit: TemperatureUnit;
   showRoomTemperature?: boolean;
 }): RecipePickerOption {
   const { combination, source } = view;
   const speed = `EI ${combination.shootingIso}`;
-  const recipe = dilution ? `${dilution}, ${speed}` : speed;
+  const recipe = `${dilution ?? UNKNOWN_DILUTION}, ${speed}`;
   const isCustom = source === 'custom';
   return {
     value: recipeIdOf(view),
@@ -146,7 +148,7 @@ export function recipeRowsToPickerOptions(
     const { combination } = view;
     const label = [
       getKnownCombinationDilution(combination, view.developer) ??
-        'Dilution not known',
+        UNKNOWN_DILUTION,
       `EI ${combination.shootingIso}`,
       describeSpeed(combination.shootingIso, boxIso),
     ]
