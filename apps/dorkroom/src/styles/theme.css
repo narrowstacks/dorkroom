@@ -95,6 +95,21 @@
     var(--color-surface)
   );
 
+  /* A recipe's EI tile when it is pushed or pulled. */
+  --color-recipe-push: color-mix(
+    in srgb,
+    var(--color-accent) 16%,
+    var(--color-surface-muted)
+  );
+  --color-recipe-pull: color-mix(
+    in srgb,
+    var(--color-secondary) 16%,
+    var(--color-surface-muted)
+  );
+
+  /* The water part of a mix, and its legend dot. */
+  --color-mix-water: var(--color-border-primary);
+
   /* Delete button on a recipe card. */
   --background-color-delete: color-mix(
     in srgb,
@@ -1187,6 +1202,20 @@
 [data-theme="high-contrast"] .bg-recipe-selected,
 [data-theme="darkroom"] .bg-recipe-selected {
   background-color: transparent !important;
+}
+
+[data-theme="high-contrast"] .bg-recipe-push,
+[data-theme="darkroom"] .bg-recipe-push,
+[data-theme="high-contrast"] .bg-recipe-pull,
+[data-theme="darkroom"] .bg-recipe-pull {
+  background-color: var(--color-surface-muted) !important;
+}
+
+/* Developer is solid, so water is the outline. */
+[data-theme="high-contrast"] .bg-mix-water,
+[data-theme="darkroom"] .bg-mix-water {
+  background-color: transparent !important;
+  box-shadow: inset 0 0 0 1px var(--color-border-primary);
 }
 
 [data-theme="high-contrast"] .bg-delete,

@@ -138,10 +138,16 @@ describe('CustomRecipeForm dilution (#322)', () => {
     fireEvent.change(screen.getByLabelText('Developer'), {
       target: { value: developerB.uuid },
     });
+    expect(screen.getByLabelText('Dilution')).toHaveValue('');
+    save();
+    expect(onSubmit).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText('Dilution'), {
+      target: { value: '8' },
+    });
     save();
 
     expect(onSubmit.mock.calls[0][0].selectedDeveloperId).toBe(developerB.uuid);
-    expect(onSubmit.mock.calls[0][0].selectedDilutionId).toBe('');
+    expect(onSubmit.mock.calls[0][0].selectedDilutionId).toBe('8');
   });
 });
 
@@ -287,7 +293,6 @@ describe('CustomRecipeForm dilution checks', () => {
   });
 
   it.each([
-    ['no dilution at all', { selectedDilutionId: '', customDilution: '' }],
     [
       'a stock dilution',
       { selectedDeveloperId: 'dev-b', selectedDilutionId: '7' },
@@ -302,6 +307,37 @@ describe('CustomRecipeForm dilution checks', () => {
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
+  it('refuses no dilution at all, which would read as Stock', () => {
+    const onSubmit = renderForm({ ...initialValue, selectedDilutionId: '' });
+    save();
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('Choose a dilution.');
+  });
+
+  it('refuses a blank box for a developer with no list', () => {
+    const onSubmit = vi.fn<(data: CustomRecipeFormData) => void>();
+    const bare = makeDeveloper({ uuid: 'dev-bare', dilutions: [] });
+    render(
+      <CustomRecipeForm
+        initialValue={{
+          ...initialValue,
+          selectedDeveloperId: bare.uuid,
+          selectedDilutionId: '',
+        }}
+        onSubmit={onSubmit}
+        filmOptions={[]}
+        developerOptions={[]}
+        allFilms={[film]}
+        allDevelopers={[bare]}
+      />
+    );
+    save();
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Enter a dilution, such as 1+1 or Stock.'
+    );
+  });
+
   it('drops a custom dilution once "Select dilution" is chosen', () => {
     const onSubmit = renderForm({
       ...initialValue,
@@ -313,8 +349,13 @@ describe('CustomRecipeForm dilution checks', () => {
     });
     expect(screen.queryByLabelText('Custom dilution')).toBeNull();
     save();
+    expect(onSubmit).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText('Dilution'), {
+      target: { value: '1' },
+    });
+    save();
     expect(onSubmit.mock.calls[0][0]).toMatchObject({
-      selectedDilutionId: '',
+      selectedDilutionId: '1',
       customDilution: '',
     });
   });
@@ -341,10 +382,13 @@ describe('CustomRecipeForm dilution checks', () => {
       target: { value: developerB.uuid },
     });
     expect(screen.queryByLabelText('Custom dilution')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Dilution'), {
+      target: { value: '7' },
+    });
     save();
     expect(onSubmit.mock.calls[0][0]).toMatchObject({
       selectedDeveloperId: developerB.uuid,
-      selectedDilutionId: '',
+      selectedDilutionId: '7',
       customDilution: '',
     });
   });
@@ -371,7 +415,7 @@ describe('CustomRecipeForm dilution checks', () => {
     expect(onSubmit.mock.calls[0][0].customDilution).toBe('1+9');
   });
 
-  it('leaves a custom developer with no dilution alone', () => {
+  it('asks for a dilution for a custom developer too', () => {
     const onSubmit = renderForm({
       ...initialValue,
       selectedDilutionId: 'custom',
@@ -386,7 +430,12 @@ describe('CustomRecipeForm dilution checks', () => {
       },
     });
     save();
-    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText('Custom dilution'), {
+      target: { value: 'Stock' },
+    });
+    save();
+    expect(onSubmit.mock.calls[0][0].customDilution).toBe('Stock');
   });
 });
 
@@ -445,6 +494,7 @@ describe('CustomRecipeForm validation', () => {
       selectedFilmId: '',
       customFilm,
       useExistingDeveloper: false,
+      customDilution: '1+1',
       selectedDeveloperId: '',
       customDeveloper,
     });
@@ -490,6 +540,7 @@ describe('CustomRecipeForm validation', () => {
     const onSubmit = renderForm({
       ...initialValue,
       useExistingDeveloper: false,
+      customDilution: '1+1',
       selectedDeveloperId: '',
       customDeveloper: {
         ...customDeveloper,
@@ -553,6 +604,7 @@ describe('CustomRecipeForm validation', () => {
       ...initialValue,
       useExistingFilm: false,
       useExistingDeveloper: false,
+      customDilution: '1+1',
       customFilm,
       customDeveloper,
       ...change,
@@ -582,6 +634,7 @@ describe('CustomRecipeForm validation', () => {
       renderForm({
         ...initialValue,
         useExistingDeveloper: false,
+        customDilution: '1+1',
         selectedDeveloperId: '',
         customDeveloper,
       });
@@ -626,6 +679,9 @@ describe('CustomRecipeForm validation', () => {
       fireEvent.click(screen.getByLabelText('Use custom developer data'));
       fireEvent.change(screen.getByLabelText('Developer'), {
         target: { value: developerB.uuid },
+      });
+      fireEvent.change(screen.getByLabelText('Dilution'), {
+        target: { value: '7' },
       });
       save();
       expect(onSubmit).toHaveBeenCalledTimes(1);
@@ -690,6 +746,7 @@ describe('CustomRecipeForm validation', () => {
     const onSubmit = renderForm({
       ...initialValue,
       useExistingDeveloper: false,
+      customDilution: '1+1',
       customDeveloper: {
         ...customDeveloper,
         notes: 'x'.repeat(1000),

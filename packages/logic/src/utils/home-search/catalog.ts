@@ -8,7 +8,7 @@ import type { Combination, Developer, Film } from '@dorkroom/api';
 import { isRecipeUrlDilution } from '../../constants/development-recipes';
 import { RECIPROCITY_FILM_TYPES } from '../../constants/reciprocity';
 import { reciprocityCalculatorLink } from '../../schemas/reciprocity-calculator.schema';
-import { getCombinationDilution } from '../combination-dilution';
+import { getKnownCombinationDilution } from '../combination-dilution';
 import { sameDilution } from '../dilution-parser';
 import { calculatePushPull } from '../exposure-calculations';
 import { buildFilmRecipeIndex, getFilmRecipeCount } from '../film-recipes';
@@ -460,14 +460,14 @@ type RecipeAnswer = Extract<HomeAnswer, { kind: 'recipe' | 'no_recipe' }>;
 /** `filmSlug` is the film asked about, which on a shared recipe is not the row's. */
 function recipeLink(
   combination: Combination,
-  dilution: string,
+  dilution: string | null,
   filmSlug = combination.filmSlug
 ): DevelopmentLinkSearch {
   return {
     film: filmSlug,
     developer: combination.developerSlug,
     iso: String(combination.shootingIso),
-    dilution: isRecipeUrlDilution(dilution) ? dilution : undefined,
+    dilution: dilution && isRecipeUrlDilution(dilution) ? dilution : undefined,
     recipe: combination.uuid,
   };
 }
@@ -541,7 +541,7 @@ export function recipeAnswer(
   }
 
   const dilutionOf = (c: Combination) =>
-    getCombinationDilution(c, developer.developer);
+    getKnownCombinationDilution(c, developer.developer);
   const iso = wish.iso ?? film.film.isoSpeed;
   let candidates = all.filter((c) => c.shootingIso === iso);
   const isoMissing = candidates.length === 0;
@@ -557,7 +557,7 @@ export function recipeAnswer(
   }
   const temperature = wish.temperature?.celsius ?? STANDARD_TEMP_C;
   const dilutionRank = (c: Combination) => {
-    const d = dilutionOf(c).toLowerCase();
+    const d = dilutionOf(c)?.toLowerCase();
     return d === 'stock' ? 0 : d === '1+1' ? 1 : 2;
   };
   const recipe = candidates.toSorted(
@@ -599,7 +599,7 @@ export function recipeAnswer(
   }
   if (wish.dilution && dilutionMissing) {
     notes.push(
-      `No recipe at ${wish.dilution.label} for this pair. Showing ${dilution}.`
+      `No recipe at ${wish.dilution.label} for this pair. Showing ${dilution ?? 'one whose dilution is not known'}.`
     );
   }
   const others = all.filter((c) => c !== recipe);
@@ -619,7 +619,7 @@ export function recipeAnswer(
       caption: `at ${temperatureIn(unit, recipe.temperatureC, recipe.temperatureF)} (${temperatureIn(OTHER_UNIT[unit], recipe.temperatureC, recipe.temperatureF)})`,
     },
     facts: [
-      fact('Dilution', dilution),
+      fact('Dilution', dilution ?? 'Not known'),
       fact(
         'Rated at',
         `EI ${recipe.shootingIso}`,
@@ -780,9 +780,9 @@ export function catalogGroups(
       items: recipes.slice(0, 4).map((c) => {
         const f = film ?? catalog.filmBySlug.get(c.filmSlug);
         const d = catalog.developerBySlug.get(c.developerSlug);
-        const dilution = getCombinationDilution(c, d?.developer);
+        const dilution = getKnownCombinationDilution(c, d?.developer);
         return {
-          title: `${f?.name ?? c.filmSlug} in ${d?.name ?? c.developerSlug} ${dilution}`,
+          title: `${f?.name ?? c.filmSlug} in ${d?.name ?? c.developerSlug} ${dilution ?? '(dilution not known)'}`,
           detail: `EI ${c.shootingIso} · ${temperatureIn(unit, c.temperatureC, c.temperatureF)} · ${recipeSourceLabel(c.tags)}`,
           meta: formatClock(c.timeMinutes),
           target: {

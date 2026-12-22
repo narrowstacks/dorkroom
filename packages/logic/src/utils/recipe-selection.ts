@@ -1,7 +1,7 @@
 import type { Developer, Film } from '@dorkroom/api';
 import type { CustomRecipeFilter } from '../schemas/development-recipes.schema';
 import type { DevelopmentCombinationView } from '../types/development-recipe-view';
-import { getCombinationDilution } from './combination-dilution';
+import { getKnownCombinationDilution } from './combination-dilution';
 import { parseDilution, sameDilution } from './dilution-parser';
 import { buildFilmSlugIndex } from './film-alias-resolver';
 import { buildFilmRecipeIndex } from './film-recipes';
@@ -71,7 +71,8 @@ export interface RecipeOption {
 
 export interface RecipeRow {
   view: RecipeView;
-  dilution: string;
+  /** Null when the recipe points at a dilution its developer no longer lists. */
+  dilution: string | null;
   /** The row is not published at the current temperature, so say which it is. */
   temperatureDiffers: boolean;
 }
@@ -114,7 +115,7 @@ export const recipeIdOf = (view: RecipeView): string =>
   combinationIdOf(view.combination);
 
 const dilutionOf = (view: RecipeView) =>
-  getCombinationDilution(view.combination, view.developer);
+  getKnownCombinationDilution(view.combination, view.developer);
 
 const normalisedName = (...nameParts: string[]) =>
   nameParts.join(' ').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -427,7 +428,7 @@ export function getPairRecipes(
 }
 
 /** Deliberately not home search's order, which leads with Stock. */
-const defaultDilutionRank = (dilution: string) => {
+const defaultDilutionRank = (dilution: string | null) => {
   if (sameDilution(dilution, '1+1')) return 0;
   return sameDilution(dilution, 'Stock') ? 1 : 2;
 };
@@ -533,8 +534,9 @@ const groupBy = <K>(
   return groups;
 };
 
-/** Concentrate share of the mix. Unparseable labels sort after every ratio. */
-const dilutionStrength = (dilution: string) => {
+/** Concentrate share of the mix. Unparseable labels sort after every ratio, unknown last. */
+const dilutionStrength = (dilution: string | null) => {
+  if (dilution === null) return -2;
   const parsed = parseDilution(dilution);
   return parsed ? parsed.concentrateParts / parsed.totalParts : -1;
 };
@@ -551,7 +553,7 @@ export function getRecipeRows(
   pair: readonly RecipeView[],
   current: RecipeView | null = null
 ): RecipeRow[] {
-  const mixes: Array<{ dilution: string; views: RecipeView[] }> = [];
+  const mixes: Array<{ dilution: string | null; views: RecipeView[] }> = [];
   for (const view of withCurrent(pair, current)) {
     const dilution = dilutionOf(view);
     const mix = mixes.find((m) => sameDilution(m.dilution, dilution));
@@ -563,7 +565,7 @@ export function getRecipeRows(
     .toSorted(
       (a, b) =>
         dilutionStrength(b.dilution) - dilutionStrength(a.dilution) ||
-        a.dilution.localeCompare(b.dilution)
+        (a.dilution ?? '').localeCompare(b.dilution ?? '')
     )
     .flatMap(({ views }) =>
       [...groupBy(views, (view) => view.combination.shootingIso).entries()]

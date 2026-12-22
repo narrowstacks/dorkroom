@@ -21,12 +21,20 @@ import {
 const TILE =
   'flex min-w-0 flex-col gap-1 rounded-xl bg-[color:var(--color-surface-muted)] px-3 py-2.5 [border-width:1px] border-primary';
 
-/** One line that never wraps: a ratio or an EI split across lines misreads. */
-const ONE_LINE = 'block truncate';
+/**
+ * Never cut off, and never split across lines: "1+3…" and "1+3 / 00" both read
+ * as another dilution. The columns are sized to hold it (see the grid below).
+ * Only a long typed note, such as "used undiluted", wraps.
+ */
+const isShortValue = (value: string | number) =>
+  /^(\S{1,12}|\d+\s*[+:]\s*\d+)$/.test(String(value));
+
+/** Wraps inside the tile, and never makes the tile wider than its value. */
+const FITS_TILE = 'w-0 min-w-full';
 
 const Tile: FC<{
   label: string;
-  value: ReactNode;
+  value: string | number;
   detail?: ReactNode;
   className?: string;
   detailClassName?: string;
@@ -44,19 +52,16 @@ const Tile: FC<{
     aria-hidden={hiddenFromScreenReaders || undefined}
     className={cn(TILE, className)}
   >
-    <dt
-      className={cn(
-        ONE_LINE,
-        'text-xs font-semibold uppercase tracking-wide text-tertiary'
-      )}
-    >
+    <dt className="text-xs font-semibold uppercase tracking-wide text-tertiary">
       {label}
     </dt>
     <dd className="m-0 flex min-w-0 flex-col gap-0.5">
       <span
         className={cn(
-          ONE_LINE,
-          'text-xl font-bold leading-tight tabular-nums text-primary @min-[22rem]:text-2xl'
+          'block font-bold leading-tight tabular-nums text-primary',
+          isShortValue(value)
+            ? 'whitespace-nowrap text-xl @min-[22rem]:text-2xl'
+            : 'text-base [overflow-wrap:anywhere]'
         )}
       >
         {value}
@@ -64,7 +69,8 @@ const Tile: FC<{
       {detail && (
         <span
           className={cn(
-            'flex min-w-0 items-center gap-1 truncate text-xs font-medium text-secondary',
+            FITS_TILE,
+            'flex items-center gap-1 text-xs font-medium text-secondary',
             detailClassName
           )}
         >
@@ -89,8 +95,8 @@ const speedTone = (iso: number, boxIso: number | undefined) => {
 };
 
 const SPEED_TILE = {
-  push: 'bg-[color:color-mix(in_srgb,var(--color-accent)_16%,var(--color-surface-muted))] border-[color:var(--color-accent)]',
-  pull: 'bg-[color:color-mix(in_srgb,var(--color-secondary)_16%,var(--color-surface-muted))] border-[color:var(--color-secondary)]',
+  push: 'bg-recipe-push border-[color:var(--color-accent)]',
+  pull: 'bg-recipe-pull border-[color:var(--color-secondary)]',
 } as const;
 
 const SPEED_DETAIL = {
@@ -99,7 +105,7 @@ const SPEED_DETAIL = {
 } as const;
 
 export interface RecipeReadoutProps {
-  /** `null` when the developer is gone; the tile then says so. */
+  /** `null` when it is no longer listed; the tile then says so. */
   dilution: string | null;
   shootingIso: number;
   /** The film's box speed, for push/pull. */
@@ -139,11 +145,16 @@ export const RecipeReadout: FC<RecipeReadoutProps> = ({
   const TemperatureIcon = isHigher ? ThermometerSun : ThermometerSnowflake;
 
   return (
-    <dl className={cn('m-0 grid grid-cols-3 gap-2', className)}>
+    <dl
+      className={cn(
+        'm-0 grid grid-cols-[repeat(3,minmax(min-content,1fr))] gap-2',
+        className
+      )}
+    >
       <Tile
         label="Dilution"
         value={dilution ?? 'Unknown'}
-        detail={dilution ? dilutionDetail(dilution) : 'developer gone'}
+        detail={dilution ? dilutionDetail(dilution) : 'no longer listed'}
       />
       <Tile
         label="EI"
@@ -160,7 +171,7 @@ export const RecipeReadout: FC<RecipeReadoutProps> = ({
           isOffRoomTemperature ? (
             <>
               <TemperatureIcon className="size-3.5 shrink-0" />
-              <span className="truncate">
+              <span className="min-w-0">
                 {isHigher ? 'High' : 'Low'} ·{' '}
                 {temperatureText(temperature, otherUnit)}
               </span>

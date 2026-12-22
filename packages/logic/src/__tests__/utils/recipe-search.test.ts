@@ -1074,4 +1074,32 @@ describe('searchRecipes', () => {
       expect(ids('delta 100', saved)).toEqual([]);
     });
   });
+
+  it('never calls a dilution its developer no longer lists Stock', () => {
+    const gone = row('gone', panF, rodinal, { iso: 50, minutes: 8 });
+    const stock = row('stock', panF, rodinal, { iso: 50, minutes: 9 });
+    const on = buildRecipeIndex(
+      [
+        {
+          ...gone,
+          combination: {
+            ...gone.combination,
+            customDilution: null,
+            dilutionId: '99',
+          },
+        },
+        stock,
+      ],
+      FILMS,
+      DEVELOPERS
+    );
+    const dilutions = (query: string) =>
+      searchRecipes(query, on).hits.map((hit) => [hit.recipeId, hit.dilution]);
+    const both = [
+      ['gone', null],
+      ['stock', 'Stock'],
+    ];
+    expect(dilutions('pan f rodinal')).toEqual(both);
+    expect(dilutions('pan f rodinal 20c')).toEqual(both);
+  });
 });
