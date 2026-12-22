@@ -78,6 +78,7 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 
 ### Fixed
 
+- **Sheets stay on screen while you type.** Searching for a film no longer pushes the search box and the Done button off the top of the screen, and the field you are typing in when you add a camera, lens or film scrolls into view instead of sitting behind the keyboard. The brand and mount lists stay inside their sheet, and the empty band at the bottom of sheets is gone. (#319)
 - **The Meter stays readable over bright scenes.** The buttons and the readout over the camera have darker backing and brighter labels, so they no longer wash out when you point at a window, a white wall or a sheet of paper. The EI button keeps showing your roll's EI when you unlock it, instead of changing to "ISO", and the message about unlocking it points to the right corner. Large text sizes no longer push the readout into the shutter button, and the Aperture label stays on one line.
 - **The Meter's settings work with VoiceOver.** Aperture, shutter and ISO are each one control you swipe up or down to change. VoiceOver reads whether the value is calculated and how many stops over or under it is, stops at the ends of the range, and offers Custom ISO as an action. Short messages in the Meter and the Negative Inverter are now spoken.
 - **The Meter's camera prompt has a button that works.** After camera access was turned off, "Allow camera" did nothing. The Meter now offers Open Settings instead.

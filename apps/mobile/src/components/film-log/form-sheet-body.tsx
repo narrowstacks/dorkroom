@@ -1,8 +1,11 @@
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
-import { formBodyMaxHeight } from './form-sheet-layout';
+import { useKeepFieldVisible } from '@/components/stage/use-keep-field-visible';
+import { formBodyMaxHeight, MAX_BODY_SHARE } from './form-sheet-layout';
+
+/** The gap between the scrolling fields and the footer (`gap-4`). */
+const FOOTER_GAP = 16;
 
 interface FormSheetBodyProps {
   children: ReactNode;
@@ -10,41 +13,49 @@ interface FormSheetBodyProps {
   footer: ReactNode;
 }
 
-/** The tallest a sheet's scrolling part may be, given the height of what is
- * pinned beside it (`fixedHeight`): shrinks with the keyboard and with large
- * text in the sheet's header. */
-export function useSheetBodyMaxHeight(fixedHeight: number): number {
-  const { height, fontScale } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
-  const keyboardHeight = useKeyboardHeight();
-  return formBodyMaxHeight({
-    windowHeight: height,
-    keyboardHeight,
-    topInset: insets.top,
-    bottomInset: insets.bottom,
-    footerHeight: fixedHeight,
-    fontScale,
-  });
-}
-
 /**
- * The body of a long form in a `BottomSheet` (the camera and lens forms,
- * #733): the fields scroll, the footer stays pinned under them, and the
- * scrolling part shrinks with the keyboard so the sheet's title and the commit
- * stay on screen at any text size.
+ * The body of a form in a `BottomSheet` (the camera and lens forms, #733): the
+ * fields scroll and the footer stays pinned under them. The sheet limits the
+ * height, so the scrolling part shrinks with the keyboard, and the field being
+ * typed in is scrolled into what is left.
  */
 export function FormSheetBody({ children, footer }: FormSheetBodyProps) {
   const [footerHeight, setFooterHeight] = useState(0);
-  // The 16pt gap between the body and the footer is fixed too.
-  const maxHeight = useSheetBodyMaxHeight(footerHeight + 16);
+  const { height: windowHeight, fontScale } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const scrollRef = useRef<ScrollView>(null);
+  const contentRef = useRef<View>(null);
+  const keep = useKeepFieldVisible(scrollRef, contentRef, (keyboardHeight) =>
+    formBodyMaxHeight({
+      windowHeight,
+      keyboardHeight,
+      topInset: insets.top,
+      bottomInset: insets.bottom,
+      footerHeight: footerHeight + FOOTER_GAP,
+      fontScale,
+    })
+  );
   return (
-    <View className="gap-4">
+    <View className="shrink gap-4">
       <ScrollView
-        style={{ maxHeight }}
-        contentContainerClassName="gap-4"
+        ref={scrollRef}
+        style={{ maxHeight: windowHeight * MAX_BODY_SHARE }}
         keyboardShouldPersistTaps="handled"
+        onMomentumScrollEnd={(e) =>
+          keep.onScrollSettled(e.nativeEvent.contentOffset.y)
+        }
+        onScrollEndDrag={(e) =>
+          keep.onScrollSettled(e.nativeEvent.contentOffset.y)
+        }
       >
-        {children}
+        <View
+          ref={contentRef}
+          collapsable={false}
+          className="gap-4"
+          onTouchEnd={keep.onContentTouchEnd}
+        >
+          {children}
+        </View>
       </ScrollView>
       <View
         className="gap-4"

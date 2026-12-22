@@ -6,7 +6,6 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomSheet } from '@/components/bottom-sheet';
 import { SearchBar } from '@/components/development/search-bar';
 import type { FilmStock } from '@/schemas/film-log.schema';
@@ -37,7 +36,6 @@ export function FilmStockPicker({
   const [open, setOpen] = useState(false);
   const tint = useSelectionTint();
   const [query, setQuery] = useState('');
-  const insets = useSafeAreaInsets();
   const selected = films.find((f) => f.id === value);
 
   const sections = useMemo(
@@ -103,9 +101,11 @@ export function FilmStockPicker({
         <SectionList
           sections={sections}
           keyExtractor={(item) => item.id}
+          // Enough rows to fill the list at once: the sheet takes its height from
+          // the first ones and does not grow when the rest load as it slides in.
+          initialNumToRender={20}
           style={{ maxHeight: 560 }}
           contentContainerStyle={{ gap: 4 }}
-          contentInset={{ bottom: insets.bottom }}
           keyboardShouldPersistTaps="handled"
           renderSectionHeader={({ section }) => (
             <Text className="bg-[#161618] px-1 pb-1 pt-3 text-xs uppercase tracking-wide text-ink-40">

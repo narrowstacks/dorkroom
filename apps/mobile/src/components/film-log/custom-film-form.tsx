@@ -2,6 +2,7 @@ import { parseDecimalInput, sanitizeText } from '@dorkroom/logic';
 import { Text, View } from 'react-native';
 import { BottomSheet } from '@/components/bottom-sheet';
 import { CommitButton } from '@/components/commit-button';
+import { FormSheetBody } from '@/components/film-log/form-sheet-body';
 import { LabeledTextField } from '@/components/labeled-text-field';
 import { SegmentedControl } from '@/components/segmented-control';
 import { useFormState } from '@/hooks/use-form-state';
@@ -53,7 +54,9 @@ export function CustomFilmForm({
 
   return (
     <BottomSheet visible={visible} title="Add custom film" onClose={onClose}>
-      <View className="gap-4">
+      <FormSheetBody
+        footer={<CommitButton onPress={onSave} label="Add film" />}
+      >
         <LabeledTextField
           label="Brand (optional)"
           value={form.brand}
@@ -81,9 +84,7 @@ export function CustomFilmForm({
             onChange={(v) => set('process', v)}
           />
         </View>
-
-        <CommitButton onPress={onSave} label="Add film" />
-      </View>
+      </FormSheetBody>
     </BottomSheet>
   );
 }

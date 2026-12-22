@@ -1,10 +1,16 @@
 import { Check, Plus } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { FlatList, Pressable, Text, View } from 'react-native';
+import {
+  FlatList,
+  Pressable,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { BottomSheet } from '@/components/bottom-sheet';
 import { SearchBar } from '@/components/development/search-bar';
 import { usePhaseHue } from '@/theme/use-phase-accent';
-import { useSheetBodyMaxHeight } from './form-sheet-body';
+import { MAX_BODY_SHARE } from './form-sheet-layout';
 import { type GearOption, pickerRows } from './gear-picker-logic';
 
 type Row =
@@ -53,9 +59,7 @@ export function GearPickerField({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const hue = usePhaseHue();
-  // The search bar (and its 12pt margin) is pinned above the list.
-  const [searchHeight, setSearchHeight] = useState(0);
-  const listMaxHeight = useSheetBodyMaxHeight(searchHeight);
+  const { height: windowHeight } = useWindowDimensions();
 
   const rows = useMemo<Row[]>(() => {
     const result = pickerRows(options, query);
@@ -153,12 +157,7 @@ export function GearPickerField({
       </Pressable>
 
       <BottomSheet visible={open} title={label} onClose={close}>
-        <View
-          className="mb-3"
-          onLayout={(event) =>
-            setSearchHeight(event.nativeEvent.layout.height + 12)
-          }
-        >
+        <View className="mb-3">
           <SearchBar
             value={query}
             onChangeText={setQuery}
@@ -168,8 +167,11 @@ export function GearPickerField({
         <FlatList
           data={rows}
           keyExtractor={rowKey}
+          // Enough rows to fill the list at once: the sheet takes its height from
+          // the first ones and does not grow when the rest load as it slides in.
+          initialNumToRender={20}
           keyboardShouldPersistTaps="handled"
-          style={{ maxHeight: listMaxHeight }}
+          style={{ maxHeight: windowHeight * MAX_BODY_SHARE }}
           ItemSeparatorComponent={ItemSeparator}
           ListEmptyComponent={EmptyState}
           renderItem={renderRow}
