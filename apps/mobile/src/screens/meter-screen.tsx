@@ -28,6 +28,7 @@ import {
   MatrixMeteringIcon,
   SpotMeteringIcon,
 } from '@/components/meter/metering-icons';
+import { METER_MAX_FONT_SCALE } from '@/components/meter/over-video';
 import { PermissionFallback } from '@/components/meter/permission-fallback';
 import {
   meterPillMaxWidth,
@@ -57,6 +58,9 @@ import { openToolPath } from '@/lib/open-tool-path';
 // Clearance for the translucent native tab bar so bottom controls stay tappable
 // while the readout still sits snug above it (no dead gap).
 const TAB_BAR_CLEARANCE = 24;
+// Clears the readout at its tallest: the largest text it allows
+// (`METER_MAX_FONT_SCALE`) with the out-of-range line showing.
+const SHUTTER_ABOVE_READOUT = 160;
 
 type MeteringMode = 'matrix' | 'spot';
 const MODE_OPTIONS = [
@@ -160,12 +164,13 @@ function MeterTopControls({
                 tintColor={isoLocked ? '#facc15' : '#ffffff'}
               />
               <Text
+                maxFontSizeMultiplier={METER_MAX_FONT_SCALE}
                 style={[
                   styles.logButtonText,
                   isoLocked && styles.logButtonTextLocked,
                 ]}
               >
-                {isoLocked ? `EI ${rollIso}` : 'ISO'}
+                {`EI ${rollIso}`}
               </Text>
             </GlassPill>
           </Pressable>
@@ -295,8 +300,8 @@ export function MeterScreen() {
   const filmStockName = linkFilmLog ? meterRoll?.filmStockName : undefined;
   const { message: toastMessage, show: showToast } = useToast();
   const onIsoBlocked = useCallback(
-    () => showToast('Unlock EI in the upper left to pick an ISO'),
-    [showToast]
+    () => showToast(`Tap EI ${rollIso} at the top right to unlock ISO`),
+    [showToast, rollIso]
   );
   const onScrubTapHint = useCallback(
     () => showToast('Hold and drag to select a value'),
@@ -514,7 +519,7 @@ export function MeterScreen() {
         aperture={fields.aperture.value}
         shutterSpeed={fields.shutter.value}
         iso={solver.iso}
-        bottom={insets.bottom + TAB_BAR_CLEARANCE + 156}
+        bottom={insets.bottom + TAB_BAR_CLEARANCE + SHUTTER_ABOVE_READOUT}
         showShutter={!scrub && linkFilmLog}
         onShutter={triggerFlash}
       />

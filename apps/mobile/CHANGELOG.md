@@ -78,6 +78,8 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 
 ### Fixed
 
+- **The Meter stays readable over bright scenes.** The buttons and the readout over the camera have darker backing and brighter labels, so they no longer wash out when you point at a window, a white wall or a sheet of paper. The EI button keeps showing your roll's EI when you unlock it, instead of changing to "ISO", and the message about unlocking it points to the right corner. Large text sizes no longer push the readout into the shutter button.
+- **The Meter's settings work with VoiceOver.** Aperture, shutter and ISO are each one control you swipe up or down to change. VoiceOver reads whether the value is calculated and how many stops over or under it is, stops at the ends of the range, and offers Custom ISO as an action. Short messages in the Meter and the Negative Inverter are now spoken.
 - **Hubs and other screens no longer open with their first row hidden after you type somewhere else.** Typing in a form or search could leave the Shoot, Develop or Print screen, Home or another screen you had open scrolled up, with its first row under the title. Opening Settings from Search while typing no longer hides its Units row either. (#732)
 - **Editing a shot with no lens or back keeps it that way.** It no longer fills in the roll's last-used lens or back, or an f/8 aperture and 1/125 shutter a shot never had. (#719)
 - **The Meter's shutter button shows its outer ring.** The ring was missing. (#712)
