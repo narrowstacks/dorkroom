@@ -27,7 +27,7 @@ import {
   spokenTime,
   temperatureText,
 } from './recipe-detail-shared';
-import { RecipeTemperatureChip } from './recipe-temperature-chip';
+import { RecipeReadout } from './recipe-readout';
 import { TemperatureUnitToggle } from './temperature-unit-toggle';
 import { VolumeMixer } from './volume-mixer';
 
@@ -96,22 +96,21 @@ export const RecipePanelActions: FC<RecipePanelActionsProps> = ({
 
 /**
  * The big time with "minutes" on its baseline beside it, so it reads as a
- * duration and not a time of day, then the temperature, as a chip if not 20°C. The phone's
- * sizes fit time and unit together at 320px up to 99:59; only a three-digit time
- * wraps "minutes" under itself there.
+ * duration and not a time of day. The temperature is in the readout beside it,
+ * but a screen reader hears it here, in the one sentence with the time. The
+ * phone's sizes fit time and unit together at 320px up to 99:59; only a
+ * three-digit time wraps "minutes" under itself there.
  */
 const TimeReadout: FC<{
-  combination: DevelopmentCombinationView['combination'];
-  /** Both units in the user's order: "24°C (75.2°F)". */
-  temperature: string;
+  timeMinutes: number;
+  temperatureF: number;
   spokenTemperature: string;
   isPhone: boolean;
-}> = ({ combination, temperature, spokenTemperature, isPhone }) => {
-  const { timeMinutes, temperatureC, temperatureF } = combination;
+}> = ({ timeMinutes, temperatureF, spokenTemperature, isPhone }) => {
   const isOffRoomTemperature = isNonStandardTemperature(temperatureF);
   const spokenFlag = isHigherTemperature(temperatureF) ? 'high' : 'low';
   return (
-    <p>
+    <p className="m-0">
       <span
         aria-hidden="true"
         className={cn(
@@ -139,18 +138,6 @@ const TimeReadout: FC<{
       <span className="sr-only">
         Development time {spokenTime(timeMinutes)} at {spokenTemperature}
         {isOffRoomTemperature && `, ${spokenFlag} temperature`}
-      </span>
-      {/* One height with or without the chip, so the chips below stay under a finger. */}
-      <span aria-hidden="true" className="mt-2 flex min-h-8 items-center">
-        {isOffRoomTemperature ? (
-          <RecipeTemperatureChip
-            bothUnits
-            temperatureC={temperatureC}
-            temperatureF={temperatureF}
-          />
-        ) : (
-          <span className="text-base text-secondary">at {temperature}</span>
-        )}
       </span>
     </p>
   );
@@ -222,8 +209,6 @@ export const RecipePanel: FC<RecipePanelProps> = ({
 
   const celsius = temperatureText(combination, 'celsius');
   const fahrenheit = temperatureText(combination, 'fahrenheit');
-  const [firstTemperature, secondTemperature] =
-    unit === 'celsius' ? [celsius, fahrenheit] : [fahrenheit, celsius];
 
   const temperatureOptions: RecipeChoiceOption[] = temperatureChoices.map(
     ({ view: choice }) => {
@@ -270,14 +255,6 @@ export const RecipePanel: FC<RecipePanelProps> = ({
 
   const source = combination.infoSource;
   const speed = describeSpeed(combination.shootingIso, film?.isoSpeed);
-  const subtitle = [
-    dilution ?? 'Dilution not known',
-    `EI ${combination.shootingIso}`,
-    speed,
-  ]
-    .filter(Boolean)
-    .join(', ');
-  const temperature = `${firstTemperature} (${secondTemperature})`;
   const sourceLabel = isFilmDevOrgUrl(source) ? 'FilmDev.org' : 'View source';
   const headingId = useId();
   // flex-1 with a basis sizes a column's height, leaving blank gaps on the phone.
@@ -305,19 +282,14 @@ export const RecipePanel: FC<RecipePanelProps> = ({
         </h2>
       ) : (
         <header className="flex flex-col gap-3">
-          <div className="min-w-0">
-            <h2
-              id={headingId}
-              ref={headingRef}
-              tabIndex={-1}
-              className="rounded-lg text-2xl font-semibold tracking-tight text-primary [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-focus-ring)] md:text-3xl"
-            >
-              {recipeTitle(film, developer)}
-            </h2>
-            <p className="text-sm text-tertiary [overflow-wrap:anywhere]">
-              {subtitle}
-            </p>
-          </div>
+          <h2
+            id={headingId}
+            ref={headingRef}
+            tabIndex={-1}
+            className="min-w-0 rounded-lg text-2xl font-semibold tracking-tight text-primary [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-focus-ring)] md:text-3xl"
+          >
+            {recipeTitle(film, developer)}
+          </h2>
           <div className="flex flex-wrap items-center gap-2">
             <TemperatureUnitToggle className="min-h-11 shrink-0 whitespace-nowrap" />
             <RecipePanelActions
@@ -329,50 +301,61 @@ export const RecipePanel: FC<RecipePanelProps> = ({
         </header>
       )}
 
-      <div
-        className={cn(
-          'flex flex-wrap items-end gap-x-12',
-          isPhone ? 'gap-y-3' : 'gap-y-4'
-        )}
-      >
-        <TimeReadout
-          combination={combination}
-          temperature={temperature}
-          spokenTemperature={`${celsius} and ${fahrenheit}`}
-          isPhone={isPhone}
-        />
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-          <dt className="text-tertiary">Agitation</dt>
-          <dd className="m-0 text-primary">{agitation ?? 'Not in source'}</dd>
-          <dt
-            className={cn(
-              'text-tertiary',
-              // Under 375px the source link wraps below the tag.
-              isPhone ? 'self-start min-[375px]:self-center' : 'self-center'
-            )}
-          >
-            Source
-          </dt>
-          <dd className="m-0 flex flex-wrap items-center gap-x-2 text-primary">
-            {combination.tags?.map((tag) => (
-              <Tag key={tag}>{tag}</Tag>
-            ))}
-            {source ? (
-              <a
-                href={source}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex min-h-11 items-center gap-1 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-focus-ring)]"
-              >
-                {sourceLabel}
-                <ExternalLink aria-hidden="true" className="size-3" />
-              </a>
-            ) : isCustom ? (
-              'Your recipe'
-            ) : (
-              'Not in source'
-            )}
-          </dd>
+      {/* Side by side only when the panel has room for the time and three
+          readable tiles; otherwise the tiles take a full-width row below. */}
+      <div className="@container flex flex-col gap-3">
+        <div className="grid grid-cols-1 items-end gap-4 @min-[40rem]:grid-cols-[auto_minmax(0,1fr)] @min-[40rem]:gap-x-8">
+          <TimeReadout
+            timeMinutes={combination.timeMinutes}
+            temperatureF={combination.temperatureF}
+            spokenTemperature={`${celsius} and ${fahrenheit}`}
+            isPhone={isPhone}
+          />
+          <RecipeReadout
+            dilution={dilution}
+            shootingIso={combination.shootingIso}
+            boxIso={film?.isoSpeed}
+            speed={speed}
+            temperature={combination}
+            unit={unit}
+          />
+        </div>
+        {/* Reference, not setup: one quiet line under the readout. */}
+        <dl className="m-0 flex flex-wrap items-center gap-x-6 text-sm">
+          <div className="flex min-w-0 items-center gap-2">
+            <dt className="text-tertiary">Agitation</dt>
+            <dd
+              className={cn(
+                'm-0 min-w-0',
+                agitation ? 'text-primary' : 'text-tertiary'
+              )}
+            >
+              {agitation ?? 'Not in source'}
+            </dd>
+          </div>
+          <div className="flex min-w-0 items-center gap-2">
+            <dt className="text-tertiary">Source</dt>
+            <dd className="m-0 flex flex-wrap items-center gap-x-2 text-primary">
+              {combination.tags?.map((tag) => (
+                <Tag key={tag}>{tag}</Tag>
+              ))}
+              {source ? (
+                <a
+                  href={source}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-11 items-center gap-1 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-focus-ring)]"
+                >
+                  {sourceLabel}
+                  <ExternalLink aria-hidden="true" className="size-3" />
+                </a>
+              ) : isCustom ? (
+                'Your recipe'
+              ) : (
+                <span className="text-tertiary">Not in source</span>
+              )}
+            </dd>
+          </div>
         </dl>
       </div>
 

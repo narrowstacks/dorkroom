@@ -144,6 +144,13 @@ const renderPanel = (
 
 const single = make('only');
 
+/** A readout tile: its label's `dt` and the `dd` beside it. */
+const tile = (label: string): HTMLElement => {
+  const term = screen.getByText(label, { selector: 'dt' });
+  if (!term.parentElement) throw new Error(`No tile for ${label}`);
+  return term.parentElement;
+};
+
 describe('RecipePanel', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -152,10 +159,10 @@ describe('RecipePanel', () => {
   });
   afterEach(cleanup);
 
-  it('shows the time and the temperature in both units', () => {
+  it('shows the time, with the temperature in both units beside it', () => {
     renderPanel([single]);
     expect(screen.getByText('9:30')).toBeInTheDocument();
-    expect(screen.getByText('at 68°F (20°C)')).toBeInTheDocument();
+    expect(tile('Temp')).toHaveTextContent('Temp68°F20°C');
     // Beside the time, as a unit; the sentence for screen readers stays whole.
     expect(
       screen.getByText('minutes').closest('[aria-hidden="true"]')
@@ -545,7 +552,8 @@ describe('RecipePanel', () => {
     renderPanel([make('k')]);
     const title = screen.getByRole('heading', { level: 2 });
     const save = screen.getByRole('button', { name: 'Save' });
-    expect(title.parentElement?.contains(save)).toBe(false);
+    expect(title.contains(save)).toBe(false);
+    expect(title.nextElementSibling?.contains(save)).toBe(true);
     expect(title.closest('header')).toHaveClass('flex-col');
   });
 
@@ -614,11 +622,25 @@ describe('RecipePanel', () => {
     [{ shootingIso: 200 }, 'pull -1'],
     [{ shootingIso: 640 }, 'above box speed'],
     [{ shootingIso: 320 }, 'below box speed'],
-  ])('describes %j against box speed in the subtitle', (overrides, text) => {
+  ])('describes %j against box speed in the EI tile', (overrides, text) => {
     renderPanel([make('s', overrides)]);
-    expect(
-      screen.getByRole('heading', { level: 2 }).nextElementSibling
-    ).toHaveTextContent(text);
+    expect(tile('EI')).toHaveTextContent(text);
+  });
+
+  it('puts the dilution and its total parts in a tile beside the time', () => {
+    renderPanel([single]);
+    expect(tile('Dilution')).toHaveTextContent('Dilution1+45 parts total');
+  });
+
+  it('tints the EI tile for a push or pull and leaves box speed plain', () => {
+    const { unmount } = renderPanel([make('p', { shootingIso: 1600 })]);
+    expect(tile('EI').className).toContain('--color-accent');
+    unmount();
+    const pulled = renderPanel([make('l', { shootingIso: 200 })]);
+    expect(tile('EI').className).toContain('--color-secondary');
+    pulled.unmount();
+    renderPanel([single]);
+    expect(tile('EI').className).not.toMatch(/--color-(accent|secondary)/);
   });
 
   it('positions every chip label so the hidden radio can not widen the page', () => {
@@ -654,9 +676,7 @@ describe('RecipePanel', () => {
   it('measures the speed against the film prop, not view.film', () => {
     const rated: Film = { ...film, isoSpeed: 800 };
     renderPanel([make('s', { shootingIso: 800 })], { film: rated });
-    expect(
-      screen.getByRole('heading', { level: 2 }).nextElementSibling
-    ).toHaveTextContent('box speed');
+    expect(tile('EI')).toHaveTextContent('box speed');
   });
 
   it('shows no banner above the time', () => {
@@ -675,7 +695,7 @@ describe('RecipePanel', () => {
         'custom'
       ),
     ]);
-    expect(screen.getByText('High temp 75°F (23.9°C)')).toBeInTheDocument();
+    expect(tile('Temp')).toHaveTextContent('Temp75°FHigh · 23.9°C');
     expect(screen.getByText(/at 23\.9°C and 75°F/)).toBeInTheDocument();
   });
 
@@ -705,10 +725,10 @@ describe('RecipePanel temperature flag', () => {
   });
 
   it.each(['wide', 'phone'] as const)(
-    'puts both units in one chip, in place of the plain line, on the %s layout',
+    'flags it in the temperature tile on the %s layout',
     (layout) => {
       renderPanel([warm], { layout });
-      expect(screen.getByText('High temp 75.2°F (24°C)')).toBeInTheDocument();
+      expect(tile('Temp')).toHaveTextContent('Temp75.2°FHigh · 24°C');
       expect(screen.queryByText(/^at /)).toBeNull();
     }
   );
@@ -716,20 +736,21 @@ describe('RecipePanel temperature flag', () => {
   it('follows the user unit', () => {
     localStorage.setItem('dorkroom-temperature-unit', 'celsius');
     renderPanel([warm]);
-    expect(screen.getByText('High temp 24°C (75.2°F)')).toBeInTheDocument();
+    expect(tile('Temp')).toHaveTextContent('Temp24°CHigh · 75.2°F');
   });
 
   it('flags a cold recipe the same way', () => {
     localStorage.setItem('dorkroom-temperature-unit', 'celsius');
     renderPanel([make('c', { temperatureC: 18, temperatureF: 64.4 })]);
-    expect(screen.getByText('Low temp 18°C (64.4°F)')).toBeInTheDocument();
+    expect(tile('Temp')).toHaveTextContent('Temp18°CLow · 64.4°F');
   });
 
-  it('keeps a plain line at 20C, within the tolerance', () => {
+  it('keeps the tile plain at 20C, within the tolerance', () => {
     localStorage.setItem('dorkroom-temperature-unit', 'celsius');
     renderPanel([single]);
-    expect(screen.getByText('at 20°C (68°F)')).toBeInTheDocument();
-    expect(screen.queryByText(/High temp|Low temp/)).toBeNull();
+    expect(tile('Temp')).toHaveTextContent('Temp20°C68°F');
+    expect(tile('Temp').className).not.toContain('temp-high');
+    expect(screen.queryByText(/High|Low/)).toBeNull();
   });
 
   it('says the temperature once to a screen reader, with what it means', () => {
@@ -740,22 +761,15 @@ describe('RecipePanel temperature flag', () => {
         'Development time 7 minutes at 24°C and 75.2°F, high temperature'
       )
     ).toBeInTheDocument();
-    expect(
-      screen.getByText('High temp 24°C (75.2°F)').closest('[aria-hidden=true]')
-    ).not.toBeNull();
+    expect(tile('Temp')).toHaveAttribute('aria-hidden', 'true');
   });
 
-  it('gives the plain line and the chip one row height, so nothing below moves', () => {
-    localStorage.setItem('dorkroom-temperature-unit', 'celsius');
-    const { container, unmount } = renderPanel([single]);
-    expect(container.querySelector('.min-h-8')).toContainElement(
-      screen.getByText('at 20°C (68°F)')
-    );
+  it('marks high and low with a border style as well as colour', () => {
+    const { unmount } = renderPanel([warm]);
+    expect(tile('Temp').className).toContain('--temp-high-border-style');
     unmount();
-    const warmPanel = renderPanel([warm]);
-    expect(warmPanel.container.querySelector('.min-h-8')).toContainElement(
-      screen.getByText('High temp 24°C (75.2°F)')
-    );
+    renderPanel([make('c', { temperatureC: 18, temperatureF: 64.4 })]);
+    expect(tile('Temp').className).toContain('--temp-low-border-style');
   });
 });
 
