@@ -2,6 +2,11 @@ import { BlurView } from 'expo-blur';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { readoutText as MONO } from '@/theme/tokens';
+import {
+  INACTIVE_ON_PILL,
+  METER_MAX_FONT_SCALE,
+  PILL_FILL,
+} from './over-video';
 
 const SHADOW = {
   textShadowColor: 'rgba(0,0,0,0.85)',
@@ -41,7 +46,7 @@ export function SegmentedPill<T extends string>({
     >
       {options.map((option) => {
         const active = option.value === value;
-        const fg = active ? '#0b0b0c' : 'rgba(255,255,255,0.62)';
+        const fg = active ? '#0b0b0c' : INACTIVE_ON_PILL;
         return (
           <Pressable
             key={option.value}
@@ -59,6 +64,7 @@ export function SegmentedPill<T extends string>({
               option.renderIcon({ color: fg, size: 22 })
             ) : (
               <Text
+                maxFontSizeMultiplier={METER_MAX_FONT_SCALE}
                 style={[
                   MONO,
                   active ? styles.activeText : SHADOW,
@@ -85,7 +91,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.14)',
-    backgroundColor: 'rgba(18,18,18,0.26)',
+    backgroundColor: PILL_FILL,
     overflow: 'hidden',
     boxShadow: '0 10px 28px rgba(0,0,0,0.28)',
   },
@@ -123,7 +129,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   optionTextInactive: {
-    color: 'rgba(255,255,255,0.62)',
+    color: INACTIVE_ON_PILL,
     fontWeight: '500',
   },
   activeText: {
