@@ -11,8 +11,8 @@ describe('cleanGearName', () => {
   it('trims, collapses spaces and applies the 80 character cap', () => {
     expect(cleanGearName('  Graflex \n  XL  ')).toBe('Graflex XL');
     expect(cleanGearName('   ')).toBe('');
-    // The app's text cap: 80 characters, then "...".
-    expect(cleanGearName('a'.repeat(120))).toBe(`${'a'.repeat(80)}...`);
+    // The app's text cap: 80 characters, "..." included.
+    expect(cleanGearName('a'.repeat(120))).toBe(`${'a'.repeat(77)}...`);
     expect(cleanGearName('<b>Kowa</b>')).toBe('Kowa');
     // A stripped tag between words leaves one space, not two.
     expect(cleanGearName('Shen <i>x</i> Hao')).toBe('Shen x Hao');

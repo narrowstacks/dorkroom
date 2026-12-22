@@ -365,7 +365,7 @@ describe('film-log storage', () => {
       expect(addCustomBrand('shen hao')).toBe('Shen Hao');
       expect(addCustomBrand('')).toBeUndefined();
       const long = addCustomBrand('x'.repeat(200));
-      expect(long).toBe(`${'x'.repeat(80)}...`);
+      expect(long).toBe(`${'x'.repeat(77)}...`);
       expect(getCustomBrands().map((b) => b.name)).toEqual(['Shen Hao', long]);
     });
 
