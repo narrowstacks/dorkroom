@@ -7,10 +7,9 @@ import {
   Focus,
   Frame,
   Gauge,
+  Hourglass,
   type LucideIcon,
-  Menu,
   Ruler,
-  Settings,
   SunMedium,
   Timer,
 } from 'lucide-react-native';
@@ -21,14 +20,13 @@ const ICONS = {
   'flask-conical': FlaskConical,
   ruler: Ruler,
   gauge: Gauge,
+  hourglass: Hourglass,
   frame: Frame,
   timer: Timer,
   focus: Focus,
   aperture: Aperture,
   contrast: Contrast,
   'sun-medium': SunMedium,
-  settings: Settings,
-  menu: Menu,
 } satisfies Record<string, LucideIcon>;
 
 /** A Lucide icon name `ToolIcon` can render. */
