@@ -1,15 +1,17 @@
 import { parseDecimalInput, sanitizeText } from '@dorkroom/logic';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Alert, Keyboard, Pressable, Text, View } from 'react-native';
+import { CommitButton } from '@/components/commit-button';
 import { CustomFilmForm } from '@/components/film-log/custom-film-form';
 import { FilmStockPicker } from '@/components/film-log/film-stock-picker';
 import { resolveFilmStockName } from '@/components/film-log/film-stock-picker-logic';
 import { SelectField } from '@/components/film-log/select-field';
-import { GlassCard } from '@/components/glass-card';
 import { LabeledTextField } from '@/components/labeled-text-field';
+import { NeutralButton } from '@/components/neutral-button';
 import { Screen } from '@/components/screen';
 import { SegmentedControl } from '@/components/segmented-control';
+import { Surface } from '@/components/surface';
 import { useCameras, useFilmCatalog, useRoll } from '@/hooks/use-film-log';
 import { useFormState } from '@/hooks/use-form-state';
 import {
@@ -18,9 +20,13 @@ import {
   ROLL_STATUS_OPTIONS,
 } from '@/lib/film-log-options';
 import { addRoll, updateRoll } from '@/lib/film-log-storage';
+import { cameraDisplayName } from '@/lib/gear-display';
+import { rollFormStatusPatch } from '@/lib/roll-lifecycle';
 import type { FilmStock } from '@/schemas/film-log.schema';
+import { usePhaseHue } from '@/theme/use-phase-accent';
 
 export function RollFormScreen() {
+  const hue = usePhaseHue();
   const { rollId } = useLocalSearchParams<{ rollId?: string }>();
   const existing = useRoll(rollId);
   const cameras = useCameras();
@@ -31,6 +37,9 @@ export function RollFormScreen() {
     refetch: refetchFilms,
   } = useFilmCatalog();
   const [showCustomFilm, setShowCustomFilm] = useState(false);
+  // The status the form opened with: saving writes status only if the user
+  // changed it here, so an open form cannot undo a change made elsewhere.
+  const [openedStatus] = useState(existing?.status);
 
   const [form, set] = useFormState({
     name: existing?.name ?? '',
@@ -49,7 +58,7 @@ export function RollFormScreen() {
     films.find((f) => f.id === id);
 
   const cameraOptions = useMemo(
-    () => cameras.map((c) => ({ label: c.name, value: c.id })),
+    () => cameras.map((c) => ({ label: cameraDisplayName(c), value: c.id })),
     [cameras]
   );
   const backOptions = useMemo(
@@ -81,42 +90,49 @@ export function RollFormScreen() {
       filmStockName: resolveFilmStockName(stock, form.filmStockId, existing),
       process: form.process,
       iso: Number.isFinite(ei) && ei > 0 ? ei : undefined,
-      status: form.status,
       back: showBacks ? form.back : undefined,
       notes: sanitizeText(form.notes, 2000),
     };
+    // The same status rule as Mark as shot / developed, so the dates agree.
+    const now = new Date().toISOString();
     if (existing) {
-      updateRoll(existing.id, fields);
+      updateRoll(existing.id, {
+        ...fields,
+        ...rollFormStatusPatch(existing, openedStatus, form.status, now),
+      });
     } else {
-      addRoll({ ...fields, startedAt: new Date().toISOString() });
+      addRoll({
+        ...fields,
+        status: form.status,
+        ...rollFormStatusPatch(undefined, undefined, form.status, now),
+        startedAt: now,
+      });
     }
+    // Close the keyboard while this form is still the focused screen, so the
+    // screen Back reveals does not handle its hide (see `Screen`).
+    Keyboard.dismiss();
     router.back();
   };
 
   if (cameras.length === 0) {
     return (
       <Screen>
-        <GlassCard className="gap-3">
+        <Surface className="gap-3">
           <Text className="text-base text-white">
             Add a camera before starting a roll.
           </Text>
-          <Pressable
-            onPress={() => router.replace('/film-log/gear')}
-            accessibilityRole="button"
-            className="items-center rounded-xl bg-rose-600 px-4 py-3"
-          >
-            <Text className="text-base font-semibold text-white">
-              Go to Cameras & lenses
-            </Text>
-          </Pressable>
-        </GlassCard>
+          <NeutralButton
+            onPress={() => router.replace('/shoot/film-log/gear')}
+            label="Go to Cameras & lenses"
+          />
+        </Surface>
       </Screen>
     );
   }
 
   return (
     <Screen>
-      <GlassCard className="gap-4">
+      <Surface className="gap-4">
         <LabeledTextField
           label="Roll name (optional)"
           value={form.name}
@@ -138,7 +154,7 @@ export function RollFormScreen() {
             placeholder="Select a film stock"
           />
           {filmsLoading ? (
-            <Text className="text-sm text-white/40">Loading film catalog…</Text>
+            <Text className="text-sm text-ink-40">Loading film catalog…</Text>
           ) : null}
           {filmsError ? (
             <Pressable
@@ -147,7 +163,7 @@ export function RollFormScreen() {
               className="self-start"
             >
               <Text className="text-sm text-amber-400">
-                Couldn't load the film catalog. Tap to retry — or add your film
+                ⚠ Couldn't load the film catalog. Tap to retry, or add your film
                 below.
               </Text>
             </Pressable>
@@ -157,7 +173,7 @@ export function RollFormScreen() {
             accessibilityRole="button"
             className="self-start"
           >
-            <Text className="text-sm text-rose-400">
+            <Text className="text-sm" style={{ color: hue }}>
               + Add a film that isn't listed
             </Text>
           </Pressable>
@@ -170,7 +186,7 @@ export function RollFormScreen() {
           placeholder="Box speed, or rate it differently"
         />
         <View className="gap-2">
-          <Text className="text-sm text-white/60">Process</Text>
+          <Text className="text-sm text-ink-60">Process</Text>
           <SegmentedControl
             options={PROCESS_OPTIONS}
             value={form.process}
@@ -187,7 +203,7 @@ export function RollFormScreen() {
           />
         ) : null}
         <View className="gap-2">
-          <Text className="text-sm text-white/60">Status</Text>
+          <Text className="text-sm text-ink-60">Status</Text>
           <SegmentedControl
             options={ROLL_STATUS_OPTIONS}
             value={form.status}
@@ -200,17 +216,12 @@ export function RollFormScreen() {
           onChangeText={(v) => set('notes', v)}
           placeholder="Developer, push/pull, reminders…"
         />
-      </GlassCard>
+      </Surface>
 
-      <Pressable
+      <CommitButton
         onPress={onSave}
-        accessibilityRole="button"
-        className="items-center rounded-xl bg-rose-600 px-4 py-3"
-      >
-        <Text className="text-base font-semibold text-white">
-          {existing ? 'Save changes' : 'Start roll'}
-        </Text>
-      </Pressable>
+        label={existing ? 'Save changes' : 'Start roll'}
+      />
 
       {showCustomFilm ? (
         <CustomFilmForm

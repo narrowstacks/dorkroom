@@ -1,7 +1,6 @@
 import {
   formatAperture,
   formatShutterSpeed,
-  sanitizeText,
   snapToStandardStop,
   STANDARD_APERTURES,
   STANDARD_SHUTTER_SPEEDS,
@@ -9,28 +8,51 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Keyboard, Text, View } from 'react-native';
+import { CommitButton } from '@/components/commit-button';
+import { FrameLensField } from '@/components/film-log/frame-lens-field';
+import { FrameLocationField } from '@/components/film-log/frame-location-field';
 import { SelectField } from '@/components/film-log/select-field';
 import { ShotPhotoRow } from '@/components/film-log/shot-photo-row';
-import { GlassCard } from '@/components/glass-card';
 import { LabeledTextField } from '@/components/labeled-text-field';
+import { NeutralButton } from '@/components/neutral-button';
 import { Screen } from '@/components/screen';
 import { Stepper } from '@/components/stepper';
+import { Surface } from '@/components/surface';
 import {
+  useCameraLenses,
   useCameras,
-  useLensesForCamera,
+  useLenses,
   useRoll,
   useRolls,
 } from '@/hooks/use-film-log';
 import { useFormState } from '@/hooks/use-form-state';
-import { cameraUsesBacks, lastUsedLensId } from '@/lib/film-log-options';
+import {
+  frameLensFields,
+  initialLensChoice,
+  lensChoiceForRoll,
+} from '@/lib/camera-lenses';
+import { cameraUsesBacks, nextFrameNumber } from '@/lib/film-log-options';
 import {
   deletePhotoFile,
   savePhoto,
   shouldGrayscale,
 } from '@/lib/film-log-photos';
 import { addShot, updateShot } from '@/lib/film-log-storage';
+import { isCommitDisabled } from '@/lib/frame-location-format';
+import {
+  clearFrameLocationHandoff,
+  peekFrameLocationHandoff,
+} from '@/lib/frame-location-handoff';
+import { gatePhotoPicker } from '@/lib/photo-picker-gate';
+import {
+  firstParam,
+  type RouteParam,
+  shotFormDefaults,
+  shotFormFields,
+} from '@/lib/shot-form-defaults';
 import type { ShotPhoto } from '@/schemas/film-log.schema';
+import { useWarningLine } from '@/theme/use-phase-accent';
 
 const APERTURE_OPTIONS = STANDARD_APERTURES.map((a) => ({
   value: a.value,
@@ -62,29 +84,58 @@ function parseNum(value: string | undefined): number | undefined {
   return Number.isFinite(n) ? n : undefined;
 }
 
+function IsoMismatchCard({
+  meteredIso,
+  rollIso,
+}: {
+  meteredIso: number | undefined;
+  rollIso: number | undefined;
+}) {
+  const warningLine = useWarningLine();
+  return (
+    <Surface
+      className="gap-1"
+      style={{ borderWidth: 1, borderColor: warningLine }}
+    >
+      <Text className="text-sm font-semibold text-amber-300">
+        ⚠ ISO doesn't match this roll
+      </Text>
+      <Text className="text-sm text-ink-70">
+        Metered at ISO {meteredIso}, but this roll is rated EI {rollIso}. The
+        aperture and shutter were solved for ISO {meteredIso}.
+      </Text>
+    </Surface>
+  );
+}
+
 export function ShotFormScreen() {
   const params = useLocalSearchParams<{
-    rollId: string;
-    shotId?: string;
+    rollId?: RouteParam;
+    shotId?: RouteParam;
     source?: string;
     aperture?: string;
     shutter?: string;
     meteredIso?: string;
     photo?: string;
+    lensId?: RouteParam;
+    place?: RouteParam;
+    notes?: RouteParam;
   }>();
+  const paramRollId = firstParam(params.rollId);
   const rolls = useRolls();
   // When launched from a roll, rollId is fixed. From the meter "+ Log" button it
   // is absent, so the user picks a roll (defaulting to the first active one).
   const [rollId, setRollId] = useState(
-    params.rollId ??
-      rolls.find((r) => r.status === 'active')?.id ??
-      rolls[0]?.id
+    paramRollId ?? rolls.find((r) => r.status === 'active')?.id ?? rolls[0]?.id
   );
   const roll = useRoll(rollId);
   const cameras = useCameras();
   const camera = cameras.find((c) => c.id === roll?.cameraId);
-  const lenses = useLensesForCamera(roll?.cameraId);
-  const existing = roll?.shots.find((shot) => shot.id === params.shotId);
+  const cameraLenses = useCameraLenses(roll?.cameraId);
+  const allLenses = useLenses();
+  const existing = roll?.shots.find(
+    (shot) => shot.id === firstParam(params.shotId)
+  );
 
   const prefillAperture = parseNum(params.aperture);
   const prefillShutter = parseNum(params.shutter);
@@ -95,28 +146,46 @@ export function ShotFormScreen() {
     meteredIso !== undefined &&
     roll?.iso !== undefined &&
     meteredIso !== roll.iso;
-  const nextFrame =
-    (roll?.shots.reduce((max, shot) => Math.max(max, shot.frameNumber), 0) ??
-      0) + 1;
+  const nextFrame = nextFrameNumber(roll?.shots ?? []);
+  const defaults = shotFormDefaults(
+    params,
+    existing,
+    roll,
+    cameraLenses.kind === 'interchangeable' ? cameraLenses.lenses : [],
+    {
+      aperture:
+        prefillAperture === undefined
+          ? undefined
+          : snapToStandardStop(prefillAperture, STANDARD_APERTURES, false)
+              .standard.value,
+      shutterSpeed:
+        prefillShutter === undefined
+          ? undefined
+          : snapToStandardStop(prefillShutter, STANDARD_SHUTTER_SPEEDS, true)
+              .standard.value,
+    }
+  );
 
+  const [handoffLocation] = useState(() =>
+    peekFrameLocationHandoff(params.photo)
+  );
+  const [locating, setLocating] = useState(false);
+
+  // See shotFormDefaults: an existing shot starts exactly as saved, so a value
+  // it never had stays unset (and unwritten) until the user picks one.
   const [form, set] = useFormState({
     frameNumber: existing?.frameNumber ?? nextFrame,
-    aperture:
-      existing?.aperture ??
-      (prefillAperture !== undefined
-        ? snapToStandardStop(prefillAperture, STANDARD_APERTURES, false)
-            .standard.value
-        : 8),
-    shutterSpeed:
-      existing?.shutterSpeed ??
-      (prefillShutter !== undefined
-        ? snapToStandardStop(prefillShutter, STANDARD_SHUTTER_SPEEDS, true)
-            .standard.value
-        : 0.008),
-    // New shots default to the last lens used on this roll.
-    lensId: existing?.lensId ?? lastUsedLensId(roll?.shots ?? []),
-    back: existing?.back ?? roll?.back,
-    notes: existing?.notes ?? '',
+    aperture: defaults.aperture,
+    shutterSpeed: defaults.shutterSpeed,
+    // A choice, not always an id: a fixed-lens camera's lens and a frame's
+    // recorded lens snapshot have their own values (`camera-lenses.ts`).
+    lensId: initialLensChoice(cameraLenses, existing, defaults.lensId),
+    back: defaults.back,
+    notes: defaults.notes,
+    place: defaults.place,
+    // A new shot starts with the log sheet's location only when it was handed
+    // over in memory for this capture; a route param is never read.
+    location: existing ? defaults.location : handoffLocation,
     photo: existing?.photo ?? meterCapturePhoto(params.photo),
   });
 
@@ -128,6 +197,8 @@ export function ShotFormScreen() {
   // Seed the session set with the meter-capture file that was passed in as a param.
   useEffect(() => {
     if (params.photo) sessionFiles.current.add(params.photo);
+    // Read once above; whatever is left is dropped, here and on unmount.
+    clearFrameLocationHandoff();
     // eslint-disable-next-line react-doctor/exhaustive-deps -- one-time mount seed; sessionFiles ref is stable
   }, []);
 
@@ -137,6 +208,7 @@ export function ShotFormScreen() {
   // eslint-disable-next-line react-doctor/exhaustive-deps -- refs are stable; cleanup reads latest .current on unmount
   useEffect(() => {
     return () => {
+      clearFrameLocationHandoff();
       const kept = savedRef.current ? committedFileRef.current : undefined;
       // eslint-disable-next-line react-doctor/exhaustive-deps -- intentional: iterate latest sessionFiles ref at unmount; .current is the value we want at cleanup time
       for (const f of sessionFiles.current) {
@@ -145,15 +217,11 @@ export function ShotFormScreen() {
     };
   }, []);
 
-  const showRollPicker = !params.rollId;
+  const showRollPicker = !paramRollId;
   const rollOptions = rolls.map((r) => ({
     label: r.name?.trim() ? r.name : (r.filmStockName ?? 'Roll'),
     value: r.id,
   }));
-  const lensOptions = useMemo(
-    () => lenses.map((lens) => ({ label: lens.name, value: lens.id })),
-    [lenses]
-  );
   const backOptions = useMemo(
     () => (camera?.backs ?? []).map((b) => ({ label: b, value: b })),
     [camera]
@@ -161,11 +229,13 @@ export function ShotFormScreen() {
   const showBacks = cameraUsesBacks(camera);
 
   const onChoosePhoto = async () => {
-    const res = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: 'images',
-      quality: 1,
-    });
-    if (res.canceled || !res.assets[0]) return;
+    const res = await gatePhotoPicker(() =>
+      ImagePicker.launchImageLibraryAsync({
+        mediaTypes: 'images',
+        quality: 1,
+      })
+    );
+    if (!res || res.canceled || !res.assets[0]) return;
     const a = res.assets[0];
     const saved = await savePhoto(a.uri, {
       source: 'library',
@@ -190,18 +260,15 @@ export function ShotFormScreen() {
   };
 
   const onSave = () => {
-    if (!roll) return;
+    if (!roll || locating) return;
     const fields = {
-      frameNumber: form.frameNumber,
-      aperture: form.aperture,
-      shutterSpeed: form.shutterSpeed,
-      lensId: form.lensId,
-      back: showBacks ? form.back : undefined,
-      notes: sanitizeText(form.notes, 2000),
-      source:
-        existing?.source ?? (params.source === 'meter' ? 'meter' : 'manual'),
-      photo: form.photo,
-    } as const;
+      ...shotFormFields(form, {
+        showBacks,
+        source:
+          existing?.source ?? (params.source === 'meter' ? 'meter' : 'manual'),
+      }),
+      ...frameLensFields(form.lensId, cameraLenses, existing),
+    };
     if (existing) {
       // Clean up the old photo file if the photo was replaced.
       if (existing.photo && existing.photo.fileName !== form.photo?.fileName) {
@@ -213,27 +280,25 @@ export function ShotFormScreen() {
     }
     savedRef.current = true;
     committedFileRef.current = form.photo?.fileName;
+    // Close the keyboard while this form is still the focused screen, so the
+    // screen Back reveals does not handle its hide (see `Screen`).
+    Keyboard.dismiss();
     router.back();
   };
 
   if (rolls.length === 0) {
     return (
       <Screen>
-        <Stack.Screen options={{ title: 'Add shot' }} />
-        <GlassCard className="gap-3">
+        <Stack.Screen options={{ title: 'Add frame' }} />
+        <Surface className="gap-3">
           <Text className="text-base text-white">
-            Start a roll before logging a shot.
+            Start a roll before logging a frame.
           </Text>
-          <Pressable
-            onPress={() => router.replace('/film-log/roll-form')}
-            accessibilityRole="button"
-            className="items-center rounded-xl bg-rose-600 px-4 py-3"
-          >
-            <Text className="text-base font-semibold text-white">
-              Start a roll
-            </Text>
-          </Pressable>
-        </GlassCard>
+          <NeutralButton
+            onPress={() => router.replace('/shoot/film-log/roll-form')}
+            label="Start a roll"
+          />
+        </Surface>
       </Screen>
     );
   }
@@ -241,38 +306,33 @@ export function ShotFormScreen() {
   if (!roll) {
     return (
       <Screen>
-        <Text className="text-white/60">Roll not found.</Text>
+        <Text className="text-ink-60">Roll not found.</Text>
       </Screen>
     );
   }
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: existing ? 'Edit shot' : 'Add shot' }} />
+      <Stack.Screen
+        options={{ title: existing ? 'Edit frame' : 'Add frame' }}
+      />
       {isoMismatch ? (
-        <GlassCard className="gap-1 border border-amber-400/40">
-          <Text className="text-sm font-semibold text-amber-300">
-            ISO doesn't match this roll
-          </Text>
-          <Text className="text-sm text-white/70">
-            Metered at ISO {meteredIso}, but this roll is rated EI {roll.iso}.
-            The aperture and shutter were solved for ISO {meteredIso}.
-          </Text>
-        </GlassCard>
+        <IsoMismatchCard meteredIso={meteredIso} rollIso={roll.iso} />
       ) : null}
-      <GlassCard className="gap-4">
+      <Surface className="gap-4">
         {showRollPicker ? (
           <SelectField
             label="Roll"
             value={rollId}
             options={rollOptions}
-            onChange={setRollId}
+            onChange={(id) => {
+              setRollId(id);
+              set('lensId', lensChoiceForRoll(id, rolls, cameras, allLenses));
+            }}
           />
         ) : null}
         <View className="gap-2">
-          <Text className="text-sm text-white/60">
-            Frame #{form.frameNumber}
-          </Text>
+          <Text className="text-sm text-ink-60">Frame #{form.frameNumber}</Text>
           <Stepper
             label="Frame number"
             value={String(form.frameNumber)}
@@ -294,24 +354,12 @@ export function ShotFormScreen() {
           options={SHUTTER_OPTIONS}
           onChange={(v) => set('shutterSpeed', v)}
         />
-        {lensOptions.length > 0 ? (
-          <SelectField
-            label="Lens"
-            value={form.lensId}
-            options={lensOptions}
-            onChange={(v) => set('lensId', v)}
-            placeholder="Select a lens"
-          />
-        ) : (
-          <View className="gap-1">
-            <Text className="text-sm text-white/60">Lens</Text>
-            <View className="rounded-xl bg-white/5 px-4 py-3">
-              <Text className="text-sm text-white/40">
-                No saved lenses — add one under Cameras & lenses.
-              </Text>
-            </View>
-          </View>
-        )}
+        <FrameLensField
+          cameraLenses={cameraLenses}
+          existing={existing}
+          value={form.lensId}
+          onChange={(v) => set('lensId', v)}
+        />
         {showBacks && backOptions.length > 0 ? (
           <SelectField
             label="Holder / back"
@@ -321,6 +369,17 @@ export function ShotFormScreen() {
             placeholder="Select a back"
           />
         ) : null}
+        <LabeledTextField
+          label="Place (optional)"
+          value={form.place}
+          onChangeText={(v) => set('place', v)}
+          placeholder="Where you took it"
+        />
+        <FrameLocationField
+          location={form.location}
+          onChange={(v) => set('location', v)}
+          onBusyChange={setLocating}
+        />
         <LabeledTextField
           label="Notes (optional)"
           value={form.notes}
@@ -332,17 +391,13 @@ export function ShotFormScreen() {
           onChoose={() => void onChoosePhoto()}
           onRemove={onRemovePhoto}
         />
-      </GlassCard>
+      </Surface>
 
-      <Pressable
+      <CommitButton
         onPress={onSave}
-        accessibilityRole="button"
-        className="items-center rounded-xl bg-rose-600 px-4 py-3"
-      >
-        <Text className="text-base font-semibold text-white">
-          {existing ? 'Save shot' : 'Add shot'}
-        </Text>
-      </Pressable>
+        disabled={isCommitDisabled({ locating })}
+        label={existing ? 'Save frame' : 'Add frame'}
+      />
     </Screen>
   );
 }
