@@ -6,36 +6,51 @@ import { ensurePhotoDir, photoUri } from '@/lib/film-log-photos';
 // the implementation itself (same module, so the same store).
 import type {
   Camera,
+  CustomBrand,
+  CustomMount,
   FilmRoll,
   FilmStock,
   Lens,
+  RollDevelopment,
   Shot,
   ShotPhoto,
 } from '@/schemas/film-log.schema';
 import { resetFileSystem } from '@/test/expo-file-system';
+import { heldBrandToStore, heldMountToStore } from './custom-gear';
 import {
   addCamera,
+  addCustomBrand,
   addCustomFilm,
+  addCustomMount,
   addLens,
   addRoll,
   addShot,
   deleteRoll,
   getCameras,
+  getCustomBrands,
   getCustomFilms,
+  getCustomMounts,
   getLenses,
   getRolls,
   KEYS,
+  markRollDeveloped,
+  markRollDevelopedByHand,
+  markRollShot,
   parseRolls,
   removeShot,
   setCameras,
+  setCustomBrands,
   setCustomFilms,
+  setCustomMounts,
   setLenses,
   setRolls,
   setShotPhoto,
   storage,
+  updateCamera,
   updateRoll,
   updateShot,
 } from './film-log-storage';
+import { rollFormStatusPatch } from './roll-lifecycle';
 import { getQuarantined } from './stored-collection';
 
 function newRoll() {
@@ -88,11 +103,33 @@ const fullShot = {
   shutterSpeed: 0.008,
   photo: fullPhoto,
   lensId: 'lens1',
+  // Only a fixed-lens frame stores it (without lensId); here to prove it persists.
+  fixedLensName: '90mm f/3.5',
   back: 'A12 #2',
   notes: 'backlit',
+  place: 'Harbor',
+  location: {
+    latitude: 37.7749,
+    longitude: -122.4194,
+    accuracyMeters: 8.5,
+    altitudeMeters: 16,
+    capturedAt: '2026-06-24T00:00:00.000Z',
+  },
   takenAt: '2026-06-24T00:00:00.000Z',
   source: 'meter',
 } satisfies Required<Shot>;
+
+const fullDevelopment = {
+  developedAt: '2026-06-26T18:00:00.000Z',
+  recipeId: 'c-uuid-1',
+  recipeName: 'Kodak Tri-X 400 in Kodak D-76',
+  developer: 'Kodak D-76',
+  dilution: '1+1',
+  temperatureF: 68,
+  timeSeconds: 585,
+  shootingIso: 800,
+  notes: 'fresh stock',
+} satisfies Required<RollDevelopment>;
 
 const fullRoll = {
   id: 'r1',
@@ -108,6 +145,7 @@ const fullRoll = {
   shots: [fullShot],
   startedAt: '2026-06-20T00:00:00.000Z',
   finishedAt: '2026-06-25T00:00:00.000Z',
+  development: fullDevelopment,
   notes: 'pushed one stop',
   createdAt: '2026-06-20T00:00:00.000Z',
   updatedAt: '2026-06-25T00:00:00.000Z',
@@ -120,6 +158,10 @@ const fullCamera = {
   backs: ['A12 #1', 'A12 #2'],
   notes: 'needs new seals',
   createdAt: '2026-01-01T00:00:00.000Z',
+  brand: 'Hasselblad',
+  // The forms never write both; here to prove each field persists.
+  mountId: 'hasselblad-v',
+  fixedLens: { name: 'Planar', focalLength: 80, maxAperture: 2.8 },
 } satisfies Required<Camera>;
 
 const fullLens = {
@@ -130,7 +172,21 @@ const fullLens = {
   maxAperture: 2.8,
   notes: 'C T*',
   createdAt: '2026-01-01T00:00:00.000Z',
+  brand: 'Zeiss',
+  mountId: 'hasselblad-v',
 } satisfies Required<Lens>;
+
+const fullBrand = {
+  id: 'custom-brand-1',
+  name: 'Kiev-Arsenal',
+  createdAt: '2026-01-01T00:00:00.000Z',
+} satisfies Required<CustomBrand>;
+
+const fullMount = {
+  id: 'custom-mount-1',
+  name: 'Graflex XL',
+  createdAt: '2026-01-01T00:00:00.000Z',
+} satisfies Required<CustomMount>;
 
 const fullFilm = {
   id: 'custom-1',
@@ -246,10 +302,132 @@ describe('film-log storage', () => {
     setCameras([fullCamera]);
     setLenses([fullLens]);
     setCustomFilms([fullFilm]);
+    setCustomBrands([fullBrand]);
+    setCustomMounts([fullMount]);
     expect(getRolls()).toEqual([fullRoll]);
     expect(getCameras()).toEqual([fullCamera]);
     expect(getLenses()).toEqual([fullLens]);
     expect(getCustomFilms()).toEqual([fullFilm]);
+    expect(getCustomBrands()).toEqual([fullBrand]);
+    expect(getCustomMounts()).toEqual([fullMount]);
+  });
+
+  describe('brands and mounts (#733)', () => {
+    it('stores a typed brand once, keeping a built-in spelling', () => {
+      expect(addCustomBrand('voigtlander')).toBe('Voigtländer');
+      expect(getCustomBrands()).toEqual([]);
+      expect(addCustomBrand('Kiev-Arsenal')).toBe('Kiev-Arsenal');
+      expect(addCustomBrand('kiev arsenal')).toBe('Kiev-Arsenal');
+      expect(getCustomBrands().map((b) => b.name)).toEqual(['Kiev-Arsenal']);
+      expect(getCustomBrands()[0]?.id.startsWith('custom-brand-')).toBe(true);
+    });
+
+    it('stores a typed mount once and resolves built-in names and aliases', () => {
+      const pending = (name: string) => ({ id: 'custom-mount-p1', name });
+      expect(addCustomMount(pending('L39'))).toBe('leica-ltm');
+      expect(addCustomMount(pending('leica m'))).toBe('leica-m');
+      expect(getCustomMounts()).toEqual([]);
+      expect(addCustomMount(pending('  Graflex   XL '))).toBe(
+        'custom-mount-p1'
+      );
+      expect(getCustomMounts()).toMatchObject([
+        { id: 'custom-mount-p1', name: 'Graflex XL' },
+      ]);
+      // Another form typing the same name gets the stored one.
+      expect(
+        addCustomMount({ id: 'custom-mount-p2', name: 'graflex xl' })
+      ).toBe('custom-mount-p1');
+      expect(getCustomMounts()).toHaveLength(1);
+      expect(addCustomMount(pending('   '))).toBeUndefined();
+      expect(getCustomMounts()).toHaveLength(1);
+    });
+
+    it('stores a held entry once when the form keeps it, and not at all when it does not', () => {
+      const held = { id: 'custom-mount-held', name: 'Graflex XL' };
+      // Added, then a built-in picked before Save: nothing is stored.
+      expect(heldMountToStore('nikon-f', held)).toBeUndefined();
+      expect(heldBrandToStore('Nikon', 'Shen Hao')).toBeUndefined();
+      expect(getCustomMounts()).toEqual([]);
+      expect(getCustomBrands()).toEqual([]);
+      // Kept, and saved by two forms in turn: stored once.
+      for (let i = 0; i < 2; i++) {
+        const mount = heldMountToStore('custom-mount-held', held);
+        if (mount) addCustomMount(mount);
+        const brand = heldBrandToStore('Shen Hao', 'Shen Hao');
+        if (brand) addCustomBrand(brand);
+      }
+      expect(getCustomMounts().map((m) => m.id)).toEqual(['custom-mount-held']);
+      expect(getCustomBrands().map((b) => b.name)).toEqual(['Shen Hao']);
+    });
+
+    it('cleans a typed brand with the 80 character cap', () => {
+      expect(addCustomBrand('  Shen   Hao ')).toBe('Shen Hao');
+      expect(addCustomBrand('shen hao')).toBe('Shen Hao');
+      expect(addCustomBrand('')).toBeUndefined();
+      const long = addCustomBrand('x'.repeat(200));
+      expect(long).toBe(`${'x'.repeat(77)}...`);
+      expect(getCustomBrands().map((b) => b.name)).toEqual(['Shen Hao', long]);
+    });
+
+    it('skips a malformed custom entry without losing the others', () => {
+      storage.set(
+        KEYS.customMounts,
+        JSON.stringify([fullMount, { id: 7, name: null }])
+      );
+      expect(getCustomMounts()).toEqual([fullMount]);
+      addCustomMount({ id: 'custom-mount-x', name: 'Another' });
+      // The unreadable entry is quarantined, not dropped.
+      expect(getQuarantined(storage, KEYS.customMounts)).toEqual([
+        JSON.stringify({ id: 7, name: null }),
+      ]);
+    });
+
+    it('leaves a pre-#733 camera and lens byte for byte on read', () => {
+      const legacyCamera = {
+        id: 'c1',
+        name: 'Nikon FM2',
+        format: '35mm',
+        createdAt: '2020-01-01T00:00:00.000Z',
+      };
+      const legacyLens = {
+        id: 'l1',
+        name: '50mm f/1.8',
+        cameraId: null,
+        focalLength: 50,
+        createdAt: '2020-01-01T00:00:00.000Z',
+      };
+      const rawCameras = JSON.stringify([legacyCamera]);
+      const rawLenses = JSON.stringify([legacyLens]);
+      storage.set(KEYS.cameras, rawCameras);
+      storage.set(KEYS.lenses, rawLenses);
+      expect(JSON.stringify(getCameras())).toBe(rawCameras);
+      expect(JSON.stringify(getLenses())).toBe(rawLenses);
+      // Reading writes nothing.
+      expect(storage.getString(KEYS.cameras)).toBe(rawCameras);
+      expect(storage.getString(KEYS.lenses)).toBe(rawLenses);
+    });
+
+    it('editing a camera keeps the fields it does not change', () => {
+      const camera = addCamera({ name: 'Bessa R', format: '35mm' });
+      updateCamera(camera.id, { brand: 'Voigtländer', mountId: 'leica-ltm' });
+      updateCamera(camera.id, { notes: 'meter works' });
+      expect(getCameras()[0]).toMatchObject({
+        name: 'Bessa R',
+        brand: 'Voigtländer',
+        mountId: 'leica-ltm',
+        notes: 'meter works',
+      });
+      // Switching to a fixed lens clears the mount.
+      updateCamera(camera.id, {
+        mountId: undefined,
+        fixedLens: { focalLength: 90, maxAperture: 3.5 },
+      });
+      expect(getCameras()[0]?.mountId).toBeUndefined();
+      expect(getCameras()[0]?.fixedLens).toEqual({
+        focalLength: 90,
+        maxAperture: 3.5,
+      });
+    });
   });
 
   it('keeps a null lens cameraId (used across bodies)', () => {
@@ -371,5 +549,200 @@ describe('film-log storage', () => {
     });
     expect((await getInfoAsync(photoUri('old.jpg'))).exists).toBe(false);
     expect((await getInfoAsync(photoUri('new.jpg'))).exists).toBe(true);
+  });
+});
+
+describe('roll development record (hydration)', () => {
+  beforeEach(() => {
+    storage.clearAll();
+  });
+
+  /** A roll as an older build stored it: no `development` key at all. */
+  const { development: _omit, ...oldRoll } = { ...fullRoll, id: 'old' };
+
+  const stored = (rolls: unknown[]) =>
+    storage.set(KEYS.rolls, JSON.stringify(rolls));
+
+  it('reads a roll stored before the record existed unchanged', () => {
+    stored([oldRoll]);
+    const [roll] = getRolls();
+    expect(roll).toEqual(oldRoll);
+    expect(roll?.development).toBeUndefined();
+  });
+
+  it('round-trips a full and a partial record', () => {
+    const partial = {
+      ...fullRoll,
+      id: 'partial',
+      development: { developedAt: '2026-07-01T00:00:00.000Z' },
+    };
+    setRolls([fullRoll, partial]);
+    expect(getRolls()).toEqual([fullRoll, partial]);
+  });
+
+  it('drops only the bad value of a malformed field, keeping the rest', () => {
+    stored([
+      {
+        ...fullRoll,
+        development: { ...fullDevelopment, timeSeconds: 'nine', dilution: 4 },
+      },
+    ]);
+    const { timeSeconds: _t, dilution: _d, ...rest } = fullDevelopment;
+    expect(getRolls()[0]?.development).toEqual(rest);
+    expect(getRolls()[0]?.status).toBe('finished');
+  });
+
+  it('keeps a key a newer build added through a read, an unrelated write and a read', () => {
+    stored([{ ...fullRoll, development: { ...fullDevelopment, rating: 4 } }]);
+    updateRoll('r1', { name: 'Renamed' });
+    const [roll] = getRolls();
+    expect(roll?.name).toBe('Renamed');
+    expect(roll?.development).toEqual({ ...fullDevelopment, rating: 4 });
+    // It is the parsed value that is written back, so the key is in storage.
+    expect(storage.getString(KEYS.rolls)).toContain('"rating":4');
+  });
+
+  it('reads a record without a valid developedAt as no record, keeping the roll', () => {
+    const { developedAt: _a, ...undated } = fullDevelopment;
+    stored([
+      { ...fullRoll, id: 'a', development: 'yesterday' },
+      {
+        ...fullRoll,
+        id: 'b',
+        development: { ...fullDevelopment, developedAt: 42 },
+      },
+      { ...fullRoll, id: 'c', development: undated },
+      { ...fullRoll, id: 'd', development: null },
+      fullRoll,
+    ]);
+    const rolls = getRolls();
+    expect(rolls.map((r) => r.id)).toEqual(['a', 'b', 'c', 'd', 'r1']);
+    for (const roll of rolls.slice(0, 4)) {
+      expect(roll.development).toBeUndefined();
+      expect(roll.shots).toEqual(fullRoll.shots);
+    }
+    expect(rolls[4]).toEqual(fullRoll);
+    newRoll();
+    // Nothing is quarantined: every roll decoded.
+    expect(getQuarantined(storage, KEYS.rolls)).toEqual([]);
+  });
+
+  it('documents the intended loss: an undated record is gone after the next write', () => {
+    stored([
+      { ...fullRoll, development: { ...fullDevelopment, developedAt: 42 } },
+    ]);
+    updateRoll('r1', { name: 'Renamed' });
+    // Neither the roll list nor the quarantine keeps it: the roll decoded,
+    // so only the record (which had no usable date) is lost.
+    expect(storage.getString(KEYS.rolls)).not.toContain('Kodak D-76');
+    expect(getQuarantined(storage, KEYS.rolls)).toEqual([]);
+  });
+
+  it('still skips a roll whose other fields are invalid (unchanged behaviour)', () => {
+    const bad = { ...fullRoll, id: 'bad', status: 'printing' };
+    stored([bad, fullRoll]);
+    expect(getRolls()).toEqual([fullRoll]);
+  });
+});
+
+describe('roll lifecycle', () => {
+  beforeEach(() => {
+    storage.clearAll();
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-01T12:00:00.000Z'));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('marks an active roll shot and sets finishedAt', () => {
+    const roll = newRoll();
+    expect(markRollShot(roll.id)).toBe(true);
+    const [shot] = getRolls();
+    expect(shot?.status).toBe('finished');
+    expect(shot?.finishedAt).toBe('2026-08-01T12:00:00.000Z');
+  });
+
+  it('keeps an existing finishedAt and ignores a roll that is not in the camera', () => {
+    const roll = newRoll();
+    updateRoll(roll.id, { finishedAt: '2026-07-01T00:00:00.000Z' });
+    markRollShot(roll.id);
+    expect(getRolls()[0]?.finishedAt).toBe('2026-07-01T00:00:00.000Z');
+    expect(markRollShot(roll.id)).toBe(false);
+    expect(markRollShot('missing')).toBe(false);
+  });
+
+  it('saves a run to a roll with its record', () => {
+    const roll = newRoll();
+    markRollShot(roll.id);
+    expect(markRollDeveloped(roll.id, fullDevelopment)).toBe(true);
+    const [developed] = getRolls();
+    expect(developed?.status).toBe('developed');
+    expect(developed?.development).toEqual(fullDevelopment);
+    expect(developed?.finishedAt).toBe('2026-08-01T12:00:00.000Z');
+  });
+
+  it('does not develop a roll twice or one that is gone', () => {
+    const roll = newRoll();
+    markRollDeveloped(roll.id, { developedAt: 'first' });
+    expect(markRollDeveloped(roll.id, { developedAt: 'second' })).toBe(false);
+    expect(markRollDevelopedByHand(roll.id)).toBe(false);
+    expect(getRolls()[0]?.development?.developedAt).toBe('first');
+    expect(markRollDeveloped('missing', { developedAt: 'x' })).toBe(false);
+    expect(markRollDevelopedByHand('missing')).toBe(false);
+  });
+
+  it('marks a roll developed by hand with only the date', () => {
+    const roll = newRoll();
+    markRollShot(roll.id);
+    expect(markRollDevelopedByHand(roll.id)).toBe(true);
+    expect(getRolls()[0]?.development).toEqual({
+      developedAt: '2026-08-01T12:00:00.000Z',
+    });
+  });
+
+  it('keeps a timer record when the form sets the roll back to Shot and it is marked developed by hand', () => {
+    const roll = newRoll();
+    markRollDeveloped(roll.id, fullDevelopment);
+    // The roll form, opened on a developed roll, saved with "Shot".
+    const opened = getRolls()[0];
+    updateRoll(
+      roll.id,
+      rollFormStatusPatch(opened, 'developed', 'finished', 'later')
+    );
+    expect(getRolls()[0]?.status).toBe('finished');
+    markRollDevelopedByHand(roll.id);
+    const [developed] = getRolls();
+    expect(developed?.status).toBe('developed');
+    expect(developed?.development).toEqual(fullDevelopment);
+  });
+
+  it('lets Save to roll replace a kept record', () => {
+    const roll = newRoll();
+    markRollDeveloped(roll.id, fullDevelopment);
+    updateRoll(
+      roll.id,
+      rollFormStatusPatch(getRolls()[0], 'developed', 'finished', 'later')
+    );
+    const newer = { developedAt: '2026-08-02T00:00:00.000Z', dilution: '1+3' };
+    expect(markRollDeveloped(roll.id, newer)).toBe(true);
+    expect(getRolls()[0]?.development).toEqual(newer);
+  });
+
+  it('does not let an open form undo Save to roll from the timer', () => {
+    const roll = newRoll();
+    markRollShot(roll.id);
+    // The form opens on the shot roll; meanwhile the timer saves to it.
+    const openedStatus = getRolls()[0]?.status;
+    markRollDeveloped(roll.id, fullDevelopment);
+    const current = getRolls()[0];
+    updateRoll(roll.id, {
+      name: 'Renamed',
+      ...rollFormStatusPatch(current, openedStatus, 'finished', 'later'),
+    });
+    const [saved] = getRolls();
+    expect(saved?.name).toBe('Renamed');
+    expect(saved?.status).toBe('developed');
+    expect(saved?.development).toEqual(fullDevelopment);
   });
 });
