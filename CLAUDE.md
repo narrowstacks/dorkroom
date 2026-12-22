@@ -42,6 +42,11 @@ bun run format
 
 CI runs exactly `bun run test`, so a green local run means a green pipeline.
 
+A Stop hook runs `scripts/check.sh` (lint, plus tests and typecheck for the
+workspaces changed against main, about 15s) before Claude ends a turn, and sends
+it back if anything fails. The hook, `scripts/check.sh` and
+`.claude/settings.json` are deny-listed for Claude edits; change them yourself.
+
 ### Dev Server Ports
 
 There is no fixed dev port. The `@vercel/microfrontends` Vite plugin sets
@@ -83,7 +88,7 @@ ruleset, `doctor.config.json` policy, and which rules are suppressed and why.
 - `packages/ui/CLAUDE.md` - Component patterns, Tailwind, accessibility
 - `packages/api/CLAUDE.md` - API types, Raw vs Transformed types, error handling
 - `api/CLAUDE.md` - Vercel serverless functions, Supabase proxy endpoints
-- `apps/mobile/CLAUDE.md` - iOS app conventions and the build-vs-reload decision guide
+- `apps/mobile/CLAUDE.md` - iOS app conventions and traps; build-vs-reload decisions are in the `ios-build` skill (`.claude/skills/ios-build/`)
 
 **Reference:**
 
@@ -191,8 +196,11 @@ marker in the commit body does nothing.
 For a preview, put `[preview]` in the subject of the branch's latest commit:
 `git commit --allow-empty -m "chore: request preview [preview]"`. It never ships
 production, even if it becomes the squash subject. To ship a batch whose last
-merge went out unmarked, land an empty `chore: ship web [deploy]` commit on
-`main`.
+merge went out unmarked, open a PR whose only commit is an empty
+`chore: ship web [deploy]` and rebase-merge it (`gh pr merge --rebase`).
+`main` requires a PR and a green `build-and-test` check, so a direct push is
+rejected; only the deploy key used by the screenshot and badge workflows can
+bypass that.
 
 ## Vercel Runtime
 
