@@ -276,6 +276,7 @@ describe('editing a custom recipe twice keeps the custom film (#510)', () => {
     const store = createCustomRecipeStore(createMemoryRecipeAdapter());
     const created = store.add({
       ...CUSTOM_RECIPE_FORM_DEFAULT,
+      timeMinutes: 9.5,
       name: 'Round trip',
       selectedFilmId: 'film-uuid',
       selectedDeveloperId: 'dev-uuid',

@@ -765,6 +765,9 @@ async function fillCustomFilmForm() {
   fireEvent.change(screen.getByLabelText('Custom dilution'), {
     target: { value: 'Stock' },
   });
+  fireEvent.change(screen.getByLabelText(/development time/i), {
+    target: { value: '9:30' },
+  });
 }
 
 describe('deep links and analytics', () => {
@@ -1337,6 +1340,18 @@ describe('review fixes', () => {
     );
   });
 
+  it('starts a custom recipe from the open one, leaving the time blank', async () => {
+    renderWorkbench({ search: `?${pair}&recipe=${RECIPES.hp5Xtol800.uuid}` });
+    await panelHeading();
+    fireEvent.click(button('Add custom recipe'));
+    const dialog = await screen.findByRole('dialog');
+    const [film, developer] = within(dialog).getAllByRole('combobox');
+    expect(film).toHaveValue(FILMS.hp5.uuid);
+    expect(developer).toHaveValue(DEVELOPERS.xtol.uuid);
+    expect(within(dialog).getByLabelText('Shooting ISO')).toHaveValue('800');
+    expect(within(dialog).getByLabelText(/development time/i)).toHaveValue('');
+  });
+
   it('keeps the form open and says why when a recipe cannot be saved', async () => {
     renderWorkbench();
     await prompt();
@@ -1378,6 +1393,7 @@ describe('the index', () => {
     act(() => {
       result.current.addCustomRecipe({
         ...CUSTOM_RECIPE_FORM_DEFAULT,
+        timeMinutes: 9.5,
         name: 'New',
         selectedFilmId: FILMS.hp5.uuid,
         selectedDeveloperId: DEVELOPERS.xtol.uuid,

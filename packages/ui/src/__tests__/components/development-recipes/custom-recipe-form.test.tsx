@@ -564,12 +564,16 @@ describe('CustomRecipeForm validation', () => {
   });
 
   it.each([
-    ['Development time (minutes)', '', 'Enter a development time as a number.'],
+    [
+      'Development time (minutes)',
+      '',
+      'Enter a development time, such as 7:30 or 7.5.',
+    ],
     ['Shooting ISO', '', 'Enter a shooting ISO as a number.'],
     [
       'Development time (minutes)',
       'abc',
-      'Enter a development time as a number.',
+      'Enter a development time, such as 7:30 or 7.5.',
     ],
   ])(
     'refuses %s set to "%s" instead of saving the old number',
@@ -614,10 +618,19 @@ describe('CustomRecipeForm validation', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('is required');
   });
 
+  it('takes a time as minutes and seconds', () => {
+    const onSubmit = renderForm();
+    fireEvent.change(screen.getByLabelText('Development time (minutes)'), {
+      target: { value: '7:30' },
+    });
+    save();
+    expect(onSubmit.mock.calls[0][0].timeMinutes).toBe(7.5);
+  });
+
   it('refuses a time past a day, and accepts the longest published', () => {
     const onSubmit = renderForm();
     const time = screen.getByLabelText('Development time (minutes)');
-    fireEvent.change(time, { target: { value: '1e6' } });
+    fireEvent.change(time, { target: { value: '9999' } });
     save();
     expect(onSubmit).not.toHaveBeenCalled();
     expect(screen.getByRole('alert')).toHaveTextContent('at most 1440');
