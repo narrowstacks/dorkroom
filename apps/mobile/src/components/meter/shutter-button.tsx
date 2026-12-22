@@ -17,7 +17,10 @@ export function ShutterButton({ onPress }: ShutterButtonProps) {
       style={styles.ring}
     >
       <View style={styles.core}>
-        <Text style={styles.plus}>+</Text>
+        {/* An icon in a fixed-size core, so it does not grow with the text size. */}
+        <Text allowFontScaling={false} style={styles.plus}>
+          +
+        </Text>
       </View>
     </Pressable>
   );
