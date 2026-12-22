@@ -741,7 +741,7 @@ describe('a scope narrower than All', () => {
     expect(within(dialog).getByText(NOTE)).toBeVisible();
     expect(
       await within(dialog).findByText(
-        'No saved recipes match. Try Show all, or fewer words.'
+        'No saved recipes match. Try all recipes, or fewer words.'
       )
     ).toBeVisible();
     expect(within(dialog).queryByText(/^No recipes match/)).toBeNull();

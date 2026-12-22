@@ -108,10 +108,17 @@ export const convertRecipeToFormData = (
   };
 };
 
+/** The recipe catalogue, its pickers and the form's own list leave these out. */
+export const isColorFilm = ({ colorType }: Pick<Film, 'colorType'>) =>
+  colorType === 'color' || colorType === 'slide';
+
 /** What is on screen when "Add custom recipe" is pressed. */
 export interface CustomRecipeStart {
   view: DevelopmentCombinationView | null;
-  /** The pickers' film and developer, when they are the catalogue's own. */
+  /**
+   * The pickers' film and developer, when they are the catalogue's own, or a film
+   * that was searched for and has no recipes.
+   */
   film?: Film;
   developer?: Developer;
 }
@@ -136,6 +143,20 @@ export const startCustomRecipeFormData = (
         ...CUSTOM_RECIPE_FORM_DEFAULT,
         shootingIso: film?.isoSpeed ?? CUSTOM_RECIPE_FORM_DEFAULT.shootingIso,
       };
+  if (film && isColorFilm(film)) {
+    // The form lists black and white film only, so this one is filled in by hand.
+    return {
+      ...base,
+      useExistingFilm: false,
+      selectedFilmId: '',
+      customFilm: {
+        brand: film.brand,
+        name: film.name,
+        isoSpeed: film.isoSpeed,
+        colorType: film.colorType === 'slide' ? 'slide' : 'color',
+      },
+    };
+  }
   return {
     ...base,
     // The picker's film wins: a row shared by rebrands names a sibling.

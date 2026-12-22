@@ -1,6 +1,7 @@
 import {
   type DevelopmentCombinationView,
   filterRecipesByScope,
+  findFilmsWithoutRecipes,
   getDeveloperOptions,
   getFilmOptions,
   getRecipeRows,
@@ -13,6 +14,7 @@ import {
   type RecipeSearchHit,
   type RecipeUrlBinding,
   searchRecipes,
+  slugToFilm,
   useDebounce,
   useFavorites,
   useRecipeUrlState,
@@ -31,6 +33,7 @@ import {
   openRecipeById,
   promptNote,
   resolveWorkbench,
+  searchEmptyText,
   seedFromUrl,
   selectPair,
   type WorkbenchSelection,
@@ -45,6 +48,10 @@ type FocusTarget = 'heading' | 'film';
 const opensSomething = ({ search }: RecipeUrlBinding) =>
   !!(search.recipe || search.film || search.developer);
 
+/** Results shown before "Show more", and what each press adds. */
+const FIRST_RESULTS = 8;
+const MORE_RESULTS = 40;
+
 /**
  * The state owner of the recipe workbench. Layouts render what it returns; only
  * `useRecipeUrlState` writes the query string, mirroring the resolved state.
@@ -52,7 +59,7 @@ const opensSomething = ({ search }: RecipeUrlBinding) =>
 export function useRecipeWorkbench(url: RecipeUrlBinding) {
   const catalog = useWorkbenchCatalog();
   const favorites = useFavorites();
-  const { index, isLoaded, isLoading, error } = catalog;
+  const { index, colorFilms, isLoaded, isLoading, error } = catalog;
   const { isFavorite, favoriteIds } = favorites;
 
   const [selection, setSelection] = useState(EMPTY_SELECTION);
@@ -64,8 +71,10 @@ export function useRecipeWorkbench(url: RecipeUrlBinding) {
   // Closing the phone's search sheet keeps the text, which would otherwise open
   // the sheet again each time the layout remounts across the breakpoint.
   const [searchDismissed, setSearchDismissed] = useState(false);
+  const [resultLimit, setResultLimit] = useState(FIRST_RESULTS);
   const setQuery = (next: string) => {
     setQueryText(next);
+    setResultLimit(FIRST_RESULTS);
     setSearchDismissed(false);
   };
   const [isSeeded, setIsSeeded] = useState(false);
@@ -148,9 +157,10 @@ export function useRecipeWorkbench(url: RecipeUrlBinding) {
   const { initialUrlState } = urlState;
   if (isReady && !isSeeded && initialUrlState.fromUrl) {
     const seed = seedFromUrl(initialUrlState, index, isFavorite);
+    const colorFilm = slugToFilm(url.search.film ?? '', colorFilms);
     setIsSeeded(true);
     setScope(seed.scope);
-    setSelection(seed.selection);
+    setSelection({ ...seed.selection, colorFilm });
     // Only a link carrying `source=share` is somebody else's share. A bare
     // `recipe=` is the address of a recipe the user opened themselves.
     if (initialUrlState.fromShare && seed.selection.openRecipeId) {
@@ -181,9 +191,21 @@ export function useRecipeWorkbench(url: RecipeUrlBinding) {
 
   const deferredQuery = useDeferredValue(query);
   const searchResult = useMemo(
-    () => searchRecipes(deferredQuery, scoped),
-    [deferredQuery, scoped]
+    () => searchRecipes(deferredQuery, scoped, { limit: resultLimit }),
+    [deferredQuery, scoped, resultLimit]
   );
+  // Color film, mostly: in the catalogue, so its name is known, but no recipes.
+  const filmsWithoutRecipes = useMemo(
+    () =>
+      isLoaded && searchResult.total === 0
+        ? findFilmsWithoutRecipes(deferredQuery, index, colorFilms)
+        : [],
+    [isLoaded, searchResult.total, deferredQuery, index, colorFilms]
+  );
+  const searchedFilm =
+    filmsWithoutRecipes.length === 1
+      ? filmsWithoutRecipes[0]
+      : (selection.colorFilm ?? undefined);
   const settledQuery = useDebounce(query, 300);
   useSearchDeadEndAnalytics({
     tool: 'development',
@@ -228,7 +250,11 @@ export function useRecipeWorkbench(url: RecipeUrlBinding) {
       filmKey: film?.key ?? null,
       developerKey: developer?.key ?? null,
       openRecipeId: recipeIdOf(view),
-      ...(clearHint && { hintMissing: null, askedHint: null }),
+      ...(clearHint && {
+        hintMissing: null,
+        askedHint: null,
+        isRecipeMissing: false,
+      }),
     });
 
   const pickChoice = (view: DevelopmentCombinationView) =>
@@ -410,9 +436,11 @@ export function useRecipeWorkbench(url: RecipeUrlBinding) {
         ? promptNote({
             emptyPair,
             film,
+            colorFilm: selection.colorFilm,
             scope,
             filmOptionCount: filmOptions.length,
             developerOptionCount: developerOptions.length,
+            isRecipeMissing: selection.isRecipeMissing,
           })
         : null,
     hintNote: hintNotice(selection),
@@ -423,6 +451,9 @@ export function useRecipeWorkbench(url: RecipeUrlBinding) {
     dismissSearch: () => setSearchDismissed(true),
     resultsQuery: isLoaded ? deferredQuery : '',
     searchResult,
+    showMoreResults: () => setResultLimit((limit) => limit + MORE_RESULTS),
+    searchEmptyText: searchEmptyText(filmsWithoutRecipes, scope),
+    searchFoundFilmOnly: filmsWithoutRecipes.length > 0,
     savedRecipes,
     unresolvedCustom: index.unresolvedCustom,
     canStartOver: !!(
@@ -459,11 +490,13 @@ export function useRecipeWorkbench(url: RecipeUrlBinding) {
     setMixVolumeMl,
     focusHeading: () => setFocusRequest({ target: 'heading' }),
     openCustomForm,
-    customRecipeStart: {
-      view: openView,
-      film: film?.isCustom ? undefined : film?.film,
-      developer: developer?.isCustom ? undefined : developer?.developer,
-    },
+    customRecipeStart: searchedFilm
+      ? { view: null, film: searchedFilm }
+      : {
+          view: openView,
+          film: film?.isCustom ? undefined : film?.film,
+          developer: developer?.isCustom ? undefined : developer?.developer,
+        },
     openImport: () => modals.setIsImportModalOpen(true),
     copyLink,
     retry: actions.handleRefreshAll,

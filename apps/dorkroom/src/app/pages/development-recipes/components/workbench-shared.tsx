@@ -120,6 +120,34 @@ export function AddImportButtons({
   );
 }
 
+/**
+ * Starts the form from a searched film that has no recipes. For the phone's
+ * sheet, which covers the page's own "Add custom recipe".
+ */
+export function AddSearchedFilmButton({
+  wb,
+  onAction,
+}: {
+  wb: RecipeWorkbench;
+  /** Runs first, for a sheet that has to close. */
+  onAction: () => void;
+}) {
+  if (!wb.searchFoundFilmOnly) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        onAction();
+        wb.openCustomForm();
+      }}
+      className={`${SIDE_BUTTON} self-start`}
+    >
+      <Plus aria-hidden="true" className="size-4" />
+      Add your own
+    </button>
+  );
+}
+
 /** The open recipe, under the note on any part of the link it could not honour. */
 export function WorkbenchPanel({
   wb,

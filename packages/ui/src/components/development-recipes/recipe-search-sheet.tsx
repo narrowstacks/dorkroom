@@ -23,6 +23,8 @@ export interface RecipeSearchSheetProps {
   result: RecipeSearchResult;
   /** Called with the picked hit. The sheet then closes itself. */
   onSelectHit: (hit: RecipeSearchHit) => void;
+  /** Raises the search's `limit`. */
+  onShowMore?: () => void;
   /** Drawn under the search box, such as a loading or failed status. */
   children?: ReactNode;
   /**
@@ -56,6 +58,7 @@ export const RecipeSearchSheet: FC<RecipeSearchSheetProps> = ({
   resultsQuery,
   result,
   onSelectHit,
+  onShowMore,
   emptyText,
   children,
   afterResults,
@@ -93,6 +96,7 @@ export const RecipeSearchSheet: FC<RecipeSearchSheetProps> = ({
           query={resultsQuery ?? query}
           result={result}
           emptyText={emptyText}
+          onShowMore={onShowMore}
           firstResultRef={firstResultRef}
           onSelectHit={(hit) => {
             onSelectHit(hit);

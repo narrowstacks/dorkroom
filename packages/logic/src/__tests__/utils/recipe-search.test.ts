@@ -1,7 +1,10 @@
 import type { Combination, Developer, Film } from '@dorkroom/api';
 import { describe, expect, it } from 'vitest';
 import type { DevelopmentCombinationView } from '../../types/development-recipe-view';
-import { searchRecipes } from '../../utils/recipe-search';
+import {
+  findFilmsWithoutRecipes,
+  searchRecipes,
+} from '../../utils/recipe-search';
 import {
   buildRecipeIndex,
   filterRecipesByScope,
@@ -379,9 +382,9 @@ describe('searchRecipes', () => {
 
     it('beside only a developer it is a speed', () => {
       expect(ids('xtol 100')).toEqual([
-        'delta400-xtol-100',
         'tmax100-xtol',
         'delta100-xtol-100',
+        'delta400-xtol-100',
       ]);
     });
 
@@ -481,8 +484,8 @@ describe('searchRecipes', () => {
       const on = buildRecipeIndex([...VIEWS, custom], FILMS, DEVELOPERS);
       expect(ids('hp5 xtol at 400', on)).toEqual(['hp5-xtol-400']);
       expect(ids('hp5 xtol at 400 20c', on)).toEqual([
-        'custom-20-1',
         'hp5-xtol-400',
+        'custom-20-1',
       ]);
     });
 
@@ -964,8 +967,8 @@ describe('searchRecipes', () => {
       });
       const on = buildRecipeIndex([...VIEWS, other], FILMS, DEVELOPERS);
       expect(ids('ilford dev 100', on)).toEqual([
-        'delta400-ddx-100',
         'acros-id11',
+        'delta400-ddx-100',
       ]);
     });
 
@@ -998,12 +1001,105 @@ describe('searchRecipes', () => {
     });
   });
 
-  describe('order and cap', () => {
-    it('sorts fastest first', () => {
-      const minutes = searchRecipes('xtol', index, { limit: 100 }).hits.map(
-        (hit) => hit.view.combination.timeMinutes
+  describe('pushes and pulls', () => {
+    const at1600 = ids('hp5 1600').toSorted();
+    it.each([
+      'hp5 push 2',
+      'hp5 +2',
+      'hp5+ +2',
+      'hp5 push +2',
+      'hp5 pushed 2 stops',
+      'hp5 pushed by 2',
+      'hp5 2 stop push',
+      'push 2 hp5',
+      'hp5 push to 1600',
+      'hp5 push 1600',
+    ])('reads "%s" as EI 1600', (query) => {
+      expect(at1600.length).toBeGreaterThan(0);
+      expect(ids(query).toSorted()).toEqual(at1600);
+    });
+
+    it('leaves the name and dilution around it alone', () => {
+      expect(ids('hp5 xtol +1')).toEqual(ids('hp5 xtol 800'));
+      expect(ids('hp5 xtol 1+1 +1')).toEqual(['hp5-xtol-800-1+1']);
+      expect(ids('hp5 xtol +1 1+1')).toEqual(['hp5-xtol-800-1+1']);
+      expect(ids('hp5 xtol push 1+1')).toEqual(['hp5-xtol-800-1+1']);
+      expect(ids('hp5 xtol 1 +1')).toEqual(ids('hp5 xtol 1+1'));
+      expect(ids('hp5 +1+1')).not.toEqual(ids('hp5 +1'));
+      expect(ids('hp5 + xtol 800')).toEqual(ids('hp5 xtol 800'));
+      expect(ids('hp5 + 800 xtol')).toEqual(ids('hp5 xtol 800'));
+    });
+
+    it('reads thirds the way the page writes them', () => {
+      const thirds = buildRecipeIndex(
+        [
+          row('box', hp5, ddx, { iso: 400 }),
+          row('third', hp5, ddx, { iso: 500 }),
+          row('two-thirds', hp5, ddx, { iso: 640 }),
+          row('one-third-over', hp5, ddx, { iso: 1000 }),
+          row('under', hp5, ddx, { iso: 250 }),
+        ],
+        FILMS,
+        DEVELOPERS
       );
-      expect(minutes).toEqual(minutes.toSorted((a, b) => a - b));
+      expect(ids('hp5 push +⅔', thirds)).toEqual(['two-thirds']);
+      expect(ids('hp5 push +1⅓', thirds)).toEqual(['one-third-over']);
+      expect(ids('hp5 pull -⅔', thirds)).toEqual(['under']);
+      expect(ids('hp5 -2/3', thirds)).toEqual(['under']);
+      expect(ids('hp5 push', thirds)).toEqual([
+        'third',
+        'two-thirds',
+        'one-third-over',
+      ]);
+    });
+
+    it('finds nothing for a push no one publishes', () => {
+      expect(ids('hp5 push 5')).toEqual([]);
+    });
+  });
+
+  describe('films with no recipes', () => {
+    const named = (query: string) =>
+      findFilmsWithoutRecipes(query, index).map(({ slug }) => slug);
+
+    it('names the film, with or without a developer or speed', () => {
+      expect(named('pan 25')).toEqual(['rollei-pan-25']);
+      expect(named('pan 25 xtol')).toEqual(['rollei-pan-25']);
+      expect(named('pan 25 at 50')).toEqual(['rollei-pan-25']);
+    });
+
+    it('says nothing for a film with recipes, a maker, or an unknown word', () => {
+      expect(named('hp5')).toEqual([]);
+      expect(named('rollei')).toEqual([]);
+      expect(named('pan 25 banana')).toEqual([]);
+      expect(named('')).toEqual([]);
+    });
+  });
+
+  describe('order and cap', () => {
+    it('puts box speed first, then 20C, then the fastest', () => {
+      const on = buildRecipeIndex(
+        [
+          row('pull-fast', delta3200, ddx, { iso: 400, minutes: 3 }),
+          row('box-slow', delta3200, ddx, { iso: 3200, minutes: 12 }),
+          row('box-warm', delta3200, d76, {
+            iso: 3200,
+            minutes: 5,
+            tempC: 24,
+          }),
+          row('box-fast', delta3200, xtol, { iso: 3200, minutes: 8 }),
+          row('push', delta3200, xtol, { iso: 6400, minutes: 2 }),
+        ],
+        FILMS,
+        DEVELOPERS
+      );
+      expect(ids('delta 3200', on)).toEqual([
+        'box-fast',
+        'box-slow',
+        'box-warm',
+        'push',
+        'pull-fast',
+      ]);
     });
 
     it('caps at 8 by default and says how many there were', () => {
@@ -1013,7 +1109,7 @@ describe('searchRecipes', () => {
       expect(result.truncated).toBe(true);
     });
 
-    it('keeps the fastest when it caps', () => {
+    it('keeps the start of the order when it caps', () => {
       const all = ids('xtol');
       const capped = searchRecipes('xtol', index, { limit: 3 });
       expect(capped.hits.map((hit) => hit.recipeId)).toEqual(all.slice(0, 3));

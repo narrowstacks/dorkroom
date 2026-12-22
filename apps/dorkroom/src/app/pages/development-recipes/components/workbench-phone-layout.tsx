@@ -29,6 +29,7 @@ import { WorkbenchPhoneMenu } from './workbench-phone-menu';
 import { WorkbenchScopeNote } from './workbench-scope-note';
 import {
   AddImportButtons,
+  AddSearchedFilmButton,
   PromptNote,
   RetryButton,
   WorkbenchBanners,
@@ -97,6 +98,10 @@ export function WorkbenchPhoneLayout({ wb }: { wb: RecipeWorkbench }) {
     wb.query.trim() === '' || wb.searchDismissed ? null : 'search'
   );
   const close = () => setSheet(null);
+  const closeSearch = () => {
+    wb.dismissSearch();
+    close();
+  };
 
   const filmRef = useRef<HTMLButtonElement>(null);
   const developerRef = useRef<HTMLButtonElement>(null);
@@ -282,10 +287,7 @@ export function WorkbenchPhoneLayout({ wb }: { wb: RecipeWorkbench }) {
       </RecipePickerSheet>
       <RecipeSearchSheet
         isOpen={sheet === 'search'}
-        onClose={() => {
-          wb.dismissSearch();
-          close();
-        }}
+        onClose={closeSearch}
         query={wb.query}
         onQueryChange={wb.setQuery}
         resultsQuery={wb.resultsQuery}
@@ -293,17 +295,17 @@ export function WorkbenchPhoneLayout({ wb }: { wb: RecipeWorkbench }) {
         onSelectHit={wb.pickSearchHit}
         returnFocus={searchRef}
         inputRef={searchInputRef}
+        onShowMore={wb.showMoreResults}
         afterResults={
-          <WorkbenchScopeNote
-            wb={wb}
-            onShowAll={() => searchInputRef.current?.focus()}
-          />
+          <>
+            <AddSearchedFilmButton wb={wb} onAction={closeSearch} />
+            <WorkbenchScopeNote
+              wb={wb}
+              onShowAll={() => searchInputRef.current?.focus()}
+            />
+          </>
         }
-        emptyText={
-          wb.scope === 'all'
-            ? undefined
-            : `No ${wb.scope} recipes match. Try Show all, or fewer words.`
-        }
+        emptyText={wb.searchEmptyText}
       >
         <SearchSheetStatus wb={wb} inputRef={searchInputRef} />
       </RecipeSearchSheet>
