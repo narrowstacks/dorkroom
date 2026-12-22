@@ -1,5 +1,11 @@
-import type { RecipeSearchHit, RecipeSearchResult } from '@dorkroom/logic';
-import type { FC, ReactNode, Ref } from 'react';
+import type {
+  RecipeSearchHit,
+  RecipeSearchResult,
+  TemperatureUnit,
+} from '@dorkroom/logic';
+import { isNonStandardTemperature } from '@dorkroom/logic';
+import { type FC, type ReactNode, type Ref, useRef } from 'react';
+import { flushSync } from 'react-dom';
 import { useTemperature } from '../../contexts/temperature-context';
 import { cn } from '../../lib/cn';
 import { recipeTitle } from './recipe-detail-shared';
@@ -12,6 +18,8 @@ export interface RecipeSearchResultsProps {
   /** From `searchRecipes`, on that query. */
   result: RecipeSearchResult;
   onSelectHit: (hit: RecipeSearchHit) => void;
+  /** Raises the search's `limit`. Without it a capped list has no way past. */
+  onShowMore?: () => void;
   /** Said when nothing matches, where "Try fewer words" would mislead. */
   emptyText?: string;
   /** The first result's button, for Enter in the search box to move to. */
@@ -25,29 +33,38 @@ export interface RecipeSearchResultsProps {
 const statusText = (
   query: string,
   result: RecipeSearchResult,
-  emptyText: string
+  emptyText: string,
+  unit: TemperatureUnit
 ) => {
   if (query.trim() === '') return '';
   if (result.total === 0) return emptyText;
-  if (result.truncated) {
-    return `Showing the fastest ${result.hits.length} of ${result.total}. Add a word to narrow it.`;
-  }
-  return result.total === 1
-    ? '1 recipe.'
-    : `${result.total} recipes, fastest first.`;
+  if (result.total === 1) return '1 recipe.';
+  const count = result.truncated
+    ? `Showing ${result.hits.length} of ${result.total}`
+    : `${result.total} recipes`;
+  // A search for a push or another speed has no box speed to lead with.
+  // Nor has a typed 24°C, or a film published only away from 20°C, that to claim.
+  const [first] = result.hits;
+  const { shootingIso, temperatureF } = first.view.combination;
+  return shootingIso === first.film.isoSpeed &&
+    !isNonStandardTemperature(temperatureF)
+    ? `${count}, box speed at ${unit === 'celsius' ? '20°C' : '68°F'} first.`
+    : `${count}.`;
 };
 
-/** Search matches, fastest first, capped, with a note to narrow when cut short. */
+/** Search matches in the order `searchRecipes` gave, with a way past its cap. */
 export const RecipeSearchResults: FC<RecipeSearchResultsProps> = ({
   query,
   result,
   onSelectHit,
+  onShowMore,
   emptyText = 'No recipes match. Try fewer words.',
   firstResultRef,
   className,
   children,
 }) => {
   const { unit } = useTemperature();
+  const listRef = useRef<HTMLUListElement>(null);
   const hits = query.trim() === '' ? [] : result.hits;
   // The hit's own film and developer, never `view.film`: a rebrand-shared row
   // belongs to another film.
@@ -64,16 +81,33 @@ export const RecipeSearchResults: FC<RecipeSearchResultsProps> = ({
     <div className={cn('flex flex-col gap-1', className)}>
       {/* Always mounted: a live region inserted with its text is often skipped. */}
       <output className="block px-2 text-xs text-secondary">
-        {statusText(query, result, emptyText)}
+        {statusText(query, result, emptyText, unit)}
       </output>
       {hits.length > 0 && (
         <RecipeOptionList
+          ref={listRef}
           label="Search results"
           options={options}
           onSelect={(_value, index) => onSelectHit(hits[index])}
           rowRefValue={options[0]?.value}
           rowRef={firstResultRef}
         />
+      )}
+      {onShowMore && hits.length > 0 && result.truncated && (
+        <button
+          type="button"
+          onClick={() => {
+            // The last press removes this button, so focus moves on to the first
+            // recipe it added, which has to be on the page by then.
+            flushSync(onShowMore);
+            listRef.current?.children[hits.length]
+              ?.querySelector('button')
+              ?.focus();
+          }}
+          className="min-h-11 self-start rounded-xl px-2 text-sm font-medium text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-focus-ring)]"
+        >
+          Show more
+        </button>
       )}
       {children}
     </div>

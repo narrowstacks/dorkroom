@@ -81,6 +81,7 @@ export {
 } from './hooks/development-recipes/use-recipe-sharing';
 export {
   readRecipeUrlSearchQuery,
+  slugToFilm,
   useRecipeUrlState,
 } from './hooks/development-recipes/use-recipe-url-state';
 // Film hooks

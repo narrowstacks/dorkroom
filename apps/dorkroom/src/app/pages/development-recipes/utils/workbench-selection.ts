@@ -1,3 +1,4 @@
+import type { Film } from '@dorkroom/api';
 import type { InitialUrlState, RecipeHintResult } from '@dorkroom/logic';
 import {
   type DevelopmentCombinationView,
@@ -13,6 +14,7 @@ import {
   recipeScopeFromFilters,
   resolveRecipeHint,
 } from '@dorkroom/logic';
+import { isColorFilm } from './recipeUtils';
 
 type RecipeView = DevelopmentCombinationView;
 
@@ -31,6 +33,10 @@ export interface WorkbenchSelection {
   hintMissing: RecipeHintResult['missing'] | null;
   /** The hint that was asked for, for saying so in the notice. */
   askedHint: { iso: string; dilution: string } | null;
+  /** The link named a recipe that is not here. A choice clears it. */
+  isRecipeMissing: boolean;
+  /** The link named a color film, which no picker lists. A choice clears it. */
+  colorFilm: Film | null;
 }
 
 const NO_HINT = { iso: '', dilution: '' };
@@ -42,6 +48,8 @@ export const EMPTY_SELECTION: WorkbenchSelection = {
   hint: NO_HINT,
   hintMissing: null,
   askedHint: null,
+  isRecipeMissing: false,
+  colorFilm: null,
 };
 
 export interface ResolvedWorkbench {
@@ -150,6 +158,8 @@ export function selectPair(
     openRecipeId: null,
     hintMissing: null,
     askedHint: null,
+    isRecipeMissing: false,
+    colorFilm: null,
   };
   if (!filmKey || !developerKey) {
     return developerKey === selection.developerKey
@@ -214,7 +224,7 @@ export function selectionFromUrl(
       developerKey: developer ?? developerKey,
     };
   }
-  return selectPair(
+  const selection = selectPair(
     {
       ...EMPTY_SELECTION,
       developerKey,
@@ -227,6 +237,8 @@ export function selectionFromUrl(
     developerKey,
     scoped
   );
+  // A share link that fails has its own alert, which stays until dismissed.
+  return { ...selection, isRecipeMissing: !!recipeId && !urlState.fromShare };
 }
 
 /** What a link asks for, read once against the whole catalogue. */
@@ -285,9 +297,14 @@ export function applyScopeChange(
   };
 }
 
-/** The note for a hint the pair could not meet, or null. */
+/** The note for a link's recipe or hint that the pair could not meet, or null. */
 export function hintNotice(selection: WorkbenchSelection): string | null {
-  const { hintMissing, askedHint } = selection;
+  const { hintMissing, askedHint, isRecipeMissing, openRecipeId } = selection;
+  if (isRecipeMissing) {
+    return openRecipeId
+      ? "This link's recipe is no longer here, so this is the closest one."
+      : "This link's recipe is no longer here, so this is the default for the pair.";
+  }
   if (!hintMissing || !askedHint) return null;
   const asked = [
     hintMissing.dilution && askedHint.dilution,
@@ -312,8 +329,39 @@ const SCOPE_WORDS = {
   saved: 'saved',
 } as const satisfies Record<RecipeScope, string>;
 
-const nameOf = ({ film }: RecipeFilmEntry) =>
-  `${film.brand} ${getFilmDisplayName(film)}`;
+const nameOf = (film: Film) => `${film.brand} ${getFilmDisplayName(film)}`;
+
+/** "A", "A or B", "A, B or C". Not `Intl.ListFormat`, which older readers lack. */
+const listOf = (names: readonly string[], word: 'and' | 'or') =>
+  names.length < 2
+    ? names.join('')
+    : `${names.slice(0, -1).join(', ')} ${word} ${names.at(-1)}`;
+
+/** Why these films have nothing to show. */
+function noRecipesText(films: readonly Film[]): string {
+  const names = films.slice(0, 3).map(nameOf);
+  if (films.some((film) => !isColorFilm(film))) {
+    return `No recipes for ${listOf(names, 'or')} yet.`;
+  }
+  const kind = films.every(({ colorType }) => colorType === 'slide')
+    ? 'slide'
+    : 'color';
+  const what = names.length === 1 ? `is a ${kind} film` : `are ${kind} films`;
+  return `${listOf(names, 'and')} ${what}. The recipes here are for black and white film.`;
+}
+
+/** What an empty search says, or undefined for the list's own wording. */
+export function searchEmptyText(
+  filmsWithoutRecipes: readonly Film[],
+  scope: RecipeScope
+): string | undefined {
+  if (filmsWithoutRecipes.length > 0) {
+    return noRecipesText(filmsWithoutRecipes);
+  }
+  return scope === 'all'
+    ? undefined
+    : `No ${scope} recipes match. Try all recipes, or fewer words.`;
+}
 
 /**
  * Why the prompt has nothing to offer, or null. Without it a picker whose list
@@ -322,26 +370,35 @@ const nameOf = ({ film }: RecipeFilmEntry) =>
 export function promptNote({
   emptyPair,
   film,
+  colorFilm,
   scope,
   filmOptionCount,
   developerOptionCount,
+  isRecipeMissing,
 }: {
   emptyPair: ResolvedWorkbench['emptyPair'];
   film: RecipeFilmEntry | null;
+  colorFilm: Film | null;
   scope: RecipeScope;
   filmOptionCount: number;
   developerOptionCount: number;
+  isRecipeMissing: boolean;
 }): string | null {
   const word = SCOPE_WORDS[scope];
   const among = word ? ` among ${word} recipes` : '';
   if (emptyPair) {
-    return `No ${emptyPair.developer.developer.name} recipes for ${nameOf(emptyPair.film)}${among}.`;
+    return `No ${emptyPair.developer.developer.name} recipes for ${nameOf(emptyPair.film.film)}${among}.`;
   }
   if (film) {
     return developerOptionCount === 0
-      ? `No recipes for ${nameOf(film)}${among}.`
+      ? `No recipes for ${nameOf(film.film)}${among}${word ? '' : ' yet'}.`
       : null;
   }
-  if (filmOptionCount > 0) return null;
+  if (colorFilm) return noRecipesText([colorFilm]);
+  if (filmOptionCount > 0) {
+    return isRecipeMissing
+      ? "This link's recipe is no longer here. It may have been removed, or saved on another device."
+      : null;
+  }
   return word === '' ? 'No recipes yet.' : `No ${word} recipes yet.`;
 }

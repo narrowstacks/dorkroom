@@ -1,4 +1,5 @@
 import type { Developer, Film } from '@dorkroom/api';
+import { parseMatInput } from '../constants/mat-calculator';
 import type { DevelopmentCombinationView } from '../types/development-recipe-view';
 import { getKnownCombinationDilution } from './combination-dilution';
 import { sameDilution } from './dilution-parser';
@@ -24,6 +25,7 @@ import {
   recipeIdOf,
   type RecipeIndex,
 } from './recipe-selection';
+import { isNonStandardTemperature, STANDARD_TEMP_C } from './temperature';
 
 type RecipeView = DevelopmentCombinationView;
 
@@ -47,7 +49,7 @@ export interface RecipeSearchHit {
 }
 
 export interface RecipeSearchResult {
-  /** Fastest first, at most `limit`. */
+  /** Nearest box speed first, then nearest 20C, then fastest. At most `limit`. */
   hits: RecipeSearchHit[];
   /** How many matched before the cap. */
   total: number;
@@ -59,6 +61,12 @@ export interface RecipeSearchOptions {
   limit?: number;
 }
 
+/** A push or pull asked for: how many stops, or null for any. */
+interface TypedPush {
+  direction: 1 | -1;
+  stops: number | null;
+}
+
 const isNumber = (token: string) => /^\d+$/.test(token);
 
 /**
@@ -66,8 +74,14 @@ const isNumber = (token: string) => /^\d+$/.test(token);
  * aliases or stop words would change its answers.
  */
 const QUERY_REWRITES: ReadonlyArray<readonly [RegExp, string]> = [
-  // "hp5+ 800" would otherwise read as a dilution of 5+800.
-  [/([a-z]\d*)\s*\+/g, '$1 plus '],
+  // A speed, not a number of stops. Two digits at least, as `findIso` reads.
+  [/\b(?:push|pull)(?:ed)?(?:\s+(?:to|at))?\s+(\d{2,5})(?![\d.])/g, 'at $1'],
+  // "hp5+ 800" would otherwise read as a dilution of 5+800. A sign with a space
+  // before it and a digit after is a push: "hp5 +1".
+  [
+    /([a-z]\d*)(?:\+|\s+\+(?!\d[ \d]*\/|\d?\.\d|\d(?!\d|\s*[+:])))/g,
+    '$1 plus ',
+  ],
   [/(\d)\s*(?:(?:deg(?:rees?)?|°)\s*f(?:ahrenheit)?|fahrenheit)\b/g, '$1f'],
   [/(\d)\s*(?:(?:deg(?:rees?)?|°)\s*c(?:elsius)?|celsius)\b/g, '$1c'],
   // With no unit, no one develops at 40C or above, and no one means 24F.
@@ -88,12 +102,97 @@ const IGNORED_WORDS = new Set(['speed', 'box']);
 
 const DEVELOPER_WORD = 'developer';
 
+/** Thirds, which `prepare` has no glyphs for: "+1⅓" is how the page writes it. */
+const spellThirds = (query: string) =>
+  query.replace(
+    /(\d?)([⅓⅔])/g,
+    (_, whole: string, glyph: string) =>
+      `${whole ? `${whole} ` : ''}${glyph === '⅓' ? '1/3' : '2/3'}`
+  );
+
+const STOPS = String.raw`\d\s+\d\/\d|\d\/\d|\d?\.\d+|\d`;
+/** Not the start of a longer number, a fraction or a dilution. */
+const STOPS_END = String.raw`(?![\d.\/]|\s*[+:]\s*\d)(?:\s*(?:f-?)?stops?\b)?`;
+/** "push 2", "pulled by 1 stop", "push +⅔", "push". */
+const PUSH_WORD_RE = new RegExp(
+  String.raw`\b(push|pull)(?:ed|ing)?\b(?:(?:\s+by)?\s*[+-]?\s*(${STOPS})${STOPS_END})?`
+);
+/** "2 stop push". */
+const STOPS_FIRST_RE = new RegExp(
+  String.raw`(?:^|\s)[+-]?(${STOPS})[\s-]*stops?\s+(push|pull)(?:ed)?\b`
+);
+/**
+ * "+1", "-⅔ stops". Only after a word, a speed, a whole dilution or a name's own
+ * plus, so the 1 in "1 +50" stays with its dilution.
+ */
+const SIGNED_STOPS_RE = new RegExp(
+  String.raw`(^|[a-z]\d*\s+|\+\s+|\d{3}\s+|\d\s*[+:]\s*\d+\s+)([+-])(${STOPS})${STOPS_END}`
+);
+
+/** How far a speed may sit from the stops typed: half a third, plus rounding. */
+const STOPS_TOLERANCE = 0.2;
+
+/** Read a push or pull, as the page words one, and where it was written. */
+function findPush(
+  text: string
+): { index: number; length: number; push: TypedPush } | null {
+  const first = STOPS_FIRST_RE.exec(text);
+  if (first) {
+    return {
+      index: first.index,
+      length: first[0].length,
+      push: {
+        direction: first[2] === 'push' ? 1 : -1,
+        stops: parseMatInput(first[1]),
+      },
+    };
+  }
+  const word = PUSH_WORD_RE.exec(text);
+  if (word) {
+    return {
+      index: word.index,
+      length: word[0].length,
+      push: {
+        direction: word[1] === 'push' ? 1 : -1,
+        stops: word[2] ? parseMatInput(word[2]) : null,
+      },
+    };
+  }
+  const signed = SIGNED_STOPS_RE.exec(text);
+  return signed
+    ? {
+        index: signed.index + signed[1].length,
+        length: signed[0].length - signed[1].length,
+        push: {
+          direction: signed[2] === '+' ? 1 : -1,
+          stops: parseMatInput(signed[3]),
+        },
+      }
+    : null;
+}
+
+/** Exact stops, because `calculatePushPull` rounds and reads 0 for no speed. */
+const stopsFromBox = (iso: number, boxIso: number) =>
+  iso > 0 && boxIso > 0 ? Math.log2(iso / boxIso) : 0;
+
+const isPushedBy = (
+  iso: number,
+  boxIso: number,
+  { direction, stops }: TypedPush
+) => {
+  const actual = stopsFromBox(iso, boxIso) * direction;
+  return stops === null
+    ? actual > STOPS_TOLERANCE
+    : Math.abs(actual - stops) <= STOPS_TOLERANCE;
+};
+
 interface RecipeQuery {
   temperature: TypedTemperature | null;
   /** The ratio asked for, in the form `sameDilution` reads. */
   dilution: string | null;
   /** A speed typed as one: "at 800", "ei 800". */
   typedSpeed: number | null;
+  push: TypedPush | null;
   /** Words and numbers left to read against names. */
   tokens: string[];
   /** Numbers the words before them already say ("delta400 400"). */
@@ -145,8 +244,11 @@ function readRecipeQuery(
   let text = QUERY_REWRITES.reduce(
     (rewritten, [pattern, replacement]) =>
       rewritten.replace(pattern, replacement),
-    prepare(query)
+    prepare(spellThirds(query))
   );
+  // Before the dilution, or "1+1 +2" and "push 1" would lend it their numbers.
+  const push = findPush(text);
+  if (push) text = blank(text, push.index, push.length);
   // Temperature first, so "at 24c" is never read as EI 24.
   const temperature = findTemperature(text);
   if (temperature) text = blank(text, temperature.index, temperature.length);
@@ -160,12 +262,14 @@ function readRecipeQuery(
     temperature ||
     iso ||
     dilution ||
+    push ||
     read.tokens.length + read.repeatedNumbers.length > 0;
   return asksSomething
     ? {
         temperature: temperature?.temperature ?? null,
         dilution: dilution?.dilution ?? null,
         typedSpeed: iso?.iso ?? null,
+        push: push?.push ?? null,
         ...read,
       }
     : null;
@@ -343,6 +447,18 @@ const rowsFor = (
         }))
     : getRecipeRows(recipes);
 
+/** In hundredths, so 320 on a 400 film ties with 80 on a 100 film. */
+const stopsOffBox = ({ view, film }: RecipeSearchHit) =>
+  Math.round(
+    Math.abs(stopsFromBox(view.combination.shootingIso, film.isoSpeed)) * 100
+  );
+
+/** 0 within the shared tolerance: a custom 68.1F is stored as 20.1C. */
+const degreesOff20C = ({ view: { combination } }: RecipeSearchHit) =>
+  isNonStandardTemperature(combination.temperatureF)
+    ? Math.abs(combination.temperatureC - STANDARD_TEMP_C)
+    : 0;
+
 const NO_HITS: RecipeSearchResult = { hits: [], total: 0, truncated: false };
 
 /**
@@ -358,7 +474,11 @@ const NO_HITS: RecipeSearchResult = { hits: [], total: 0, truncated: false };
  * a named pair neither publishes it nor could (`hp5 xtol 68`). A row
  * shared by rebrands is listed once, under its own film if that one matched,
  * else the lowest key. Without a typed temperature, one per dilution and speed:
- * 20C, else nearest. Rows published twice at the same values all stay. Pure.
+ * 20C, else nearest. Rows published twice at the same values all stay.
+ *
+ * Also reads what the page itself writes: "push +1", "pull -⅔", "+2". Sorted by
+ * what most people came for, box speed at 20C, and only then by time: by time
+ * alone the first screen for "rodinal" is the shortest pulls. Pure.
  */
 export function searchRecipes(
   query: string,
@@ -406,8 +526,13 @@ export function searchRecipes(
     );
     if (speed === undefined) continue;
 
+    const boxIso = filmEntry.film.isoSpeed;
     for (const { view, dilution } of rowsFor(recipes, reading.temperature)) {
-      if (speed !== null && view.combination.shootingIso !== speed) continue;
+      const { shootingIso } = view.combination;
+      if (speed !== null && shootingIso !== speed) continue;
+      if (reading.push && !isPushedBy(shootingIso, boxIso, reading.push)) {
+        continue;
+      }
       if (reading.dilution && !sameDilution(dilution, reading.dilution)) {
         continue;
       }
@@ -433,6 +558,8 @@ export function searchRecipes(
 
   const sorted = [...best.values()].toSorted(
     (a, b) =>
+      stopsOffBox(a) - stopsOffBox(b) ||
+      degreesOff20C(a) - degreesOff20C(b) ||
       a.view.combination.timeMinutes - b.view.combination.timeMinutes ||
       a.filmKey.localeCompare(b.filmKey) ||
       a.developerKey.localeCompare(b.developerKey) ||
@@ -440,4 +567,54 @@ export function searchRecipes(
   );
   const hits = sorted.slice(0, limit);
   return { hits, total: sorted.length, truncated: sorted.length > hits.length };
+}
+
+/**
+ * Catalogue films a query names that have no recipes at all, for saying so where
+ * "No recipes match" would read as a typing mistake. Meant for a query that found
+ * nothing. Every word must belong to the film or to some developer; numbers pick
+ * between films ("portra 400") when any film's name has them. `otherFilms` are
+ * ones the index leaves out, such as color film.
+ */
+export function findFilmsWithoutRecipes(
+  query: string,
+  index: RecipeIndex,
+  otherFilms: readonly Film[] = []
+): Film[] {
+  const developers = [...index.developers.values()].map(({ developer }) =>
+    developerNames(developer)
+  );
+  const films = [
+    ...[...index.films.values()]
+      .filter(({ key }) => !index.allPairs.has(key))
+      .map(({ film }) => film),
+    ...otherFilms,
+  ].map((film) => ({ film, names: filmNames(film) }));
+  const nameWords = new Set(
+    [...films.map(({ names }) => names), ...developers].flatMap(
+      ({ own, joined }) => [...own, ...joined]
+    )
+  );
+  const reading = readRecipeQuery(query, nameWords);
+  if (!reading) return [];
+
+  const { tokens } = reading;
+  const forDeveloper = new Set(
+    developers.flatMap((names) => matchesNames(names, tokens)?.used ?? [])
+  );
+  const matches = films.flatMap(({ film, names }) => {
+    // Its own words, because a maker alone ("kodak") names no film.
+    const match = matchesNames({ ...names, brand: [] }, tokens);
+    if (!match) return [];
+    const used = new Set(matchesNames(names, tokens)?.used);
+    const isNamed = tokens.every(
+      (token, i) => used.has(i) || forDeveloper.has(i) || isNumber(token)
+    );
+    const numbers = tokens.filter((t, i) => isNumber(t) && used.has(i)).length;
+    return isNamed ? [{ film, numbers }] : [];
+  });
+  const most = Math.max(0, ...matches.map(({ numbers }) => numbers));
+  return matches
+    .filter(({ numbers }) => numbers === most)
+    .map(({ film }) => film);
 }

@@ -326,7 +326,7 @@ describe('RecipeSearchResults', () => {
     expect(screen.getByRole('button', { name: /7 minutes/ })).toBeVisible();
   });
 
-  it('notes the cap and asks to narrow only when truncated', () => {
+  it('counts past the cap, with Show more only when truncated', () => {
     const many = Array.from({ length: 12 }, (_, n) =>
       makeView(`m${n}`, hp5, xtol, {
         shootingIso: 100 * (n + 1),
@@ -341,8 +341,9 @@ describe('RecipeSearchResults', () => {
     );
     expect(screen.getAllByRole('listitem')).toHaveLength(8);
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Showing the fastest 8 of 12. Add a word to narrow it.'
+      /Showing 8 of 12, box speed at (20°C|68°F) first\./
     );
+    expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull();
     view.unmount();
 
     const whole = searchRecipes('hp5 800', index);
@@ -354,7 +355,53 @@ describe('RecipeSearchResults', () => {
         onSelectHit={vi.fn()}
       />
     );
-    expect(screen.getByRole('status')).not.toHaveTextContent(/narrow/);
+    expect(screen.getByRole('status')).not.toHaveTextContent(/Showing/);
+  });
+
+  it('does not promise 20°C when the first recipe is at another temperature', () => {
+    const warmViews = [400, 800].map((shootingIso) =>
+      makeView(`w${shootingIso}`, hp5, xtol, {
+        shootingIso,
+        temperatureC: 24,
+        temperatureF: 75.2,
+      })
+    );
+    const index = indexOf(warmViews, films, [xtol]);
+    inProvider(
+      <RecipeSearchResults
+        query="hp5 24c"
+        result={searchRecipes('hp5 24c', index)}
+        onSelectHit={vi.fn()}
+      />
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(/^2 recipes\.$/);
+  });
+
+  it('moves focus to the first recipe Show more adds', () => {
+    const many = Array.from({ length: 12 }, (_, n) =>
+      makeView(`m${n}`, hp5, xtol, {
+        shootingIso: 100 * (n + 1),
+        timeMinutes: 5 + n,
+      })
+    );
+    const index = indexOf(many, films, [xtol]);
+    function Harness() {
+      const [limit, setLimit] = useState(8);
+      return (
+        <RecipeSearchResults
+          query="hp5"
+          result={searchRecipes('hp5', index, { limit })}
+          onSelectHit={vi.fn()}
+          onShowMore={() => setLimit(40)}
+        />
+      );
+    }
+    inProvider(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: 'Show more' }));
+    const rows = screen.getAllByRole('listitem');
+    expect(rows).toHaveLength(12);
+    expect(within(rows[8]).getByRole('button')).toHaveFocus();
+    expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull();
   });
 
   it('says when nothing matches, and nothing at all before a search', () => {
@@ -829,7 +876,7 @@ describe('RecipeSearchResults details', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/^1 recipe\.$/);
   });
 
-  it('says several results fastest first', () => {
+  it('says how several results are ordered', () => {
     const index = indexOf(
       [
         makeView('one', hp5, xtol),
@@ -846,7 +893,7 @@ describe('RecipeSearchResults details', () => {
       />
     );
     expect(screen.getByRole('status')).toHaveTextContent(
-      '2 recipes, fastest first.'
+      /2 recipes, box speed at (20°C|68°F) first\./
     );
   });
 

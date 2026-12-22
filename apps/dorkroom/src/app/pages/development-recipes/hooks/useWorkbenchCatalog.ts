@@ -4,6 +4,7 @@ import {
   type DevelopmentCombinationView,
   useCustomRecipes,
   useDevelopmentRecipes,
+  useFilms,
 } from '@dorkroom/logic';
 import { useMemo } from 'react';
 import {
@@ -24,6 +25,7 @@ const NO_DEVELOPERS: Developer[] = [];
 export function useWorkbenchCatalog() {
   const recipes = useDevelopmentRecipes();
   const custom = useCustomRecipes();
+  const { data: allFilms } = useFilms();
   const {
     allCombinations,
     catalogFilms,
@@ -61,6 +63,13 @@ export function useWorkbenchCatalog() {
     getDeveloperById,
   ]);
 
+  // The recipe hooks leave color film out, so a search or link that names one
+  // would otherwise look like a typing mistake.
+  const colorFilms = useMemo(() => {
+    const blackAndWhite = new Set(catalogFilms.map(({ uuid }) => uuid));
+    return (allFilms ?? []).filter(({ uuid }) => !blackAndWhite.has(uuid));
+  }, [allFilms, catalogFilms]);
+
   const recipesByUuid = useRecipesByUuid(allCombinations, custom.customRecipes);
   const catalogFilmOptions = useMemo(
     () => toFilmOptions(catalogFilms),
@@ -75,6 +84,7 @@ export function useWorkbenchCatalog() {
     ...recipes,
     ...custom,
     index,
+    colorFilms,
     catalogFilmOptions,
     catalogDeveloperOptions,
     /**

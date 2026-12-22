@@ -132,6 +132,8 @@ export function WorkbenchWideLayout({ wb }: { wb: RecipeWorkbench }) {
                 query={wb.resultsQuery}
                 result={wb.searchResult}
                 onSelectHit={wb.pickSearchHit}
+                onShowMore={wb.showMoreResults}
+                emptyText={wb.searchEmptyText}
                 firstResultRef={firstResultRef}
               />
             ) : (

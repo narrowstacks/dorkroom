@@ -363,7 +363,8 @@ export function SearchableSelect({
     const value = !isOpen && stripped.trim() === '' ? '' : stripped;
     setSearchTerm(value);
     setIsOpen(true);
-    setFocusedIndex(-1);
+    // The first match is marked, so Enter or Tab takes what is on screen (#699).
+    setFocusedIndex(value.trim() === '' ? -1 : 0);
   };
 
   // Handle item selection
@@ -423,6 +424,13 @@ export function SearchableSelect({
       case 'Enter':
         e.preventDefault();
         if (focusedIndex >= 0 && filteredItems[focusedIndex]) {
+          handleSelectItem(filteredItems[focusedIndex]);
+        }
+        break;
+      case 'Tab':
+        // Moving on after typing keeps the marked match rather than dropping the
+        // text. Without typing nothing was chosen, so nothing changes.
+        if (searchTerm.trim() !== '' && filteredItems[focusedIndex]) {
           handleSelectItem(filteredItems[focusedIndex]);
         }
         break;

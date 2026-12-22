@@ -344,7 +344,7 @@ describe('the workbench', () => {
     await prompt();
     fireEvent.change(search(), { target: { value: 'zzz' } });
     fireEvent.change(search(), { target: { value: 'zzzz' } });
-    await screen.findByText(/No recipes match/);
+    await screen.findByText(/No (\w+ )?recipes match/);
     await waitFor(
       () => expect(events('search_no_results')).toHaveLength(1),
       URL_SYNC
@@ -420,7 +420,7 @@ describe('the scope', () => {
     fireEvent.keyDown(filmPicker(), { key: 'Escape' });
 
     fireEvent.change(search(), { target: { value: 'hp5' } });
-    await screen.findByText(/No recipes match/);
+    await screen.findByText(/No (\w+ )?recipes match/);
 
     fireEvent.click(scope('Saved'));
     fireEvent.click(scope('All'));
@@ -1170,7 +1170,7 @@ describe('review fixes', () => {
 
   it('S7: says why the Developer list is empty for a film with no recipes', async () => {
     renderWorkbench({ search: `?film=${FILMS.panF.slug}` });
-    await screen.findByText('No recipes for Ilford Pan F Plus.');
+    await screen.findByText('No recipes for Ilford Pan F Plus yet.');
   });
 
   it("S8: a saved shortcut names the film it opens, not the recipe's spelling", async () => {
@@ -1203,7 +1203,7 @@ describe('review fixes', () => {
     renderWorkbench({ search: '?recipeType=official' });
     await prompt();
     fireEvent.change(search(), { target: { value: 'zzz' } });
-    await screen.findByText(/No recipes match/);
+    await screen.findByText(/No (\w+ )?recipes match/);
     await waitFor(
       () =>
         expect(events('search_no_results')).toEqual([
@@ -1337,6 +1337,84 @@ describe('review fixes', () => {
     await screen.findByRole('button', { name: 'Edit' });
     expect(screen.getByText(/^Opened /)).toHaveTextContent(
       /^Opened Unknown film in Unknown developer, /
+    );
+  });
+
+  it('says a searched film has no recipes, and starts one from it', async () => {
+    renderWorkbench();
+    await prompt();
+    fireEvent.change(screen.getByRole('searchbox'), {
+      target: { value: 'pan f' },
+    });
+    await screen.findByText('No recipes for Ilford Pan F Plus yet.');
+    fireEvent.click(button('Add custom recipe'));
+    const dialog = await screen.findByRole('dialog');
+    const [film] = within(dialog).getAllByRole('combobox');
+    expect(film).toHaveDisplayValue('Ilford Pan F Plus');
+    expect(within(dialog).getByLabelText('Shooting ISO')).toHaveValue('50');
+  });
+
+  it('starts from the open recipe once one is picked after that search', async () => {
+    renderWorkbench({ search: `?${pair}` });
+    await panelHeading();
+    fireEvent.change(screen.getByRole('searchbox'), {
+      target: { value: 'pan f' },
+    });
+    await screen.findByText('No recipes for Ilford Pan F Plus yet.');
+    fireEvent.click(screen.getByRole('radio', { name: /^EI 800/ }));
+    fireEvent.click(button('Add custom recipe'));
+    const dialog = await screen.findByRole('dialog');
+    const [film] = within(dialog).getAllByRole('combobox');
+    expect(film).toHaveDisplayValue('Ilford HP5 Plus');
+    expect(within(dialog).getByLabelText('Shooting ISO')).toHaveValue('800');
+  });
+
+  it('says a linked color film has no recipes here, and can start one', async () => {
+    const client = createClient();
+    const portra = {
+      ...FILMS.hp5,
+      uuid: 'portra-uuid',
+      slug: 'kodak-portra-400',
+      brand: 'Kodak',
+      name: 'Portra 400',
+      colorType: 'color',
+    };
+    seedCatalogue(client, {
+      films: [FILMS.hp5, portra],
+      developers: [DEVELOPERS.xtol],
+      combinations: [RECIPES.hp5Xtol800],
+    });
+    renderWorkbench({ search: `?film=${portra.slug}`, client });
+    await screen.findByText(
+      'Kodak Portra 400 is a color film. The recipes here are for black and white film.'
+    );
+    // Past the 300ms URL writer: the link still names the film.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 400)));
+    expect(params().get('film')).toBe(portra.slug);
+    fireEvent.click(button('Add custom recipe'));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByDisplayValue('Portra 400')).toBeVisible();
+  });
+
+  it('says when a link names a recipe that is not here', async () => {
+    renderWorkbench({ search: '?recipe=00000000-0000-4000-8000-000000000000' });
+    await prompt();
+    expect(
+      screen.getByText(/This link's recipe is no longer here/)
+    ).toBeVisible();
+  });
+
+  it('says it beside the pair the link also named', async () => {
+    renderWorkbench({
+      search: `?${pair}&recipe=00000000-0000-4000-8000-000000000000`,
+    });
+    await panelHeading();
+    expect(
+      screen.getAllByText(/this is the default for the pair/).length
+    ).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('button', { name: /EI 800/ }));
+    await waitFor(() =>
+      expect(screen.queryByText(/This link's recipe/)).toBeNull()
     );
   });
 
