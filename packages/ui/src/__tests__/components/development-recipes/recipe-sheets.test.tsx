@@ -472,7 +472,7 @@ describe('sheet details', () => {
     const status = await within(dialog).findByRole('status');
     expect(status).toBeEmptyDOMElement();
     expect(status).not.toHaveClass('empty:hidden');
-    expect(status).toHaveClass('min-h-4');
+    expect(status).toHaveClass('empty:-mt-2');
   });
 
   it('keeps the last row clear of the home indicator', async () => {

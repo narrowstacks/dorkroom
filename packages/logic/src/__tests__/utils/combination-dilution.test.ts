@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { getKnownCombinationDilution } from '../../utils/combination-dilution';
+import {
+  getKnownCombinationDilution,
+  getNamedDilution,
+} from '../../utils/combination-dilution';
 
 describe('getKnownCombinationDilution', () => {
   const developer = { dilutions: [{ id: '2', name: 'B', dilution: '1+4' }] };
@@ -47,5 +50,27 @@ describe('getKnownCombinationDilution', () => {
         undefined
       )
     ).toBe('Stock');
+  });
+});
+
+describe('getNamedDilution', () => {
+  const developer = {
+    dilutions: [
+      { id: '1', name: 'Dilution B', dilution: '1:31' },
+      { id: '2', name: '1+4', dilution: '1+4' },
+    ],
+  };
+
+  it.each([
+    [
+      'a letter dilution',
+      { customDilution: null, dilutionId: '1' },
+      'Dilution B',
+    ],
+    ['one named by its ratio', { customDilution: null, dilutionId: '2' }, null],
+    ['a typed one', { customDilution: '1+9', dilutionId: '1' }, null],
+    ['none', { customDilution: null, dilutionId: null }, null],
+  ])('reads %s', (_name, combination, expected) => {
+    expect(getNamedDilution(combination, developer)).toBe(expected);
   });
 });

@@ -1,11 +1,11 @@
 import {
-  formatClock,
   getKnownCombinationDilution,
   isNonStandardTemperature,
 } from '@dorkroom/logic';
 import { useTemperature } from '@dorkroom/ui';
 import {
   recipeTitle,
+  spokenTime,
   temperatureFlagText,
 } from '@dorkroom/ui/development-recipes';
 import type { RecipeWorkbench } from '../hooks/useRecipeWorkbench';
@@ -28,7 +28,7 @@ export function OpenRecipeAnnouncement({ wb }: { wb: RecipeWorkbench }) {
     const temperature = isNonStandardTemperature(combination.temperatureF)
       ? ` ${temperatureFlagText(combination, unit)}.`
       : '';
-    text = `Opened ${name}, ${dilution}, EI ${combination.shootingIso}, ${formatClock(combination.timeMinutes)} minutes.${temperature}${hintNote ? ` ${hintNote}` : ''}`;
+    text = `Opened ${name}, ${dilution}, EI ${combination.shootingIso}, ${spokenTime(combination.timeMinutes)}.${temperature}${hintNote ? ` ${hintNote}` : ''}`;
   }
   return (
     <p aria-live="polite" className="sr-only">

@@ -117,7 +117,7 @@ const PickerBody: FC<
         className="m-0.5 shrink-0"
       />
       {children}
-      <output className="block min-h-4 shrink-0 px-2 text-xs text-secondary">
+      <output className="block shrink-0 px-2 text-xs text-secondary empty:-mt-2">
         {options.length === 0
           ? emptyText
           : shown.length === 0

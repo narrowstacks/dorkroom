@@ -41,3 +41,21 @@ export function getKnownCombinationDilution(
     !developer?.dilutions.some((d) => String(d.id) === String(dilutionId));
   return isUnknown ? null : getCombinationDilution(combination, developer);
 }
+
+/**
+ * The maker's name for a recipe's dilution, "Dilution B" for HC-110 1:31, or
+ * null. Most dilutions are named by their ratio, which would say it twice.
+ */
+export function getNamedDilution(
+  {
+    customDilution,
+    dilutionId,
+  }: Pick<Combination, 'customDilution' | 'dilutionId'>,
+  developer: Pick<Developer, 'dilutions'> | null | undefined
+): string | null {
+  if (customDilution?.trim() || !dilutionId) return null;
+  const name = developer?.dilutions
+    .find((d) => String(d.id) === String(dilutionId))
+    ?.name?.trim();
+  return name && /^dilution\s+[a-z]$/i.test(name) ? name : null;
+}

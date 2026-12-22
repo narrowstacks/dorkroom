@@ -278,7 +278,7 @@ describe('FilmPage recipes', () => {
     );
     expect(link).toHaveTextContent('1+1');
     expect(link).toHaveTextContent('9m 30s');
-    expect(link).toHaveTextContent('68.0°F');
+    expect(link).toHaveTextContent('68°F');
   });
 
   it('opens a rebrand-shared row under the film being viewed, and flags a non-room temperature', () => {
@@ -306,8 +306,8 @@ describe('FilmPage recipes', () => {
       '/development?film=arista-edu-ultra-400&recipe=abc-123'
     );
     // The chip gives the temperature, so the row's own value is left out.
-    expect(link.textContent?.match(/75\.2°F/g)).toHaveLength(1);
-    expect(link).toHaveTextContent('High temp 75.2°F');
+    expect(link.textContent?.match(/75°F/g)).toHaveLength(1);
+    expect(link).toHaveTextContent('High temp 75°F');
   });
 
   it('shows a skeleton for developer text until developers load, row still linked', () => {

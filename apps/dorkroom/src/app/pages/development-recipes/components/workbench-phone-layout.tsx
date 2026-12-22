@@ -5,6 +5,7 @@ import {
   recipeRowsToPickerOptions,
   RecipeSearchSheet,
   SavedRecipes,
+  SharedTemperatureNote,
 } from '@dorkroom/ui/development-recipes';
 import { Ellipsis, Search } from 'lucide-react';
 import {
@@ -275,7 +276,10 @@ export function WorkbenchPhoneLayout({ wb }: { wb: RecipeWorkbench }) {
         }}
         returnFocus={recipeRef}
         {...pickerProps}
-      />
+      >
+        {pickerProps.children}
+        <SharedTemperatureNote rows={wb.rows} />
+      </RecipePickerSheet>
       <RecipeSearchSheet
         isOpen={sheet === 'search'}
         onClose={() => {

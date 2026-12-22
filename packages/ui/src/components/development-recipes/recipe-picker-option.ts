@@ -1,6 +1,5 @@
 import {
   type DevelopmentCombinationView,
-  formatClock,
   getKnownCombinationDilution,
   isNonStandardTemperature,
   recipeIdOf,
@@ -11,6 +10,7 @@ import {
 import {
   describeSpeed,
   type RecipeTemperature,
+  shortTime,
   spokenTime,
   temperatureFlagText,
   temperatureText,
@@ -103,7 +103,7 @@ export function titledRecipeToOption({
       showRoomTemperature && !isNonStandardTemperature(combination.temperatureF)
         ? `${recipe}, ${temperatureText(combination, unit)}`
         : recipe,
-    time: formatClock(combination.timeMinutes),
+    time: shortTime(combination.timeMinutes),
     temperature: combination,
     isCustom,
     accessibleName: spokenRecipeName({
@@ -116,34 +116,67 @@ export function titledRecipeToOption({
   };
 }
 
-/** Each row's place among rows with its dilution and EI: "Listing 1 of 2". */
-function listingLabels(rows: readonly RecipeRow[]): (string | undefined)[] {
-  const peersOf = (row: RecipeRow) =>
-    rows.filter(
+/** Where a row comes from: a custom recipe's name, or the source's site. */
+const sourceOf = ({ view }: RecipeRow): string => {
+  if (view.source === 'custom') return view.combination.name ?? '';
+  const { infoSource } = view.combination;
+  return infoSource && URL.canParse(infoSource)
+    ? new URL(infoSource).hostname.replace(/^www\./, '')
+    : '';
+};
+
+/**
+ * What tells apart rows with one dilution and EI: their sources, numbered when
+ * one source lists the pair twice. A custom recipe always shows its name.
+ */
+function rowDetails(rows: readonly RecipeRow[]): (string | undefined)[] {
+  return rows.map((row) => {
+    const source = sourceOf(row);
+    const peers = rows.filter(
       (other) =>
         other.view.combination.shootingIso ===
           row.view.combination.shootingIso &&
         sameDilution(other.dilution, row.dilution)
     );
-  return rows.map((row) => {
-    const peers = peersOf(row);
-    return peers.length > 1
-      ? `Listing ${peers.indexOf(row) + 1} of ${peers.length}`
-      : undefined;
+    const twins = peers.filter((other) => sourceOf(other) === source);
+    if (twins.length > 1) {
+      const place = `${twins.indexOf(row) + 1} of ${twins.length}`;
+      return source ? `${source}, ${place}` : `Listing ${place}`;
+    }
+    const isCustom = row.view.source === 'custom';
+    return (peers.length > 1 || isCustom) && source ? source : undefined;
   });
 }
 
 /**
- * `getRecipeRows` output as rows to draw. Rows sharing a dilution and EI are
- * numbered: their times can match, and nothing else on the row would tell them
- * apart. A recipe away from 20°C gets the chip; a 20°C row only says so when the
- * current recipe is at another temperature (`temperatureDiffers`).
+ * The temperature to say once above a list, when it is not 20°C and two or more
+ * rows are at it: the open recipe's, which every row not marked
+ * `temperatureDiffers` shares.
+ */
+export function sharedRowTemperature(
+  rows: readonly RecipeRow[]
+): RecipeTemperature | null {
+  const [first, ...rest] = rows
+    .filter(({ temperatureDiffers }) => !temperatureDiffers)
+    .map(({ view }) => view.combination);
+  const isShared =
+    rest.length > 0 &&
+    isNonStandardTemperature(first.temperatureF) &&
+    rest.every(({ temperatureC }) => temperatureC === first.temperatureC);
+  return isShared ? first : null;
+}
+
+/**
+ * `getRecipeRows` output as rows to draw. A recipe away from 20°C gets the chip,
+ * unless `SharedTemperatureNote` says it above the list; a 20°C row only says so
+ * when the current recipe is at another temperature (`temperatureDiffers`).
  */
 export function recipeRowsToPickerOptions(
   rows: readonly RecipeRow[],
   { unit, boxIso }: RecipeRowOptionSettings
 ): RecipePickerOption[] {
-  const listings = listingLabels(rows);
+  const details = rowDetails(rows);
+  const isShared = sharedRowTemperature(rows) !== null;
   return rows.map(({ view, temperatureDiffers }, index) => {
     const { combination } = view;
     const label = [
@@ -155,13 +188,13 @@ export function recipeRowsToPickerOptions(
       .filter(Boolean)
       .join(', ');
     const isCustom = view.source === 'custom';
-    const listing = listings[index];
+    const detail = details[index];
     return {
       value: recipeIdOf(view),
       label,
-      detail: listing,
-      time: formatClock(combination.timeMinutes),
-      temperature: combination,
+      detail,
+      time: shortTime(combination.timeMinutes),
+      temperature: isShared && !temperatureDiffers ? undefined : combination,
       temperatureNote:
         temperatureDiffers &&
         !isNonStandardTemperature(combination.temperatureF)
@@ -174,7 +207,7 @@ export function recipeRowsToPickerOptions(
         temperature: combination,
         unit,
         isCustom,
-        extra: listing,
+        extra: detail,
       }),
     };
   });

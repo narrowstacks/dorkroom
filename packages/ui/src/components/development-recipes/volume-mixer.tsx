@@ -4,7 +4,6 @@ import {
   convertMlToDisplay,
   formatDilutionDescription,
   formatMixAmount,
-  formatVolume,
   getDefaultVolumeMl,
   getVolumePrecision,
   getVolumeStepSize,
@@ -24,13 +23,15 @@ import { RecipeChoiceChips } from './recipe-choice-chips';
 interface VolumeMixerProps {
   /** The dilution string from the recipe (e.g., "1+1", "1:50", "Stock") */
   dilutionString: string;
+  /** What the ratio dilutes: "stock" for a developer mixed from powder. */
+  developerPart?: 'concentrate' | 'stock';
   /**
-   * Quick volumes in ml, shown as a choice group above the free input. The
+   * Quick volumes in each display unit, shown as a choice group above the free input. The
    * typed total lives in this component, so keep it mounted across recipe
    * changes (do not key it by recipe) and the volume carries over. Also grows
    * the input and unit toggle to a 44px touch target.
    */
-  presetsMl?: readonly number[];
+  presets?: Record<VolumeUnit, readonly number[]>;
   /**
    * The total, when a parent keeps it so it survives this component being
    * unmounted (a layout change). Without it the mixer keeps its own.
@@ -48,12 +49,14 @@ function MixAmount({
   end = false,
 }: {
   label: string;
-  ml: number;
+  /** Null while the total is not a usable number. */
+  ml: number | null;
   unit: VolumeUnit;
   dot: string;
   end?: boolean;
 }) {
-  const { amount, inMl } = formatMixAmount(ml, unit);
+  const { amount, inMl } =
+    ml === null ? { amount: '–', inMl: null } : formatMixAmount(ml, unit);
   return (
     <div className={end ? 'text-right' : undefined}>
       <div
@@ -79,7 +82,8 @@ function MixAmount({
  */
 export function VolumeMixer({
   dilutionString,
-  presetsMl,
+  developerPart,
+  presets,
   volumeMl,
   onVolumeMlChange,
 }: VolumeMixerProps) {
@@ -101,7 +105,7 @@ export function VolumeMixer({
     setDraftUnit(unit);
     setDraft(null);
   }
-  const touchSized = presetsMl !== undefined;
+  const touchSized = presets !== undefined;
 
   // Check if this is a stock dilution (no mixing needed)
   if (isStockDilution(dilutionString)) {
@@ -131,17 +135,23 @@ export function VolumeMixer({
 
   // Calculate volumes
   const volumes = calculateVolumes(totalVolumeMl, parsed);
+  // An emptied or zero field must not leave the last total's amounts on screen.
+  const isDraftUsable = draft === null || Number.parseFloat(draft) > 0;
 
   // Explicitly state the interpreted ratio so the on-screen convention
   // (A:B read the same as A+B — concentrate parts + water parts) is
   // unambiguous next to the raw dilution string from the recipe.
-  const ratioCaption = `${formatDilutionDescription(parsed)} (${dilutionString} = ${parsed.totalParts} parts total)`;
+  const ratioCaption = `${formatDilutionDescription(parsed, developerPart)} (${dilutionString} = ${parsed.totalParts} parts total)`;
 
   // Convert display value
   const displayValue = convertMlToDisplay(totalVolumeMl, unit);
   const precision = getVolumePrecision(unit);
   const step = getVolumeStepSize(unit);
   const unitLabel = getVolumeUnitLabel(unit);
+
+  const selectedPreset = isDraftUsable
+    ? presets?.[unit].find((amount) => Math.abs(amount - displayValue) < 0.001)
+    : undefined;
 
   const handleVolumeChange = (value: string) => {
     setDraft(value);
@@ -153,20 +163,18 @@ export function VolumeMixer({
 
   return (
     <div className="space-y-4">
-      {presetsMl && presetsMl.length > 0 && (
+      {presets && presets[unit].length > 0 && (
         <RecipeChoiceChips
           label="Total volume presets"
           hideLabel
-          options={presetsMl.map((ml) => ({
-            id: String(ml),
-            label: formatVolume(ml, unit),
+          options={presets[unit].map((amount) => ({
+            id: String(amount),
+            label: `${amount} ${unitLabel}`,
           }))}
-          value={
-            presetsMl.includes(totalVolumeMl) ? String(totalVolumeMl) : null
-          }
+          value={selectedPreset === undefined ? null : String(selectedPreset)}
           onChange={(id) => {
             setDraft(null);
-            setTotalVolumeMl(Number(id));
+            setTotalVolumeMl(convertDisplayToMl(Number(id), unit));
           }}
         />
       )}
@@ -203,14 +211,14 @@ export function VolumeMixer({
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
           <MixAmount
             label="Developer"
-            ml={volumes.concentrate}
+            ml={isDraftUsable ? volumes.concentrate : null}
             unit={unit}
             dot={MIX_DEVELOPER}
           />
           <MixAmount
             end
             label="Water"
-            ml={volumes.water}
+            ml={isDraftUsable ? volumes.water : null}
             unit={unit}
             dot={MIX_WATER}
           />

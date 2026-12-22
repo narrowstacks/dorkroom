@@ -1,11 +1,10 @@
-import {
-  type FilmRecipe,
-  formatTemperatureWithUnit,
-  isNonStandardTemperature,
-} from '@dorkroom/logic';
+import { type FilmRecipe, isNonStandardTemperature } from '@dorkroom/logic';
 import type { FC } from 'react';
 import { useTemperature } from '../../contexts/temperature-context';
-import { formatTime } from '../development-recipes/recipe-detail-shared';
+import {
+  formatTime,
+  temperatureText,
+} from '../development-recipes/recipe-detail-shared';
 import { RecipeTemperatureChip } from '../development-recipes/recipe-temperature-chip';
 import { Skeleton } from '../ui/skeleton';
 
@@ -28,11 +27,7 @@ export const FilmPageRecipeRow: FC<FilmPageRecipeRowProps> = ({
 }) => {
   const { unit } = useTemperature();
   const { combination, developerName, dilution } = recipe;
-  const temperature = formatTemperatureWithUnit(
-    combination.temperatureF,
-    combination.temperatureC,
-    unit
-  );
+  const temperature = temperatureText(combination, unit);
 
   const flagged = isNonStandardTemperature(combination.temperatureF);
 
@@ -63,7 +58,7 @@ export const FilmPageRecipeRow: FC<FilmPageRecipeRowProps> = ({
       {/* A flagged row's chip already gives the temperature. */}
       {!flagged && (
         <span className="text-right tabular-nums text-tertiary">
-          {temperature.text}
+          {temperature}
         </span>
       )}
       <RecipeTemperatureChip
