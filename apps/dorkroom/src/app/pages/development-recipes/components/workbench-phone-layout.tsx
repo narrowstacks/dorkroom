@@ -195,23 +195,28 @@ export function WorkbenchPhoneLayout({
                 What are you developing?
               </h1>
             ) : (
-              <div className="flex items-center justify-between gap-2">
-                <h1
-                  id="workbench-title"
-                  className="text-2xl font-semibold tracking-tight text-primary"
-                >
-                  What are you developing?
-                </h1>
-                <button
-                  ref={menuRef}
-                  type="button"
-                  aria-label="Options"
-                  aria-haspopup="dialog"
-                  onClick={() => setSheet('menu')}
-                  className={ICON_BUTTON}
-                >
-                  <SlidersHorizontal aria-hidden="true" className="size-5" />
-                </button>
+              // Sets Film and Developer across the middle of the screen, in reach
+              // of a thumb: half the height, less their own half, the gap and the
+              // page padding. `svh`, so they stay put as the browser's bar hides.
+              <div className="flex min-h-[calc(50svh-5rem)] flex-col justify-end">
+                <div className="flex items-center justify-between gap-2">
+                  <h1
+                    id="workbench-title"
+                    className="text-2xl font-semibold tracking-tight text-primary"
+                  >
+                    What are you developing?
+                  </h1>
+                  <button
+                    ref={menuRef}
+                    type="button"
+                    aria-label="Options"
+                    aria-haspopup="dialog"
+                    onClick={() => setSheet('menu')}
+                    className={ICON_BUTTON}
+                  >
+                    <SlidersHorizontal aria-hidden="true" className="size-5" />
+                  </button>
+                </div>
               </div>
             )}
             <WorkbenchPhoneHeader
