@@ -339,6 +339,11 @@ export const RecipePanel: FC<RecipePanelProps> = ({
               {combination.tags?.map((tag) => (
                 <Tag key={tag}>{tag}</Tag>
               ))}
+              {isCustom && (
+                <span className="min-w-0 [overflow-wrap:anywhere]">
+                  Your recipe{combination.name && `, “${combination.name}”`}
+                </span>
+              )}
               {source ? (
                 <a
                   href={source}
@@ -349,12 +354,10 @@ export const RecipePanel: FC<RecipePanelProps> = ({
                   {sourceLabel}
                   <ExternalLink aria-hidden="true" className="size-3" />
                 </a>
-              ) : isCustom ? (
-                <span className="min-w-0 [overflow-wrap:anywhere]">
-                  Your recipe{combination.name && `, “${combination.name}”`}
-                </span>
               ) : (
-                <span className="text-tertiary">Not in source</span>
+                !isCustom && (
+                  <span className="text-tertiary">Not in source</span>
+                )
               )}
             </dd>
           </div>
