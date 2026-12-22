@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { act } from 'react';
+import { act, createRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Drawer } from '../../components/drawer';
 import { Modal } from '../../components/modal';
@@ -57,6 +57,42 @@ describe('Drawer', () => {
       fireEvent.click(backdrop);
       expect(onClose).toHaveBeenCalledTimes(1);
     }
+  });
+
+  it('is already on screen when its field takes focus', () => {
+    // A field focused below the screen makes iOS scroll the page to it, which
+    // leaves the drawer above the visible area once it has slid up.
+    const field = createRef<HTMLInputElement>();
+    let classesAtFocus = '';
+    const content = (
+      <input
+        ref={field}
+        aria-label="Search"
+        onFocus={(event) => {
+          classesAtFocus =
+            event.currentTarget.closest('[role="dialog"]')?.className ?? '';
+        }}
+      />
+    );
+    const { rerender } = render(
+      <Drawer {...defaultProps} modal initialFocus={field}>
+        {content}
+      </Drawer>
+    );
+
+    expect(field.current).toHaveFocus();
+    expect(classesAtFocus).toContain('translate-y-6');
+    expect(classesAtFocus).not.toContain('translate-y-full');
+
+    // It still slides all the way out on close.
+    rerender(
+      <Drawer {...defaultProps} isOpen={false} modal initialFocus={field}>
+        {content}
+      </Drawer>
+    );
+    expect(field.current?.closest('[role="dialog"]')).toHaveClass(
+      'translate-y-full'
+    );
   });
 
   describe('anchoring', () => {
