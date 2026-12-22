@@ -7,8 +7,105 @@ import {
   HandCoins,
   ShieldCheck,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { SearchPanel } from '../../components/search/search-panel';
+import {
+  lazy,
+  type RefObject,
+  Suspense,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react';
+import { SearchCombobox } from '../../components/search/search-combobox';
+import {
+  PAGE_SEARCH_ID,
+  SEARCH_PLACEHOLDER,
+} from '../../components/search/search-shortcut';
+
+// The search panel brings the answer engine (searchHome, the film and recipe
+// catalog, every calculator's maths) with it: about a third of this page's
+// code. Loading it on its own lets the hero, and with it the wordmark that is
+// the page's largest paint, render without waiting for it.
+const SearchPanel = lazy(() =>
+  import('../../components/search/search-panel').then((module) => ({
+    default: module.SearchPanel,
+  }))
+);
+
+const noop = () => undefined;
+
+interface SearchBoxPlaceholderProps {
+  inputRef: RefObject<HTMLInputElement | null>;
+  value: string;
+  onChange: (value: string) => void;
+}
+
+/**
+ * Stands in for the search panel while it loads: the same box, which takes
+ * focus from the nav's Search buttons and the "/" and Cmd/Ctrl+K shortcuts
+ * and keeps what is typed, and about the height the panel takes at each width
+ * (its example answer and matches), so the tools below do not jump when it
+ * arrives. If the box has focus then, the panel's box takes it over.
+ */
+function SearchBoxPlaceholder({
+  inputRef,
+  value,
+  onChange,
+}: SearchBoxPlaceholderProps) {
+  // Collapsed, with no listbox yet: its id is only a placeholder.
+  const listId = useId();
+  const focusedRef = useRef(false);
+  useEffect(
+    () => () => {
+      // Unmounting: the panel has arrived (or the page is going away, and
+      // then the ref is empty). Its box is in the ref by the next frame.
+      if (!focusedRef.current) return;
+      requestAnimationFrame(() => inputRef.current?.focus());
+    },
+    [inputRef]
+  );
+  return (
+    <div
+      id={PAGE_SEARCH_ID}
+      className="flex flex-col gap-4 min-h-[54rem] sm:min-h-[47rem] md:min-h-[46rem] lg:min-h-[34rem]"
+    >
+      <SearchCombobox
+        inputRef={inputRef}
+        value={value}
+        onChange={onChange}
+        onIntent={noop}
+        listId={listId}
+        options={[]}
+        activeId={null}
+        onActiveChange={noop}
+        onFocusedChange={(focused) => {
+          focusedRef.current = focused;
+        }}
+        placeholder={SEARCH_PLACEHOLDER}
+      />
+    </div>
+  );
+}
+
+/** The hero's search: the panel, or its box while the panel loads. */
+function HeroSearch() {
+  const inputRef = useRef<HTMLInputElement>(null);
+  // Text typed before the panel arrived, which the panel starts with.
+  const [draft, setDraft] = useState('');
+  return (
+    <Suspense
+      fallback={
+        <SearchBoxPlaceholder
+          inputRef={inputRef}
+          value={draft}
+          onChange={setDraft}
+        />
+      }
+    >
+      <SearchPanel variant="hero" inputRef={inputRef} initialQuery={draft} />
+    </Suspense>
+  );
+}
 
 export function HomePage() {
   const { data: stats, isPending: isStatsLoading } = useStats();
@@ -64,7 +161,7 @@ export function HomePage() {
             ))}
           </p>
         </div>
-        <SearchPanel variant="hero" />
+        <HeroSearch />
       </div>
 
       {/* Tools Grid */}

@@ -65,6 +65,10 @@ jobs:
         uses: actions/checkout@v6
         with:
           fetch-depth: 0
+          # Push with the deploy key: it is the only bypass actor on main's
+          # "Require PR and CI" ruleset (GITHUB_TOKEN cannot bypass rulesets
+          # on a personal repo). The commit carries [skip ci], so no loop.
+          ssh-key: ${{ secrets.MAIN_PUSH_DEPLOY_KEY }}
 
       - uses: actions/setup-node@v6
         with:
