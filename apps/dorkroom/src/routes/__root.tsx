@@ -217,7 +217,11 @@ function RootComponent() {
             </div>
           </header>
 
-          <NavSearchButton variant="fab" search={navSearch} />
+          {/* /development has its own search in reach, and two magnifying
+              glasses on one phone screen read as one. The shortcut still works. */}
+          {pathname.replace(/\/+$/, '') !== '/development' && (
+            <NavSearchButton variant="fab" search={navSearch} />
+          )}
           <MobileNav pathname={pathname} onNavigate={handleNavigate} />
           {navSearch.dialog}
 

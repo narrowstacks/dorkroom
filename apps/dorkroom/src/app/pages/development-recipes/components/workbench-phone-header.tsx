@@ -1,7 +1,12 @@
 import { recipeIdOf } from '@dorkroom/logic';
 import { cn } from '@dorkroom/ui';
 import type { RecipePickerOption } from '@dorkroom/ui/development-recipes';
-import { ChevronDown, Ellipsis, type LucideIcon, Search } from 'lucide-react';
+import {
+  ChevronDown,
+  type LucideIcon,
+  Search,
+  SlidersHorizontal,
+} from 'lucide-react';
 import { Fragment, type Ref } from 'react';
 import type { RecipeWorkbench } from '../hooks/useRecipeWorkbench';
 
@@ -203,12 +208,12 @@ export function WorkbenchPhoneHeader({
           <button
             ref={refs.menu}
             type="button"
-            aria-label="More options"
+            aria-label="Options"
             aria-haspopup="dialog"
             onClick={() => onOpen('menu')}
             className={ICON_BUTTON}
           >
-            <Ellipsis aria-hidden="true" className="size-5" />
+            <SlidersHorizontal aria-hidden="true" className="size-5" />
           </button>
         </div>
       )}

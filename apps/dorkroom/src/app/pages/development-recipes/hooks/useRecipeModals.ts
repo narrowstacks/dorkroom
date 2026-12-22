@@ -105,6 +105,20 @@ export function useRecipeModals() {
   };
 
   return {
+    isAnyOpen:
+      isCustomModalOpen ||
+      isImportModalOpen ||
+      isFilmdevPreviewOpen ||
+      isSharedRecipeModalOpen ||
+      isDeleteConfirmOpen,
+    closeAll: () => {
+      closeCustomRecipeModal();
+      closeImportModal();
+      closeFilmdevPreview();
+      closeSharedRecipeModal();
+      closeDeleteConfirm();
+    },
+
     // Detail drawer
 
     // Custom recipe modal

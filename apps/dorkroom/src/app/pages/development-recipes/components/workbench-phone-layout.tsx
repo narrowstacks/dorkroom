@@ -7,7 +7,7 @@ import {
   SavedRecipes,
   SharedTemperatureNote,
 } from '@dorkroom/ui/development-recipes';
-import { Ellipsis, Search } from 'lucide-react';
+import { Search, SlidersHorizontal } from 'lucide-react';
 import {
   type RefObject,
   useEffect,
@@ -16,9 +16,10 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useOverlayStep } from '../hooks/useOverlayStep';
 import type { RecipeWorkbench } from '../hooks/useRecipeWorkbench';
+import type { WorkbenchUrlBinding } from '../workbench-url-binding';
 import { UnresolvedCustomRecipes } from './unresolved-custom-recipes';
-import { WorkbenchActionBar } from './workbench-action-bar';
 import {
   FieldButton,
   ICON_BUTTON,
@@ -87,7 +88,13 @@ function SearchSheetStatus({
  * `useRecipeWorkbench` state as the wide layout, so a resize keeps the open
  * recipe, the search text and the mixer volume.
  */
-export function WorkbenchPhoneLayout({ wb }: { wb: RecipeWorkbench }) {
+export function WorkbenchPhoneLayout({
+  wb,
+  url,
+}: {
+  wb: RecipeWorkbench;
+  url: WorkbenchUrlBinding;
+}) {
   const { unit } = useTemperature();
   const { openView, film, developer } = wb;
   const isOpen = !!openView;
@@ -98,6 +105,12 @@ export function WorkbenchPhoneLayout({ wb }: { wb: RecipeWorkbench }) {
     wb.query.trim() === '' || wb.searchDismissed ? null : 'search'
   );
   const close = () => setSheet(null);
+  useOverlayStep(url.overlayStep, sheet !== null || wb.modals.isAnyOpen, () => {
+    if (sheet === 'search') wb.dismissSearch();
+    close();
+    if (wb.modals.isSharedRecipeModalOpen) wb.declineSharedRecipe();
+    wb.modals.closeAll();
+  });
   const closeSearch = () => {
     wb.dismissSearch();
     close();
@@ -183,12 +196,12 @@ export function WorkbenchPhoneLayout({ wb }: { wb: RecipeWorkbench }) {
                 <button
                   ref={menuRef}
                   type="button"
-                  aria-label="More options"
+                  aria-label="Options"
                   aria-haspopup="dialog"
                   onClick={() => setSheet('menu')}
                   className={ICON_BUTTON}
                 >
-                  <Ellipsis aria-hidden="true" className="size-5" />
+                  <SlidersHorizontal aria-hidden="true" className="size-5" />
                 </button>
               </div>
             )}
@@ -231,12 +244,7 @@ export function WorkbenchPhoneLayout({ wb }: { wb: RecipeWorkbench }) {
             )}
           </section>
 
-          {openView && (
-            <>
-              <WorkbenchPanel wb={wb} layout="phone" />
-              <WorkbenchActionBar wb={wb} />
-            </>
-          )}
+          {openView && <WorkbenchPanel wb={wb} layout="phone" />}
         </>
       )}
 

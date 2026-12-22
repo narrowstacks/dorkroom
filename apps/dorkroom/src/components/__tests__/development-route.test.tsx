@@ -23,6 +23,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseSearch, stringifySearch } from '../../routes/search-params';
@@ -208,6 +209,98 @@ afterEach(() => {
   vi.unstubAllGlobals();
   localStorage.clear();
   window.history.replaceState(null, '', '/');
+});
+
+/** The phone layout: only the mobile max-width query holds. */
+const usePhone = () =>
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('max-width'),
+    media: query,
+    onchange: null,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+    addListener: () => undefined,
+    removeListener: () => undefined,
+    dispatchEvent: () => false,
+  }));
+const param = (name: string) =>
+  new URLSearchParams(window.location.search).get(name);
+const goBack = (router: { history: { back: () => void } }) =>
+  act(async () => {
+    router.history.back();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  });
+
+describe('Back on /development', () => {
+  it('returns from a recipe to the search that found it', async () => {
+    const router = await renderDevelopment();
+    const historyLength = window.history.length;
+    // Faster than the 300ms write, so opening has to write the search first.
+    fireEvent.change(searchBox(), { target: { value: 'hp5' } });
+    fireEvent.click(await screen.findByRole('button', { name: /DD-X.*9 min/ }));
+    await waitFor(() => expect(panelHeading()).not.toBeNull());
+    expect(window.history.length).toBe(historyLength + 1);
+    await waitFor(() => expect(param('recipe')).toBe(RECIPE_ID));
+
+    await goBack(router);
+    await waitFor(() => expect(panelHeading()).toBeNull());
+    expect(searchBox()).toHaveValue('hp5');
+  });
+
+  it("does not add an entry for a link's own recipe", async () => {
+    window.history.replaceState(null, '', '/development');
+    const historyLength = window.history.length;
+    await renderDevelopment(`/development?recipe=${RECIPE_ID}`);
+    await waitFor(() => expect(panelHeading()).not.toBeNull());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 400)));
+    expect(window.history.length).toBe(historyLength);
+  });
+
+  it('closes an open sheet on the phone and stays on the page', async () => {
+    usePhone();
+    const router = await renderDevelopment();
+    fireEvent.click(screen.getByRole('button', { name: /^Or search/ }));
+    const box = await screen.findByRole('searchbox');
+    fireEvent.change(box, { target: { value: 'hp5' } });
+    await waitFor(() => expect(param('q')).toBe('hp5'));
+
+    await goBack(router);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(window.location.pathname).toBe('/development');
+    // Typed on the sheet's entry, and still true of the page without it.
+    await waitFor(() => expect(param('q')).toBe('hp5'));
+  });
+
+  it('leaves no entry behind when a sheet is closed by its button', async () => {
+    usePhone();
+    const router = await renderDevelopment();
+    const index = router.history.location.state.__TSR_index;
+    fireEvent.click(screen.getByRole('button', { name: /^Film/ }));
+    const dialog = await screen.findByRole('dialog');
+    expect(router.history.location.state.__TSR_index).toBe(index + 1);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+    await waitFor(() =>
+      expect(router.history.location.state.__TSR_index).toBe(index)
+    );
+  });
+
+  it("gives a recipe picked in a sheet the sheet's own entry", async () => {
+    usePhone();
+    const router = await renderDevelopment();
+    const index = router.history.location.state.__TSR_index;
+    fireEvent.click(screen.getByRole('button', { name: /^Or search/ }));
+    fireEvent.change(await screen.findByRole('searchbox'), {
+      target: { value: 'hp5' },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: /DD-X.*9 min/ }));
+    await waitFor(() => expect(panelHeading()).not.toBeNull());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    expect(router.history.location.state.__TSR_index).toBe(index + 1);
+
+    await goBack(router);
+    await waitFor(() => expect(panelHeading()).toBeNull());
+    expect(router.history.location.state.__TSR_index).toBe(index);
+  });
 });
 
 describe('/development route', () => {

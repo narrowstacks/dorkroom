@@ -22,10 +22,10 @@ interface MenuProps {
 }
 
 /**
- * The "..." sheet: everything the header has no room for, with the saved list
+ * The options sheet: everything the header has no room for, with the saved list
  * last because it can be any length. An action that opens a form closes the
  * sheet first, in the same commit, so the form's own return focus lands on the
- * "..." button and never on a row of a sheet that has gone.
+ * options button and never on a row of a sheet that has gone.
  */
 export function WorkbenchPhoneMenu({
   wb,
@@ -44,7 +44,7 @@ export function WorkbenchPhoneMenu({
     <ResponsiveModal
       isOpen={isOpen}
       onClose={onClose}
-      title="More options"
+      title="Options"
       isMobile
       closeButtonClassName={SHEET_CLOSE_BUTTON}
       returnFocus={returnFocus}

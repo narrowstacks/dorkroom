@@ -438,10 +438,19 @@ describe('RecipePanel', () => {
       expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
     });
 
-    it('leaves Save, Copy link and the unit toggle to the page on the phone layout', () => {
+    it('puts the source, Save and Copy link after the mixer on the phone, without the unit toggle', () => {
       renderPanel([single], { layout: 'phone' });
-      expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
-      expect(screen.queryByRole('button', { name: 'Copy link' })).toBeNull();
+      const mixer = screen.getByRole('heading', { name: 'Mix it' });
+      for (const later of [
+        screen.getByText('Source'),
+        screen.getByRole('button', { name: 'Save' }),
+        screen.getByRole('button', { name: 'Copy link' }),
+      ]) {
+        expect(
+          mixer.compareDocumentPosition(later) &
+            Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBeTruthy();
+      }
       expect(screen.queryByRole('switch', { name: /Switch to/ })).toBeNull();
     });
 

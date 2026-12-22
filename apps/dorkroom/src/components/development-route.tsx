@@ -1,8 +1,9 @@
-import type { RecipeUrlBinding, RecipeUrlSearch } from '@dorkroom/logic';
-import { useNavigate, useRouterState } from '@tanstack/react-router';
-import { Suspense, useCallback, useMemo } from 'react';
+import type { RecipeUrlSearch } from '@dorkroom/logic';
+import { useRouterState } from '@tanstack/react-router';
+import { Suspense } from 'react';
 import { DevelopmentRecipesPage } from './lazy-development-recipes-page';
 import { LoadingSpinner } from './loading-spinner';
+import { useDevelopmentUrl } from './use-development-url';
 
 declare module '@tanstack/react-router' {
   interface HistoryState {
@@ -11,6 +12,8 @@ declare module '@tanstack/react-router' {
      * carried through the page's own URL writes (see `DevelopmentRoute`).
      */
     developmentPageKey?: string;
+    /** This entry stands for an open sheet or dialog on the recipes page. */
+    developmentOverlay?: boolean;
   }
 }
 
@@ -29,6 +32,10 @@ declare module '@tanstack/react-router' {
  * `developmentPageKey`, and the page is keyed on that, falling back to the
  * entry's own key: its own writes keep it mounted, anything else remounts it.
  *
+ * Opening a recipe from the prompt and opening a sheet do add an entry: see
+ * `useDevelopmentUrl`. Going back or forward between those entries counts in
+ * `returns`, which remounts the page to read the entry's search.
+ *
  * Outside the route file, like `calculatorRoute`: a router hook typed against
  * the route tree, called in the file that defines a route, makes that
  * route's type circular.
@@ -45,33 +52,11 @@ export function DevelopmentRoute() {
     select: (state) =>
       state.location.state.developmentPageKey ?? state.location.state.__TSR_key,
   });
-  const navigate = useNavigate();
-
-  const replaceSearch = useCallback<RecipeUrlBinding['replaceSearch']>(
-    (update) => {
-      void navigate({
-        to: '.',
-        replace: true,
-        resetScroll: false,
-        hash: true,
-        state: (prev) => ({
-          ...prev,
-          developmentPageKey: prev.developmentPageKey ?? prev.__TSR_key,
-        }),
-        search: (prev: RecipeUrlSearch) => update(prev),
-      });
-    },
-    [navigate]
-  );
-
-  const url = useMemo<RecipeUrlBinding>(
-    () => ({ search, replaceSearch }),
-    [search, replaceSearch]
-  );
+  const { url, returns } = useDevelopmentUrl(search);
 
   return (
     <Suspense fallback={<LoadingSpinner />}>
-      <DevelopmentRecipesPage key={pageKey} url={url} />
+      <DevelopmentRecipesPage key={`${pageKey} ${returns}`} url={url} />
     </Suspense>
   );
 }

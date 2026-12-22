@@ -311,6 +311,11 @@ export interface RecipeFilterState {
   customRecipeFilter: string;
   favoritesOnly: boolean;
   selectedRecipeId?: string | null;
+  /**
+   * False until the page has taken its state from the link, so that opening the
+   * link's own recipe is not taken for the user opening one.
+   */
+  isSettled?: boolean;
 }
 
 /**
@@ -319,8 +324,9 @@ export interface RecipeFilterState {
  * it into the state the page seeds from (`initialUrlState`), resolves shared
  * recipes, and is the only code that writes the managed params back: one
  * debounced `url.replaceSearch`, which the host must apply as a replace, so
- * the page never adds history entries and no two writers can race. It touches
- * no browser API itself.
+ * a filter change never adds a history entry and no two writers can race. The
+ * exception is a recipe opened from none, written at once as `url.pushSearch`.
+ * It touches no browser API itself.
  */
 export const useRecipeUrlState = (
   url: RecipeUrlBinding,
@@ -348,9 +354,14 @@ export const useRecipeUrlState = (
     paramsRef.current = params;
   }, [params]);
 
+  const pushSearchRef = useRef(url.pushSearch);
+  /** What the last sync wrote or had yet to write, once settled. */
+  const settledParamsRef = useRef<RecipeUrlParams | null>(null);
+
   useEffect(() => {
     replaceSearchRef.current = url.replaceSearch;
-  }, [url.replaceSearch]);
+    pushSearchRef.current = url.pushSearch;
+  }, [url.replaceSearch, url.pushSearch]);
 
   const { decodeSharedCustomRecipe, isCustomRecipeUrl } =
     useCustomRecipeSharing();
@@ -650,6 +661,21 @@ export const useRecipeUrlState = (
     urlParams.recipe = currentState.selectedRecipeId || '';
     urlParams.source = undefined;
 
+    const previous = settledParamsRef.current;
+    settledParamsRef.current = currentState.isSettled ? urlParams : null;
+    const push = pushSearchRef.current;
+    if (push && previous && !previous.recipe && urlParams.recipe) {
+      const from = { ...paramsRef.current, ...previous };
+      if (updateTimeoutRef.current) {
+        // Back must land on what was chosen up to now, not on what the last
+        // write had got to.
+        clearTimeout(updateTimeoutRef.current);
+        updateTimeoutRef.current = null;
+        replaceSearchRef.current((prev) => applyRecipeUrlParams(prev, from));
+      }
+      push((prev) => applyRecipeUrlParams(prev, { ...from, ...urlParams }));
+      return;
+    }
     updateUrl(urlParams);
   }, [
     currentState.searchQuery,
@@ -660,6 +686,7 @@ export const useRecipeUrlState = (
     currentState.customRecipeFilter,
     currentState.favoritesOnly,
     currentState.selectedRecipeId,
+    currentState.isSettled,
     // Ensures the canonical URL is written once right after initialization,
     // even when a lone orphaned sub-filter param means none of the
     // currentState fields above ever change.
