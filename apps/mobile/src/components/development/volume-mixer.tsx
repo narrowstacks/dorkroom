@@ -87,7 +87,7 @@ export function VolumeMixer({ dilutionString }: VolumeMixerProps) {
       <View className="gap-4">
         <View className="w-32 self-end">
           <SegmentedControl
-            accent="green"
+            accent="teal"
             options={UNIT_OPTIONS}
             value={unit}
             onChange={onToggleUnit}
@@ -95,14 +95,14 @@ export function VolumeMixer({ dilutionString }: VolumeMixerProps) {
         </View>
 
         {stock ? (
-          <Text className="text-sm text-white/60">
+          <Text className="text-sm text-ink-60">
             No mixing needed — use developer stock (undiluted).
           </Text>
         ) : null}
 
         {!stock && !parsed ? (
           <Text className="text-sm text-amber-300">
-            Couldn’t parse dilution “{dilutionString}”.
+            ⚠ Couldn’t parse dilution “{dilutionString}”.
           </Text>
         ) : null}
 
@@ -122,7 +122,7 @@ export function VolumeMixer({ dilutionString }: VolumeMixerProps) {
                 onIncrement={() => step(1)}
               />
               <PresetChipRow
-                accent="green"
+                accent="teal"
                 options={VOLUME_PRESETS_ML.map((ml) => ({
                   label: formatVolume(ml, unit),
                   value: ml,
@@ -143,7 +143,7 @@ export function VolumeMixer({ dilutionString }: VolumeMixerProps) {
                 label="Water"
                 value={volumes ? formatVolume(volumes.water, unit) : '—'}
               />
-              <Text className="mt-1 text-sm text-white/50">
+              <Text className="mt-1 text-sm text-ink-50">
                 {formatDilutionDescription(parsed)}
               </Text>
             </View>

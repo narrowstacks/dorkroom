@@ -46,6 +46,13 @@ eas build --local --profile preview --platform ios   # answer "yes" to create cr
 Register a device once (its UDID must be on the team before an internal build can
 install): `eas device:create`, or add the UDID at developer.apple.com.
 
+The first build after the Process Timer Live Activity landed adds a widget
+extension (`art.dorkroom.mobile.widgets`) and an App Group
+(`group.art.dorkroom.mobile`). eas-cli cannot create those non-interactively:
+run one `eas build --platform ios --profile development --local` in your own
+terminal, accept the prompts (API key auth, no Apple ID login), then builds are
+non-interactive again. See the build section of `CLAUDE.md`.
+
 ## Build (local) & install to a device
 
 ### Quick path — `scripts/ios.sh`
@@ -122,6 +129,37 @@ bunx expo start --dev-client --host lan         # Metro; phone must be on same W
   /`eas-build-post-install` script (`scripts/link-nativewind-tailwind.mjs`)
   symlinks Tailwind v3 into NativeWind's own `node_modules` so it doesn't
   resolve the hoisted v4. Runs automatically on install and in EAS Build.
+
+## Privacy
+
+- The film log (rolls, shots, gear), attached photos, settings and optional
+  frame locations are stored on the device, in the app's own data (which iOS
+  backups include). Nothing is sent to the developer, and the app does not
+  collect data: it has no accounts and no analytics.
+- Permissions, each asked for at the moment you use the feature that needs it:
+  camera (the Meter and the negative inverter), photos (choosing a photo to
+  attach or convert, saving captures), notifications (Process Timer alerts) and
+  location, while the app is in use only (when you tap "Add location" on a
+  frame). Location is never read in the background and never looked up on its
+  own, and the app does not turn coordinates into a place name.
+- The Home Screen search (Spotlight) lists your rolls and your recently opened
+  recipes. For a roll it holds the roll's name, film, camera, the lenses used,
+  its EI, its status and how many frames are shot; for a recipe, its name (film
+  and developer), time, dilution, EI and temperature. It never holds notes,
+  places or coordinates. The index is on the device only: nothing is made
+  public or sent anywhere, and a deleted roll is removed from it.
+- Home Screen and Lock Screen widgets show only what the app passes them, which
+  iOS keeps in a container shared with the widget extension on the device. The
+  Favorites widget gets your favorite tools' ids with their fixed names, icons
+  and links, in your order, and nothing else. Favorites themselves are a list
+  of tool ids (fixed names, never text you typed) in the app's own data.
+- Exports contain what you choose to export: a roll's CSV or GPX file, or the
+  whole log as JSON, includes any frame locations you added. Sharing one sends
+  it where you choose to send it.
+- A roll's map shows its frame locations on Apple Maps. When you open it, iOS
+  fetches the map tiles for the area in view from Apple, as any map does; the
+  app itself sends your coordinates nowhere. The map does not show or ask for
+  your current location.
 
 ## Out of scope (v1)
 
