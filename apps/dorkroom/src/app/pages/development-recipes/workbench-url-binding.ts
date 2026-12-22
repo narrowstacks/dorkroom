@@ -9,7 +9,7 @@ export interface OverlayStep {
   open: (onBack: () => void) => void;
   /**
    * The overlay closed some other way: drops the entry, unless opening a recipe
-   * has already taken it over.
+   * has already done so.
    */
   close: () => void;
 }

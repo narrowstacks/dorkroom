@@ -47,17 +47,29 @@ export function useDevelopmentUrl(search: RecipeUrlSearch) {
     const isOnOverlay = () =>
       router.history.location.state.developmentOverlay === true;
 
+    const goBack = () => {
+      isGoingBack = true;
+      router.history.back();
+    };
+
     const write = (update: RecipeUrlSearchUpdater, step: Step) => {
       if (isGoingBack) {
         waiting.push(() => write(update, step));
         return;
       }
+      // A recipe picked in a sheet goes on the entry under it, which first takes
+      // what the sheet changed, so Back returns to the search that found it.
+      if (step === 'recipe' && isOverlayOpen && isOnOverlay()) {
+        router.history.flush();
+        waiting.push(() => write(update, step));
+        goBack();
+        return;
+      }
       // The router folds writes made in one tick into one entry.
       if (step !== 'replace') router.history.flush();
-      if (step === 'recipe') isOverlayOpen = false;
       void navigate({
         to: '.',
-        // A recipe picked in a sheet takes over the sheet's entry.
+        // An entry left over from a sheet that a reload closed is taken over.
         replace: step === 'replace' || (step === 'recipe' && isOnOverlay()),
         resetScroll: false,
         hash: true,
@@ -85,11 +97,10 @@ export function useDevelopmentUrl(search: RecipeUrlSearch) {
         close: () => {
           onBack = null;
           // After every effect of this commit, one of which may be a recipe
-          // taking the entry over.
+          // already going back over the entry.
           closing = setTimeout(() => {
             if (!isOnOverlay() || isGoingBack) return;
-            isGoingBack = true;
-            router.history.back();
+            goBack();
           }, 0);
         },
       },

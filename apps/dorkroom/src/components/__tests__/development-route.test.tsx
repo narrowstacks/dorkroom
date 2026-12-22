@@ -284,7 +284,7 @@ describe('Back on /development', () => {
     );
   });
 
-  it("gives a recipe picked in a sheet the sheet's own entry", async () => {
+  it('returns from a recipe picked in the search sheet to that search, and forward again', async () => {
     usePhone();
     const router = await renderDevelopment();
     const index = router.history.location.state.__TSR_index;
@@ -299,7 +299,14 @@ describe('Back on /development', () => {
 
     await goBack(router);
     await waitFor(() => expect(panelHeading()).toBeNull());
+    expect(await screen.findByRole('searchbox')).toHaveValue('hp5');
+    // The sheet that comes back adds no entry, which would drop the one ahead.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 400)));
     expect(router.history.location.state.__TSR_index).toBe(index);
+
+    act(() => router.history.forward());
+    await waitFor(() => expect(panelHeading()).not.toBeNull());
+    expect(router.history.location.state.__TSR_index).toBe(index + 1);
   });
 });
 

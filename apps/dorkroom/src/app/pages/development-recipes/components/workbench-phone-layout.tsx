@@ -101,11 +101,20 @@ export function WorkbenchPhoneLayout({
 
   // A search text already here, from `?q=` or the wide layout, opens the sheet,
   // unless this sheet was already closed on it.
-  const [sheet, setSheet] = useState<PhoneSheet | null>(() =>
-    wb.query.trim() === '' || wb.searchDismissed ? null : 'search'
+  const [{ sheet, isFromUrl }, setOpenSheet] = useState<{
+    sheet: PhoneSheet | null;
+    isFromUrl?: boolean;
+  }>(() =>
+    wb.query.trim() === '' || wb.searchDismissed
+      ? { sheet: null }
+      : { sheet: 'search', isFromUrl: true }
   );
+  const setSheet = (next: PhoneSheet | null) => setOpenSheet({ sheet: next });
   const close = () => setSheet(null);
-  useOverlayStep(url.overlayStep, sheet !== null || wb.modals.isAnyOpen, () => {
+  // One that came with the URL adds no step: it is how this entry looks, and a
+  // new step after Back would drop the recipe that Forward leads to.
+  const hasStep = (sheet !== null && !isFromUrl) || wb.modals.isAnyOpen;
+  useOverlayStep(url.overlayStep, hasStep, () => {
     if (sheet === 'search') wb.dismissSearch();
     close();
     if (wb.modals.isSharedRecipeModalOpen) wb.declineSharedRecipe();
