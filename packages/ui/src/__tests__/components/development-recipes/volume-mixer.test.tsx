@@ -29,7 +29,10 @@ describe('VolumeMixer', () => {
   });
 
   it('draws the presets it is given', () => {
-    renderMixer({ dilutionString: '1+1', presetsMl: [250, 750] });
+    renderMixer({
+      dilutionString: '1+1',
+      presets: { ml: [250, 750], floz: [8] },
+    });
     expect(
       screen.getAllByRole('radio').map((r) => r.getAttribute('aria-label'))
     ).toEqual(['250 ml', '750 ml']);
@@ -59,7 +62,10 @@ describe('VolumeMixer', () => {
   });
 
   it('drops a typed draft when a preset is picked with the input still focused', () => {
-    renderMixer({ dilutionString: '1+1', presetsMl: [500, 1000] });
+    renderMixer({
+      dilutionString: '1+1',
+      presets: { ml: [500, 1000], floz: [16] },
+    });
     const input = screen.getByLabelText('Total volume');
     fireEvent.focus(input);
     fireEvent.change(input, { target: { value: '750' } });
@@ -97,6 +103,37 @@ describe('VolumeMixer', () => {
     expect(blocks[0].className).toContain('min-w-1.5');
   });
 
+  it('offers round fl oz presets, and marks the one picked', () => {
+    localStorage.setItem('dorkroom-volume-unit', 'floz');
+    renderMixer({
+      dilutionString: '1+1',
+      presets: { ml: [500], floz: [8, 16, 32] },
+    });
+    for (const radio of screen.getAllByRole('radio')) {
+      expect(radio).not.toBeChecked();
+    }
+    fireEvent.click(screen.getByRole('radio', { name: '16 fl oz' }));
+    expect(screen.getByRole('radio', { name: '16 fl oz' })).toBeChecked();
+    expect(screen.getByLabelText('Total volume')).toHaveValue(16);
+    expect(screen.getAllByText('8.0 fl oz')).toHaveLength(2);
+  });
+
+  it.each(['', '0'])('blanks the amounts while the total is %j', (typed) => {
+    renderMixer({ dilutionString: '1+1' });
+    const input = screen.getByLabelText('Total volume');
+    fireEvent.change(input, { target: { value: typed } });
+    expect(screen.queryByText('250 ml')).toBeNull();
+    fireEvent.blur(input);
+    expect(screen.getAllByText('250 ml')).toHaveLength(2);
+  });
+
+  it('calls a powder developer stock in the caption', () => {
+    renderMixer({ dilutionString: '1+1', developerPart: 'stock' });
+    expect(
+      screen.getByText(/^1 part stock \+ 1 part water/)
+    ).toBeInTheDocument();
+  });
+
   it('adds ml under each fl oz amount', () => {
     localStorage.setItem('dorkroom-volume-unit', 'floz');
     renderMixer({ dilutionString: '1+100' });
@@ -124,7 +161,7 @@ describe('VolumeMixer', () => {
       'min-h-11'
     );
     unmount();
-    renderMixer({ dilutionString: '1+1', presetsMl: [500] });
+    renderMixer({ dilutionString: '1+1', presets: { ml: [500], floz: [16] } });
     expect(screen.getByLabelText('Total volume').className).toContain(
       'min-h-11'
     );

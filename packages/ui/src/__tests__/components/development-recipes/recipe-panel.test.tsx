@@ -176,11 +176,59 @@ describe('RecipePanel', () => {
     ).toBeInTheDocument();
   });
 
-  it('says "Not in source" when the recipe has no agitation', () => {
+  it('leaves agitation out when the recipe has none', () => {
     renderPanel([single]);
-    expect(screen.getByText('Agitation').nextElementSibling).toHaveTextContent(
-      'Not in source'
-    );
+    expect(screen.queryByText('Agitation')).toBeNull();
+  });
+
+  it('shows a whole number of hours as hours, and reads it so', () => {
+    renderPanel([make('long', { timeMinutes: 480 })]);
+    expect(screen.getByText('8')).toBeInTheDocument();
+    expect(screen.getByText('hours')).toBeInTheDocument();
+    expect(
+      screen.getByText(/^Development time 8 hours at/)
+    ).toBeInTheDocument();
+  });
+
+  it('keeps a long time in minutes when it is not whole hours', () => {
+    renderPanel([make('long', { timeMinutes: 150 })]);
+    expect(screen.getByText('150:00')).toBeInTheDocument();
+  });
+
+  it('names a letter dilution in its tile', () => {
+    const lettered = {
+      ...make('b', { customDilution: null, dilutionId: '2' }),
+      developer: {
+        ...developer,
+        dilutions: [{ id: '2', name: 'Dilution B', dilution: '1:31' }],
+      },
+    };
+    renderPanel([lettered]);
+    expect(tile('Dilution')).toHaveTextContent('Dilution1:31Dilution B');
+  });
+
+  it("shows a custom recipe's name beside its source", () => {
+    renderPanel([make('c', { name: 'Winter tap water' }, 'custom')]);
+    expect(
+      screen.getByText('Your recipe, “Winter tap water”')
+    ).toBeInTheDocument();
+  });
+
+  it('shows the name of an imported custom recipe with its source link', () => {
+    renderPanel([
+      make(
+        'c',
+        {
+          name: 'Winter tap water',
+          infoSource: 'https://www.filmdev.org/recipe/1',
+        },
+        'custom'
+      ),
+    ]);
+    expect(
+      screen.getByText('Your recipe, “Winter tap water”')
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /FilmDev\.org/ })).toBeVisible();
   });
 
   it('shows a stored agitation value as stored', () => {
@@ -233,7 +281,7 @@ describe('RecipePanel', () => {
         within(group).getByRole('radio', { name: '68°F, 9 minutes 30 seconds' })
       ).toBeChecked();
       expect(
-        within(group).getByRole('radio', { name: '75.2°F, 7 minutes' })
+        within(group).getByRole('radio', { name: '75°F, 7 minutes' })
       ).not.toBeChecked();
     });
 
@@ -261,7 +309,7 @@ describe('RecipePanel', () => {
       ).toBeInTheDocument();
       expect(
         within(group).getByRole('radio', {
-          name: 'EI 1600, 12 minutes 30 seconds, at 75.2°F',
+          name: 'EI 1600, 12 minutes 30 seconds, at 75°F',
         })
       ).toBeInTheDocument();
     });
@@ -620,8 +668,10 @@ describe('RecipePanel', () => {
     [{ shootingIso: 400 }, 'box speed'],
     [{ shootingIso: 800 }, 'push +1'],
     [{ shootingIso: 200 }, 'pull -1'],
-    [{ shootingIso: 640 }, 'above box speed'],
-    [{ shootingIso: 320 }, 'below box speed'],
+    [{ shootingIso: 640 }, 'push +⅔'],
+    [{ shootingIso: 320 }, 'pull -⅓'],
+    [{ shootingIso: 1000 }, 'push +1⅓'],
+    [{ shootingIso: 420 }, 'near box speed'],
   ])('describes %j against box speed in the EI tile', (overrides, text) => {
     renderPanel([make('s', overrides)]);
     expect(tile('EI')).toHaveTextContent(text);
@@ -728,7 +778,7 @@ describe('RecipePanel temperature flag', () => {
     'flags it in the temperature tile on the %s layout',
     (layout) => {
       renderPanel([warm], { layout });
-      expect(tile('Temp')).toHaveTextContent('Temp75.2°FHigh · 24°C');
+      expect(tile('Temp')).toHaveTextContent('Temp75°FHigh · 24°C');
       expect(screen.queryByText(/^at /)).toBeNull();
     }
   );
@@ -736,13 +786,13 @@ describe('RecipePanel temperature flag', () => {
   it('follows the user unit', () => {
     localStorage.setItem('dorkroom-temperature-unit', 'celsius');
     renderPanel([warm]);
-    expect(tile('Temp')).toHaveTextContent('Temp24°CHigh · 75.2°F');
+    expect(tile('Temp')).toHaveTextContent('Temp24°CHigh · 75°F');
   });
 
   it('flags a cold recipe the same way', () => {
     localStorage.setItem('dorkroom-temperature-unit', 'celsius');
     renderPanel([make('c', { temperatureC: 18, temperatureF: 64.4 })]);
-    expect(tile('Temp')).toHaveTextContent('Temp18°CLow · 64.4°F');
+    expect(tile('Temp')).toHaveTextContent('Temp18°CLow · 64°F');
   });
 
   it('keeps the tile plain at 20C, within the tolerance', () => {
@@ -758,7 +808,7 @@ describe('RecipePanel temperature flag', () => {
     renderPanel([warm]);
     expect(
       screen.getByText(
-        'Development time 7 minutes at 24°C and 75.2°F, high temperature'
+        'Development time 7 minutes at 24°C and 75°F, high temperature'
       )
     ).toBeInTheDocument();
     expect(tile('Temp')).toHaveAttribute('aria-hidden', 'true');
@@ -837,7 +887,7 @@ describe('RecipeTemperatureChip', () => {
         />
       </TemperatureProvider>
     );
-    expect(screen.getByText('High temp 24°C (75.2°F)')).toBeInTheDocument();
+    expect(screen.getByText('High temp 24°C (75°F)')).toBeInTheDocument();
   });
 
   it('renders just past the tolerance', () => {

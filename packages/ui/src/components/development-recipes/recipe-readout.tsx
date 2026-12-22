@@ -81,7 +81,11 @@ const Tile: FC<{
   </div>
 );
 
-const dilutionDetail = (dilution: string): string | null => {
+const dilutionDetail = (
+  dilution: string,
+  name: string | null
+): string | null => {
+  if (name) return name;
   const parsed = parseDilution(dilution);
   if (!parsed) return null;
   if (parsed.type === 'stock') return 'undiluted';
@@ -107,6 +111,8 @@ const SPEED_DETAIL = {
 export interface RecipeReadoutProps {
   /** `null` when it is no longer listed; the tile then says so. */
   dilution: string | null;
+  /** The maker's name for it, "Dilution B", from `getNamedDilution`. */
+  dilutionName?: string | null;
   shootingIso: number;
   /** The film's box speed, for push/pull. */
   boxIso: number | undefined;
@@ -128,6 +134,7 @@ export interface RecipeReadoutProps {
  */
 export const RecipeReadout: FC<RecipeReadoutProps> = ({
   dilution,
+  dilutionName = null,
   shootingIso,
   boxIso,
   speed,
@@ -154,7 +161,9 @@ export const RecipeReadout: FC<RecipeReadoutProps> = ({
       <Tile
         label="Dilution"
         value={dilution ?? 'Unknown'}
-        detail={dilution ? dilutionDetail(dilution) : 'no longer listed'}
+        detail={
+          dilution ? dilutionDetail(dilution, dilutionName) : 'no longer listed'
+        }
       />
       <Tile
         label="EI"

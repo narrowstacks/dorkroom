@@ -169,17 +169,22 @@ export function calculateVolumes(
  * Format a parsed dilution as a human-readable description.
  *
  * @param parsed - Parsed dilution object
+ * @param developerPart - What is diluted: a powder developer is mixed to stock
+ *   first, so its ratio counts parts of stock
  * @returns Description string like "1 part concentrate + 3 parts water"
  */
-export function formatDilutionDescription(parsed: DilutionParsed): string {
+export function formatDilutionDescription(
+  parsed: DilutionParsed,
+  developerPart: 'concentrate' | 'stock' = 'concentrate'
+): string {
   if (parsed.type === 'stock') {
     return 'Use developer stock (undiluted)';
   }
 
   const concentrateLabel =
     parsed.concentrateParts === 1
-      ? '1 part concentrate'
-      : `${parsed.concentrateParts} parts concentrate`;
+      ? `1 part ${developerPart}`
+      : `${parsed.concentrateParts} parts ${developerPart}`;
 
   const waterLabel =
     parsed.waterParts === 1

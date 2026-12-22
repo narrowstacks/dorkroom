@@ -8,6 +8,7 @@ export { ImportRecipeForm } from './components/development-recipes/import-recipe
 export { DevelopmentRecipeDetail } from './components/development-recipes/recipe-detail';
 export {
   recipeTitle,
+  spokenTime,
   temperatureFlagText,
 } from './components/development-recipes/recipe-detail-shared';
 export {
@@ -26,5 +27,6 @@ export { SHEET_CLOSE_BUTTON } from './components/development-recipes/recipe-shee
 export type { SavedRecipe } from './components/development-recipes/saved-recipes';
 export { SavedRecipes } from './components/development-recipes/saved-recipes';
 export { SharedRecipeModal } from './components/development-recipes/shared-recipe-modal';
+export { SharedTemperatureNote } from './components/development-recipes/shared-temperature-note';
 export { TemperatureUnitToggle } from './components/development-recipes/temperature-unit-toggle';
 export { VolumeMixer } from './components/development-recipes/volume-mixer';

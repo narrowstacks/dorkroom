@@ -514,6 +514,25 @@ describe('RecipeList', () => {
       expect(roomRow).not.toHaveTextContent(/temp/);
     });
 
+    it('says a temperature the rows share once, above them', () => {
+      const alsoWarm = {
+        ...warm,
+        combination: { ...warm.combination, uuid: 'w2', shootingIso: 3200 },
+      };
+      inProvider(
+        <RecipeList
+          rows={rowsFor([warm, alsoWarm, room], warm)}
+          currentId="warm"
+          onSelect={vi.fn()}
+        />
+      );
+      expect(screen.getAllByText('High temp 24°C')).toHaveLength(1);
+      expect(
+        screen.getByRole('button', { name: /EI 3200.*High temp 24°C/ })
+      ).not.toHaveTextContent('High temp');
+      expect(screen.getByText('unless a row says otherwise')).toBeVisible();
+    });
+
     it('with the current recipe at 24C, says a 20C row is at 20C, in plain words', () => {
       inProvider(
         <RecipeList
@@ -590,8 +609,8 @@ describe('option helpers stay honest about units', () => {
     });
     inProvider(<RecipeList rows={rowsFor([warm])} onSelect={vi.fn()} />);
     expect(
-      screen.getByRole('button', { name: /High temp 75\.2°F/ })
-    ).toHaveTextContent('High temp 75.2°F');
+      screen.getByRole('button', { name: /High temp 75°F/ })
+    ).toHaveTextContent('High temp 75°F');
   });
 });
 

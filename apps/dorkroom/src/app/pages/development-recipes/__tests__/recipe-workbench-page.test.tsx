@@ -132,7 +132,7 @@ describe('choosing a film and developer', () => {
     );
     expect(recipeList()).toBeVisible();
     expect(announcement()).toHaveTextContent(
-      'Opened Ilford HP5 Plus in Kodak XTOL, 1+1, EI 400, 9:00 minutes.'
+      'Opened Ilford HP5 Plus in Kodak XTOL, 1+1, EI 400, 9 minutes.'
     );
     expect(events('detail_opened')).toEqual([
       { name: 'detail_opened', data: { type: 'recipe' } },
@@ -275,7 +275,7 @@ describe('the workbench', () => {
     expect(events('detail_opened')).toEqual([
       { name: 'detail_opened', data: { type: 'recipe' } },
     ]);
-    expect(announcement()).toHaveTextContent('Stock, EI 400, 7:00 minutes');
+    expect(announcement()).toHaveTextContent('Stock, EI 400, 7 minutes');
   });
 
   it('shows published times only, with no chips where nothing else is published', async () => {
@@ -287,7 +287,7 @@ describe('the workbench', () => {
       screen.queryByRole('radiogroup', { name: 'Temperature' })
     ).toBeNull();
     expect(screen.queryByRole('radiogroup', { name: 'Speed' })).toBeNull();
-    expect(screen.getAllByText('Not in source')).toHaveLength(2);
+    expect(screen.getAllByText('Not in source')).toHaveLength(1);
   });
 
   it('search results replace the list, then give way when the box is cleared', async () => {

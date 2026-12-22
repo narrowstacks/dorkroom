@@ -20,6 +20,7 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 
 ### Changed
 
+- **The recipe panel says things the way you would.** Pushes and pulls are given in stops to the nearest third, such as "push +⅔", instead of "above box speed". HC-110 and Ilfotec HC show their dilution letter, long times read in hours, Fahrenheit is rounded when the source gives whole Celsius, and custom recipes show their name. With fl oz selected, the quick volumes are 8, 16 and 32. (#679, fixes #705)
 - **Rebranded films share recipes with their whole family.** A film's recipes now include those of its base film and of every other film rebranded from that base, so Arista and Holga films show the recipes published under Lomography's Lady Grey and Earl Grey. This applies to the recipe counts and sort on /films and the recipes on a film's page. (#679)
 - **The negative inverter is about 10x faster without a GPU.** In browsers without WebGL, converting and exporting colour negatives now takes about a tenth of the time (black and white, about a third), with identical output.
 - **Slimmer page headers.** Every tool page now opens with a single title row instead of a large header card, so the calculator starts higher on the screen. The short description of each tool is one tap away behind the info button next to the title. On the Border Calculator the title sits at the top of the preview card.

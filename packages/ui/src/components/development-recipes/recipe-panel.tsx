@@ -1,8 +1,8 @@
 import type { Film } from '@dorkroom/api';
 import {
   type DevelopmentCombinationView,
-  formatClock,
   getKnownCombinationDilution,
+  getNamedDilution,
   getRecipeAgitation,
   isFilmDevOrgUrl,
   isHigherTemperature,
@@ -24,14 +24,17 @@ import {
 import {
   describeSpeed,
   recipeTitle,
+  shortTime,
   spokenTime,
   temperatureText,
+  timeWithUnit,
 } from './recipe-detail-shared';
 import { RecipeReadout } from './recipe-readout';
 import { TemperatureUnitToggle } from './temperature-unit-toggle';
 import { VolumeMixer } from './volume-mixer';
 
-const MIX_PRESETS_ML = [300, 500, 1000] as const;
+/** Round numbers in each unit, not one unit's numbers converted. */
+const MIX_PRESETS = { ml: [300, 500, 1000], floz: [8, 16, 32] } as const;
 
 const ACTION_BUTTON =
   'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border-1 border-primary px-4 text-sm font-medium text-primary transition-colors hoverable-action-btn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-focus-ring)]';
@@ -95,7 +98,7 @@ export const RecipePanelActions: FC<RecipePanelActionsProps> = ({
 );
 
 /**
- * The big time with "minutes" on its baseline beside it, so it reads as a
+ * The big time with its unit on its baseline beside it, so it reads as a
  * duration and not a time of day. The temperature is in the readout beside it,
  * but a screen reader hears it here, in the one sentence with the time. The
  * phone's sizes fit time and unit together at 320px up to 99:59; only a
@@ -108,6 +111,7 @@ const TimeReadout: FC<{
   isPhone: boolean;
 }> = ({ timeMinutes, temperatureF, spokenTemperature, isPhone }) => {
   const isOffRoomTemperature = isNonStandardTemperature(temperatureF);
+  const { value, unit } = timeWithUnit(timeMinutes);
   const spokenFlag = isHigherTemperature(temperatureF) ? 'high' : 'low';
   return (
     <p className="m-0">
@@ -124,7 +128,7 @@ const TimeReadout: FC<{
             isPhone ? 'text-6xl min-[375px]:text-7xl' : 'text-7xl lg:text-8xl'
           )}
         >
-          {formatClock(timeMinutes)}
+          {value}
         </span>
         <span
           className={cn(
@@ -132,7 +136,7 @@ const TimeReadout: FC<{
             isPhone ? 'text-base min-[375px]:text-xl' : 'text-2xl lg:text-3xl'
           )}
         >
-          minutes
+          {unit}
         </span>
       </span>
       <span className="sr-only">
@@ -217,7 +221,7 @@ export const RecipePanel: FC<RecipePanelProps> = ({
       return {
         id: recipeIdOf(choice),
         label,
-        detail: formatClock(time),
+        detail: shortTime(time),
         accessibleName: `${label}, ${spokenTime(time)}`,
       };
     }
@@ -236,7 +240,7 @@ export const RecipePanel: FC<RecipePanelProps> = ({
     return {
       id: recipeIdOf(option),
       label,
-      detail: formatClock(time),
+      detail: shortTime(time),
       notes,
       accessibleName: [label, spokenTime(time), ...notes].join(', '),
     };
@@ -313,6 +317,7 @@ export const RecipePanel: FC<RecipePanelProps> = ({
           />
           <RecipeReadout
             dilution={dilution}
+            dilutionName={getNamedDilution(combination, developer)}
             shootingIso={combination.shootingIso}
             boxIso={film?.isoSpeed}
             speed={speed}
@@ -322,23 +327,23 @@ export const RecipePanel: FC<RecipePanelProps> = ({
         </div>
         {/* Reference, not setup: one quiet line under the readout. */}
         <dl className="m-0 flex flex-wrap items-center gap-x-6 text-sm">
-          <div className="flex min-w-0 items-center gap-2">
-            <dt className="text-tertiary">Agitation</dt>
-            <dd
-              className={cn(
-                'm-0 min-w-0',
-                agitation ? 'text-primary' : 'text-tertiary'
-              )}
-            >
-              {agitation ?? 'Not in source'}
-            </dd>
-          </div>
+          {agitation && (
+            <div className="flex min-w-0 items-center gap-2">
+              <dt className="text-tertiary">Agitation</dt>
+              <dd className="m-0 min-w-0 text-primary">{agitation}</dd>
+            </div>
+          )}
           <div className="flex min-w-0 items-center gap-2">
             <dt className="text-tertiary">Source</dt>
             <dd className="m-0 flex flex-wrap items-center gap-x-2 text-primary">
               {combination.tags?.map((tag) => (
                 <Tag key={tag}>{tag}</Tag>
               ))}
+              {isCustom && (
+                <span className="min-w-0 [overflow-wrap:anywhere]">
+                  Your recipe{combination.name && `, “${combination.name}”`}
+                </span>
+              )}
               {source ? (
                 <a
                   href={source}
@@ -349,10 +354,10 @@ export const RecipePanel: FC<RecipePanelProps> = ({
                   {sourceLabel}
                   <ExternalLink aria-hidden="true" className="size-3" />
                 </a>
-              ) : isCustom ? (
-                'Your recipe'
               ) : (
-                <span className="text-tertiary">Not in source</span>
+                !isCustom && (
+                  <span className="text-tertiary">Not in source</span>
+                )
               )}
             </dd>
           </div>
@@ -410,7 +415,10 @@ export const RecipePanel: FC<RecipePanelProps> = ({
         ) : (
           <VolumeMixer
             dilutionString={dilution}
-            presetsMl={MIX_PRESETS_ML}
+            presets={MIX_PRESETS}
+            developerPart={
+              /powder/i.test(developer?.type ?? '') ? 'stock' : 'concentrate'
+            }
             volumeMl={mixVolumeMl}
             onVolumeMlChange={onMixVolumeMlChange}
           />
