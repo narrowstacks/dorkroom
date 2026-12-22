@@ -618,6 +618,43 @@ describe('CustomRecipeForm validation', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('is required');
   });
 
+  it('reports problems from the top of the form down, custom fields included', () => {
+    renderForm({
+      ...initialValue,
+      useExistingFilm: false,
+      selectedFilmId: undefined,
+      customFilm: { brand: '', name: 'Mine', isoSpeed: 400, colorType: 'bw' },
+      useExistingDeveloper: false,
+      selectedDeveloperId: undefined,
+      customDeveloper: {
+        manufacturer: '',
+        name: 'Mine',
+        type: 'powder',
+        filmOrPaper: 'film',
+        dilutions: [{ name: 'Stock', dilution: 'Stock' }],
+      },
+      selectedDilutionId: 'custom',
+      customDilution: '',
+    });
+    const fill = (label: string, value: string) =>
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    const alert = () => {
+      save();
+      return screen.getByRole('alert').textContent;
+    };
+    fill('Development time (minutes)', '');
+    fill('Working life (hours)', 'abc');
+    expect(alert()).toContain('Film brand is required');
+    fill('Brand', 'Me');
+    expect(alert()).toContain('Manufacturer is required');
+    fill('Manufacturer', 'Me');
+    expect(alert()).toContain('Enter a working life');
+    fill('Working life (hours)', '');
+    expect(alert()).toContain('Enter a development time');
+    fill('Development time (minutes)', '7:30');
+    expect(alert()).toContain('such as 1+1 or Stock');
+  });
+
   it('takes a time as minutes and seconds', () => {
     const onSubmit = renderForm();
     fireEvent.change(screen.getByLabelText('Development time (minutes)'), {
