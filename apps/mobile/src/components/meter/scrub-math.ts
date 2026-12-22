@@ -33,3 +33,17 @@ export function scrubLandingIndex(
   }
   return i;
 }
+
+/**
+ * The option one VoiceOver swipe away, or null at the end of the list. Unlike a
+ * drag it does not loop, where 1/8000 is followed by 30 seconds, and it does not
+ * land on an action ("Custom"), which would open a sheet mid-swipe.
+ */
+export function adjacentIndex(
+  options: readonly { action?: boolean }[],
+  index: number,
+  delta: 1 | -1
+): number | null {
+  const next = options[index + delta];
+  return next === undefined || next.action ? null : index + delta;
+}

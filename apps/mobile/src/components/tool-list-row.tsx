@@ -1,42 +1,31 @@
-import type { ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text } from 'react-native';
+import { toolListRowLabel } from '@/lib/tool-list-row-label';
 
+/** A settings row: a label with an optional trailing value or chevron text. */
 export function ToolListRow({
   label,
   onPress,
-  accessory,
   accessoryText,
-  leading,
-  dimmed,
+  external,
 }: {
   label: string;
   onPress: () => void;
-  /** Trailing element, e.g. a chevron. Ignored when `accessoryText` is set. */
-  accessory?: ReactNode;
   /** Trailing value text; also read out after the label. */
   accessoryText?: string;
-  leading?: ReactNode;
-  /** Visually de-emphasize the row (e.g. a coming-soon tool) without
-   * disabling it. */
-  dimmed?: boolean;
+  /** The row opens a web page: a link, labelled "<label>, opens in the
+   * browser", and its chevron is decoration VoiceOver skips. */
+  external?: boolean;
 }) {
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={
-        accessoryText === undefined ? label : `${label}: ${accessoryText}`
-      }
-      className={`flex-row items-center justify-between px-4 py-3 ${dimmed ? 'opacity-50 active:opacity-30' : 'active:opacity-60'}`}
+      accessibilityRole={external ? 'link' : 'button'}
+      accessibilityLabel={toolListRowLabel(label, accessoryText, external)}
+      className="flex-row items-center justify-between px-4 py-3 active:opacity-60"
     >
-      <View className="flex-row items-center gap-3">
-        {leading}
-        <Text className="text-base text-white">{label}</Text>
-      </View>
-      {accessoryText === undefined ? (
-        accessory
-      ) : (
-        <Text className="text-white/40">{accessoryText}</Text>
+      <Text className="text-base text-white">{label}</Text>
+      {accessoryText === undefined ? null : (
+        <Text className="text-ink-40">{accessoryText}</Text>
       )}
     </Pressable>
   );
