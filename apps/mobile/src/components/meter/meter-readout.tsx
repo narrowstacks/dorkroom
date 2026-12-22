@@ -13,8 +13,14 @@ import {
 } from 'react-native';
 /* eslint-enable react-doctor/rn-prefer-reanimated, react-doctor/rn-no-panresponder */
 import { readoutText as MONO } from '@/theme/tokens';
-import { useDirectionColors, useSelectionTint } from '@/theme/use-phase-accent';
-import { scrubLandingIndex } from './scrub-math';
+import {
+  useDirectionColors,
+  useModeColor,
+  useSelectionTint,
+} from '@/theme/use-phase-accent';
+import { CELL_FILL, METER_MAX_FONT_SCALE, UNDER_ON_PANEL } from './over-video';
+import { adjacentIndex, scrubLandingIndex } from './scrub-math';
+import { roundedStopError, spokenStat } from './stat-speech';
 
 const SHADOW = {
   textShadowColor: 'rgba(0,0,0,0.85)',
@@ -23,6 +29,8 @@ const SHADOW = {
 } as const;
 const HOLD_TO_SCRUB_MS = 240;
 const DRAG_TO_SCRUB_PX = 8;
+/** VoiceOver's way to an action option ("Custom"), which swipes skip. */
+const RUN_ACTION = 'runAction';
 
 export interface ScrubOption {
   label: string;
@@ -76,8 +84,8 @@ interface MeterReadoutProps {
 
 /** Formats the snap error in stops: "+0.4" over, "−0.3" under, "✓" if exact. */
 function formatStopError(stops: number) {
-  const rounded = Math.round(stops * 10) / 10;
-  if (Math.abs(rounded) < 0.05) return { text: '✓', direction: null };
+  const rounded = roundedStopError(stops);
+  if (rounded === null) return { text: '✓', direction: null };
   const sign = rounded > 0 ? '+' : '−';
   return {
     text: `${sign}${Math.abs(rounded).toFixed(1)}`,
@@ -112,12 +120,13 @@ function StatBody({
 }) {
   const lockedTint = useSelectionTint();
   const directionColors = useDirectionColors();
+  const underColor = useModeColor(UNDER_ON_PANEL, directionColors.down);
   const error = stopError === undefined ? null : formatStopError(stopError);
   const errorColor =
     error?.direction === 'over'
       ? directionColors.up
       : error?.direction === 'under'
-        ? directionColors.down
+        ? underColor
         : null;
   // ISO pinned to the roll's EI is the one "hard" lock (non-scrubbable here);
   // flag it so the cell reads as locked: a phase-hue tint + a lock badge.
@@ -135,13 +144,19 @@ function StatBody({
       ]}
     >
       <Text
+        maxFontSizeMultiplier={METER_MAX_FONT_SCALE}
+        // "APERTURE" is wider than its cell at some text sizes; it broke in two.
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.7}
         style={[MONO, SHADOW, styles.caption]}
-        className="uppercase text-ink-55"
+        className="uppercase text-ink-80"
       >
         {caption}
       </Text>
       <View style={styles.valueLine}>
         <Text
+          maxFontSizeMultiplier={METER_MAX_FONT_SCALE}
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.72}
@@ -154,6 +169,7 @@ function StatBody({
         </Text>
       </View>
       <Text
+        maxFontSizeMultiplier={METER_MAX_FONT_SCALE}
         // Over (amber) or under (blue), the same pair as push/pull.
         style={[
           MONO,
@@ -162,7 +178,7 @@ function StatBody({
           !error && styles.hiddenText,
           errorColor ? { color: errorColor } : null,
         ]}
-        className={errorColor ? undefined : 'text-ink-45'}
+        className={errorColor ? undefined : 'text-ink-70'}
       >
         {error?.text ?? '+0.0'}
       </Text>
@@ -182,8 +198,9 @@ function StatBody({
       ) : null}
       {draggable && !disabled ? (
         <Text
+          maxFontSizeMultiplier={METER_MAX_FONT_SCALE}
           style={[MONO, SHADOW, styles.dragHint, styles.affordance]}
-          className="text-ink-45"
+          className="text-ink-70"
         >
           ↔
         </Text>
@@ -240,6 +257,7 @@ function ValueScrubber({
     end() {},
     cancel() {},
     adjust(_brighter: boolean) {},
+    runAction() {},
   });
   useEffect(() => {
     // eslint-disable-next-line react-doctor/no-event-handler -- not derived state: refreshes the gesture-controller ref each render so the once-created PanResponder (below) always invokes the latest closures and edits land under Fast Refresh; the real events are the PanResponder handlers, this isn't logic that belongs inside them.
@@ -305,10 +323,18 @@ function ValueScrubber({
         onScrubEnd();
       },
       adjust: (brighter) => {
-        const cur = indexOfValue();
-        const next = (((cur + (brighter ? dir : -dir)) % len) + len) % len;
+        const next = adjacentIndex(
+          options,
+          indexOfValue(),
+          brighter === brighterIsHigherIndex ? 1 : -1
+        );
+        if (next === null) return;
         void Haptics.selectionAsync();
         onChange(options[next].value);
+      },
+      runAction: () => {
+        const action = options.find((o) => o.action);
+        if (action) onChange(action.value);
       },
     };
   });
@@ -383,21 +409,32 @@ function ValueScrubber({
     })
   );
 
+  const action = field.options.find((o) => o.action);
+  const accessibilityActions = [
+    { name: 'increment' },
+    { name: 'decrement' },
+    ...(action ? [{ name: RUN_ACTION, label: action.label }] : []),
+  ];
+
   return (
     <View
       {...pan.panHandlers}
       hitSlop={8}
       style={[styles.scrubberSlot, style]}
+      // Without this VoiceOver reads the texts inside and never finds the control.
+      accessible
       accessibilityRole="adjustable"
       accessibilityLabel={field.accessibilityLabel}
-      accessibilityValue={{ text: field.displayLabel }}
-      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      accessibilityValue={{ text: spokenStat(field) }}
+      accessibilityActions={accessibilityActions}
       onAccessibilityAction={(e) => {
         if (disabledRef.current) {
           onBlockedRef.current?.();
           return;
         }
-        controller.current.adjust(e.nativeEvent.actionName === 'increment');
+        const { actionName } = e.nativeEvent;
+        if (actionName === RUN_ACTION) controller.current.runAction();
+        else controller.current.adjust(actionName === 'increment');
       }}
     >
       <StatBody
@@ -443,14 +480,21 @@ export function MeterReadout({
     <View style={{ gap: 8 }}>
       {priorityLabel ? (
         <Text
+          maxFontSizeMultiplier={METER_MAX_FONT_SCALE}
           style={[MONO, SHADOW, styles.priorityLabel]}
-          className="uppercase text-ink-55"
+          className="uppercase text-ink-80"
         >
           {priorityLabel}
         </Text>
       ) : null}
       <View style={styles.row}>
-        <StatBody caption="EV" value={evLabel} style={styles.evCell} />
+        <View
+          accessible
+          accessibilityLabel={ev === null ? 'EV, no reading' : `EV ${evLabel}`}
+          style={styles.evSlot}
+        >
+          <StatBody caption="EV" value={evLabel} style={styles.evCell} />
+        </View>
         <ValueScrubber
           field={aperture}
           dragY={dragY}
@@ -476,12 +520,13 @@ export function MeterReadout({
       </View>
       {outOfRange ? (
         <Text
+          maxFontSizeMultiplier={METER_MAX_FONT_SCALE}
           style={[MONO, SHADOW]}
           className="text-center text-xs text-amber-400"
         >
           {/* The solved (unlocked) axis is the one that went out of range. */}
           {shutter.locked
-            ? '⚠ out of range (f/1–f/64)'
+            ? '⚠ out of range (ƒ/1–ƒ/64)'
             : '⚠ out of range (1/8000s–30s)'}
         </Text>
       ) : null}
@@ -511,21 +556,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     borderRadius: 16,
     borderCurve: 'continuous',
-    backgroundColor: 'rgba(255,255,255,0.055)',
+    backgroundColor: CELL_FILL,
   },
   scrubberSlot: {
     flex: 1,
     minWidth: 0,
   },
+  evSlot: { flex: 0.78, minWidth: 0 },
   evCell: {
-    flex: 0.78,
     backgroundColor: 'rgba(255,255,255,0.035)',
   },
   shutterSlot: { flex: 1.34 },
   caption: {
     fontSize: 11,
     lineHeight: 14,
-    letterSpacing: 1.8,
+    letterSpacing: 0.8,
   },
   value: {
     alignSelf: 'center',

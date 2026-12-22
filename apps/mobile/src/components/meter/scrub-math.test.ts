@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { SCRUB_COL_WIDTH, SCRUB_GAP, scrubLandingIndex } from './scrub-math';
+import {
+  adjacentIndex,
+  SCRUB_COL_WIDTH,
+  SCRUB_GAP,
+  scrubLandingIndex,
+} from './scrub-math';
 
 const COL = SCRUB_COL_WIDTH;
 const LEN = 8;
@@ -31,5 +36,23 @@ describe('scrubLandingIndex', () => {
 
   it('wraps backward off the start to the last value', () => {
     expect(scrubLandingIndex(0, -(COL + SCRUB_GAP), LEN, 1)).toBe(LEN - 1);
+  });
+});
+
+describe('adjacentIndex', () => {
+  const values = [{}, {}, {}];
+
+  it('moves one option', () => {
+    expect(adjacentIndex(values, 1, 1)).toBe(2);
+    expect(adjacentIndex(values, 1, -1)).toBe(0);
+  });
+
+  it('stops at both ends instead of looping', () => {
+    expect(adjacentIndex(values, 2, 1)).toBeNull();
+    expect(adjacentIndex(values, 0, -1)).toBeNull();
+  });
+
+  it('does not land on an action option', () => {
+    expect(adjacentIndex([{}, { action: true }], 0, 1)).toBeNull();
   });
 });

@@ -17,11 +17,17 @@ export function ShutterButton({ onPress }: ShutterButtonProps) {
       style={styles.ring}
     >
       <View style={styles.core}>
-        <Text style={styles.plus}>+</Text>
+        {/* An icon in a fixed-size core, so it does not grow with the text size. */}
+        <Text allowFontScaling={false} style={styles.plus}>
+          +
+        </Text>
       </View>
     </Pressable>
   );
 }
+
+/** Keeps the white ring and core apart from a white scene. */
+const EDGE = '0 0 5px rgba(0,0,0,0.6)';
 
 const styles = StyleSheet.create({
   // iOS-Camera shutter: a wide, thin ring with a clear gap to the filled core.
@@ -34,12 +40,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'transparent',
+    boxShadow: EDGE,
   },
   core: {
     width: 60,
     height: 60,
     borderRadius: 30,
     backgroundColor: '#fff',
+    boxShadow: EDGE,
     alignItems: 'center',
     justifyContent: 'center',
   },

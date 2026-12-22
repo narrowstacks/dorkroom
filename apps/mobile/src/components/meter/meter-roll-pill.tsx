@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BottomSheet } from '@/components/bottom-sheet';
 import { GlassPill } from '@/components/meter/glass-pill';
+import { METER_MAX_FONT_SCALE } from '@/components/meter/over-video';
 import { NeutralButton } from '@/components/neutral-button';
 import { useMeterRoll } from '@/hooks/use-meter-roll';
 import {
@@ -29,7 +30,11 @@ export function MeterRollPill() {
       >
         <GlassPill style={styles.pill}>
           <SymbolView name="film.fill" size={15} tintColor="#ffffff" />
-          <Text style={styles.pillText} numberOfLines={1}>
+          <Text
+            maxFontSizeMultiplier={METER_MAX_FONT_SCALE}
+            style={styles.pillText}
+            numberOfLines={1}
+          >
             {label}
           </Text>
           <SymbolView
