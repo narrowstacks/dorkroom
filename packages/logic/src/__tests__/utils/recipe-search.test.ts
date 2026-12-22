@@ -1168,6 +1168,9 @@ describe('searchRecipes', () => {
         (id) => id === 'delta400-xtol-100'
       );
       expect(ids('delta 100', saved)).toEqual([]);
+      // The number keeps its meaning with the developer typed in between.
+      expect(ids('delta xtol 100', saved)).toEqual([]);
+      expect(ids('delta 400 xtol 100', saved)).toEqual(['delta400-xtol-100']);
     });
   });
 

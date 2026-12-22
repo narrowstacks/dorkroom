@@ -37,6 +37,8 @@ const Tile: FC<{
   value: string | number;
   detail?: ReactNode;
   className?: string;
+  /** For the label and value, on a tile whose tint needs its own text colour. */
+  textClassName?: string;
   detailClassName?: string;
   /** Leave the tile to a sentence that already says the same thing. */
   hiddenFromScreenReaders?: boolean;
@@ -45,6 +47,7 @@ const Tile: FC<{
   value,
   detail,
   className,
+  textClassName,
   detailClassName,
   hiddenFromScreenReaders,
 }) => (
@@ -52,7 +55,12 @@ const Tile: FC<{
     aria-hidden={hiddenFromScreenReaders || undefined}
     className={cn(TILE, className)}
   >
-    <dt className="text-xs font-semibold uppercase tracking-wide text-tertiary">
+    <dt
+      className={cn(
+        'text-xs font-semibold uppercase tracking-wide text-tertiary',
+        textClassName
+      )}
+    >
       {label}
     </dt>
     <dd className="m-0 flex min-w-0 flex-col gap-0.5">
@@ -61,7 +69,8 @@ const Tile: FC<{
           'block font-bold leading-tight tabular-nums text-primary',
           isShortValue(value)
             ? 'whitespace-nowrap text-xl @min-[22rem]:text-2xl'
-            : 'text-base [overflow-wrap:anywhere]'
+            : 'text-base [overflow-wrap:anywhere]',
+          textClassName
         )}
       >
         {value}
@@ -146,6 +155,14 @@ export const RecipeReadout: FC<RecipeReadoutProps> = ({
   const isHigher = isHigherTemperature(temperature.temperatureF);
   const TemperatureIcon = isHigher ? ThermometerSun : ThermometerSnowflake;
 
+  // All of the tile's text, not only its detail: the darkroom and high-contrast
+  // themes fill a warm tile with the colour the page's text has.
+  const temperatureTextClass = isOffRoomTemperature
+    ? isHigher
+      ? 'text-[color:var(--color-temp-high-text)]'
+      : 'text-[color:var(--color-temp-low-text)]'
+    : undefined;
+
   return (
     <dl
       className={cn(
@@ -191,13 +208,8 @@ export const RecipeReadout: FC<RecipeReadoutProps> = ({
               : 'bg-[color:var(--color-temp-low-bg)] border-[color:var(--color-temp-low-border)] [border-style:var(--temp-low-border-style)]'
             : undefined
         }
-        detailClassName={
-          isOffRoomTemperature
-            ? isHigher
-              ? 'text-[color:var(--color-temp-high-text)]'
-              : 'text-[color:var(--color-temp-low-text)]'
-            : undefined
-        }
+        textClassName={temperatureTextClass}
+        detailClassName={temperatureTextClass}
       />
     </dl>
   );

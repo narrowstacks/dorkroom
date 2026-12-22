@@ -132,7 +132,7 @@ export function NavigationDropdown({
             const itemContent = (
               <>
                 <span
-                  className="flex size-8 items-center justify-center rounded-xl"
+                  className="nav-icon-tile flex size-8 items-center justify-center rounded-xl"
                   style={{
                     backgroundColor: isItemActive
                       ? 'rgba(var(--color-background-rgb), 0.2)'

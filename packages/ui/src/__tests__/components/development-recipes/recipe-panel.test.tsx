@@ -169,6 +169,16 @@ describe('RecipePanel', () => {
     ).not.toBeNull();
   });
 
+  it('gives all the text of a warm temperature the colour its tint needs', () => {
+    // The page's own text colours match the tint in darkroom and high contrast.
+    renderPanel([make('warm', { temperatureC: 24, temperatureF: 75.2 })]);
+    const warm = tile('Temp');
+    const needed = 'text-[color:var(--color-temp-high-text)]';
+    expect(within(warm).getByText('Temp')).toHaveClass(needed);
+    expect(within(warm).getByText(/^75/)).toHaveClass(needed);
+    expect(warm.querySelector('.text-primary, .text-tertiary')).toBeNull();
+  });
+
   it('reads the time in one announcement', () => {
     renderPanel([single]);
     expect(

@@ -351,6 +351,7 @@ export function useRecipeWorkbench(url: RecipeUrlBinding) {
   /** A confirmed delete removes the button that opened the dialog. */
   const confirmDelete = () => {
     const deleted = modals.deleteConfirmRecipe;
+    if (!actions.confirmDeleteCustomRecipe()) return;
     // Keep the pair on screen: it may have been reached only through this recipe.
     if (deleted && openView && recipeIdOf(deleted) === recipeIdOf(openView)) {
       applyChoice({
@@ -360,7 +361,6 @@ export function useRecipeWorkbench(url: RecipeUrlBinding) {
         openRecipeId: null,
       });
     }
-    void actions.confirmDeleteCustomRecipe();
     setFocusRequest({ target: 'heading' });
   };
 

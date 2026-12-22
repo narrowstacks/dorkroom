@@ -13,6 +13,7 @@ export interface RecipeListProps {
   onSelect: (view: DevelopmentCombinationView) => void;
   /** The film's box speed, so a row can read "box speed" or "push +1". */
   boxIso?: number;
+  className?: string;
 }
 
 /** A film and developer pair's recipes, by dilution and EI, each with its time. */
@@ -21,11 +22,12 @@ export const RecipeList: FC<RecipeListProps> = ({
   currentId,
   onSelect,
   boxIso,
+  className,
 }) => {
   const { unit } = useTemperature();
   if (rows.length === 0) return null;
   return (
-    <>
+    <div className={className}>
       <SharedTemperatureNote rows={rows} />
       <RecipeOptionList
         label="Recipes for this film and developer"
@@ -33,6 +35,6 @@ export const RecipeList: FC<RecipeListProps> = ({
         currentValue={currentId}
         onSelect={(_value, index) => onSelect(rows[index].view)}
       />
-    </>
+    </div>
   );
 };

@@ -12,6 +12,7 @@ const SCOPES: ReadonlyArray<{ id: RecipeScope; label: string }> = [
 export interface RecipeScopeFilterProps {
   value: RecipeScope;
   onChange: (scope: RecipeScope) => void;
+  className?: string;
 }
 
 /**
@@ -22,11 +23,13 @@ export interface RecipeScopeFilterProps {
 export const RecipeScopeFilter: FC<RecipeScopeFilterProps> = ({
   value,
   onChange,
+  className,
 }) => (
   <RecipeChoiceChips
     label="Show recipes"
     options={SCOPES}
     value={value}
     onChange={onChange}
+    className={className}
   />
 );

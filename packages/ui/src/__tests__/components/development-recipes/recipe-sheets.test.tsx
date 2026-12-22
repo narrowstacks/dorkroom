@@ -214,6 +214,21 @@ describe('RecipePickerSheet', () => {
   });
 });
 
+describe('RecipePickerSheet reopened while it slides out', () => {
+  it('starts with an empty filter', async () => {
+    const user = userEvent.setup();
+    render(<PickerHarness />);
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    await user.type(await screen.findByRole('searchbox'), 'kodak');
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    expect(screen.getByRole('searchbox')).toHaveValue('');
+    expect(
+      screen.getByRole('button', { name: /Ilford HP5 Plus/ })
+    ).toBeInTheDocument();
+  });
+});
+
 describe('RecipePickerSheet with recipe rows', () => {
   it('filters rows by label and keeps duplicates apart and the chip on', async () => {
     const user = userEvent.setup();
