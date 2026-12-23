@@ -62,6 +62,7 @@ enforces it. Rules and suppressions: the `react-doctor` skill.
 
 **Packages** (read before modifying):
 
+- `docs/agents/` - Detail files the ones below point to, by task
 - `packages/logic/CLAUDE.md` - TanStack Query/Form patterns, mutations, schemas
 - `packages/ui/CLAUDE.md` - Component patterns, Tailwind, accessibility
 - `packages/api/CLAUDE.md` - API types, Raw vs Transformed types, error handling

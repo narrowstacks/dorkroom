@@ -101,7 +101,8 @@ function Tile({ item }: { item: FavoritesBarItem }) {
  * the tab bar (and the timer pill while a run is going), so the user's tools
  * stay under the thumb while the results scroll behind it. It is rendered
  * AFTER Home's scroll view, as an absolutely positioned sibling, so the scroll
- * view stays the screen's first subview (see "Large titles" in CLAUDE.md).
+ * view stays the screen's first subview (see
+ * docs/agents/mobile/tabs-and-headers.md).
  *
  * Its bottom comes from this screen's own insets (`SafeAreaListener`, like the
  * stage panel: the root provider does not know the tab bar or the pill), and

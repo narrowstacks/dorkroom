@@ -1,8 +1,8 @@
 // An incoming search (`dorkroom://search?q=...`) is an EVENT, not route params:
 // the same query twice must fill the box twice, and the screen that ends up
-// visible may be any of several Home instances (see "Legacy paths" in
-// CLAUDE.md). `redirectSystemPath` records the event here and every mounted
-// Home applies it when `seq` changes. A plain module-level store read with
+// visible may be any of several Home instances (see
+// docs/agents/mobile/routes-and-links.md). `redirectSystemPath` records the
+// event here and every mounted Home applies it when `seq` changes. A plain module-level store read with
 // `useSyncExternalStore`, the same shape as `timer-store.ts`: no provider, no
 // native imports.
 import { normalizeLinkQuery } from '@/lib/home/query-link';

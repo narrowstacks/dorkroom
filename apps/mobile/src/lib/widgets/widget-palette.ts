@@ -6,7 +6,7 @@
 // Home Screen beside the wallpaper and other apps' widgets, which nothing
 // dims, and its look is fixed until the app next pushes, so a red widget would
 // stay red after the mode was switched off from Control Center with the app
-// closed. See "Widgets" in CLAUDE.md.
+// closed. See docs/agents/mobile/native-extensions.md.
 import { ACCENT, type AccentColor } from '@/theme/accents';
 
 export interface WidgetPalette {

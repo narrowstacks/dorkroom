@@ -52,7 +52,7 @@ describe('Control Center control kinds', () => {
     const swift = read('SafelightControl.swift');
     expect(swift).toContain('static let onKey = "safelightOn"');
     expect(swift).toContain('static let changedAtKey = "safelightChangedAt"');
-    // Never "paper safe" (see CLAUDE.md, Safelight mode).
+    // Never "paper safe" (see docs/agents/mobile/safelight.md).
     expect(swift.toLowerCase()).not.toContain('paper safe');
     expect(swift).toContain('Label("Safelight mode"');
   });

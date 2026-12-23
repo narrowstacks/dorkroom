@@ -288,8 +288,8 @@ describe('tab layout', () => {
       layout.indexOf('</NativeTabs.Trigger>', start)
     );
     // The search role gives Search its own button when the bar shrinks (see
-    // the tabs notes in CLAUDE.md). A system item without its own icon and
-    // label shows the stock icon and the route name "(home)" as its title.
+    // docs/agents/mobile/tabs-and-headers.md). A system item without its own
+    // icon and label shows the stock icon and the route name "(home)" as its title.
     expect(trigger).toMatch(
       /^<NativeTabs\.Trigger name="\(home\)" role="search">/
     );

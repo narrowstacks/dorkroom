@@ -54,7 +54,8 @@ export function redirectSystemPath({
     if (search.query !== null) {
       if (initial) return search.path;
       // Warm: the linking action carries `pop` down to the Search tab's stack,
-      // so Home is reused even with Settings on top (see CLAUDE.md).
+      // so Home is reused even with Settings on top (see
+      // docs/agents/mobile/routes-and-links.md).
       pushSearchLink(search.query);
       return search.path;
     }

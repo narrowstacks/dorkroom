@@ -47,6 +47,8 @@ changing it:
 - `api/CLAUDE.md` — Vercel serverless functions, Supabase proxy endpoints
 - `apps/mobile/CLAUDE.md` — iOS conventions, build-vs-reload decision guide
 
+Each of them says which detail files in `docs/agents/` to read for which task.
+
 `docs/pages.md` lists every page and what it must do. `docs/API.md` is the
 public REST reference for `api.dorkroom.art`.
 
