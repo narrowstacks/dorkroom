@@ -80,7 +80,8 @@ Read these (from the repo root) first:
 | `docs/agents/ui-pages.md` | adding a page, changing its title or header actions, or building a results table or list |
 
 Every interactive element gets the `focus-visible` indicator from `ui-design.md`.
-Each page has exactly one `h1`, rendered by `PageTitleBar`.
+Every tool page has exactly one `h1`, rendered by `PageTitleBar`, except
+`/development`, whose toolbar carries it.
 
 ### Color
 
