@@ -54,7 +54,13 @@ export function LabeledTextField({
         textAlignVertical={multiline ? 'top' : undefined}
         // Grows to a few lines, then scrolls inside itself: the caret line is always
         // in the box, which the sheet keeps above the keyboard.
-        style={multiline ? { minHeight: 88, maxHeight: 132 } : undefined}
+        // One line: `text-base` sets a line height, and iOS draws the text below
+        // the middle of the line it makes.
+        style={
+          multiline
+            ? { minHeight: 88, maxHeight: 132 }
+            : { minHeight: 48, lineHeight: 0 }
+        }
         className="rounded-xl border-hw border-line bg-surface px-4 py-3 text-base text-white"
       />
     </View>
