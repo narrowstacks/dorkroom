@@ -5,7 +5,7 @@
 # Builds are opt-in, through a marker in the commit subject: [deploy] for
 # production, [preview] for everything else. That lets a batch of PRs merge
 # without a deployment per merge; the final [deploy] commit ships everything
-# since the last one. CLAUDE.md ("Vercel Builds") says when to mark a commit.
+# since the last one. The vercel-deploys skill says when to mark a commit.
 #
 # The markers are per environment so that a preview request can never ship: a
 # lone [preview] commit becomes the squash subject on main, where only [deploy]

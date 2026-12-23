@@ -5,7 +5,7 @@ components and shares `@dorkroom/logic` instead.
 
 ## Before You Start
 
-1. **Check current Tailwind CSS 4 docs** (Context7 when connected) before making changes
+1. **Check the current official Tailwind CSS 4 docs** before making changes
 2. **Watch for circular dependencies** between @dorkroom packages
 
 ## Structure

@@ -12,7 +12,7 @@ skill (`.claude/skills/ios-build/`). Read it before testing on a device.
 
 ## Before you start
 
-- Check current docs (Context7 when connected) for Expo, Expo Router,
+- Check the current official docs for Expo, Expo Router,
   NativeWind, React Native, `react-native-screens` and
   `react-native-vision-camera` before changing how they are used. Several traps
   below are pinned to specific versions (expo-router 57, react-native-screens
