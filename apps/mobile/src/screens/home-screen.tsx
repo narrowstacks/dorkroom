@@ -214,7 +214,8 @@ export function HomeScreen() {
   return (
     // The favorites row comes AFTER the scroll view, absolutely positioned, so
     // `Screen`'s scroll view stays the root's first subview (the chain UIKit
-    // and react-native-screens search; see "Large titles" in CLAUDE.md).
+    // and react-native-screens search; see
+    // docs/agents/mobile/tabs-and-headers.md).
     <>
       <Screen
         onScroll={onScroll}

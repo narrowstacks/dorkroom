@@ -9,8 +9,8 @@
  *    and the global budget on the card renders' catalogue lookups.
  *  - `scripts/unkey-keys.ts`: per-key tier limits and namespace bootstrap.
  *
- * The per-key tier limits are also quoted in `docs/API.md`, `api/CLAUDE.md`
- * and `packages/api/CLAUDE.md`; `utils/__tests__/rateLimitPolicy.test.ts`
+ * The per-key tier limits are also quoted in `docs/API.md`, `docs/agents/api/`
+ * and `docs/agents/api-client.md`; `utils/__tests__/rateLimitPolicy.test.ts`
  * fails if those copies drift from the values here. `api/docs.ts` renders
  * them straight from this module.
  *

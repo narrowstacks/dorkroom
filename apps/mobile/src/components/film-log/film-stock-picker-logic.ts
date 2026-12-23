@@ -1,6 +1,6 @@
 // Pure grouping/filtering + save-guard logic for the film stock picker.
 // Kept free of React so it's covered by fast, colocated vitest tests
-// (see apps/mobile/CLAUDE.md "Testing reality").
+// (see apps/mobile/CLAUDE.md "Quality gate").
 import type { FilmRoll, FilmStock } from '@/schemas/film-log.schema';
 
 export interface FilmSection {

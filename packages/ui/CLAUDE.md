@@ -72,8 +72,15 @@ Use `lucide-react` with `className` for sizing:
 
 ## Design conventions
 
-New components must follow these scales. When an existing component
-disagrees, prefer the scale for new code; don't mass-refactor.
+Read these (from the repo root) first:
+
+| File | Read it when |
+| --- | --- |
+| `docs/agents/ui-design.md` | writing or restyling a component: the radius, type, spacing, elevation, motion and focus-ring scales |
+| `docs/agents/ui-pages.md` | adding a page, changing its title or header actions, or building a results table or list |
+
+Every interactive element gets the `focus-visible` indicator from `ui-design.md`.
+Each page has exactly one `h1`, rendered by `PageTitleBar`.
 
 ### Color
 
@@ -91,103 +98,6 @@ disagrees, prefer the scale for new code; don't mass-refactor.
   classes. Hover surfaces a monochrome theme could paint invisible
   (`hover:bg-hover-surface`) are guarded by
   `apps/dorkroom/src/styles/__tests__/hover-contrast.test.ts`.
-
-### Radius
-
-| Element | Class |
-|---|---|
-| Cards (ToolCard, CalculatorCard) | `rounded-2xl` |
-| Buttons, inputs, icon tiles | `rounded-xl` (the 28px title-bar tile: `rounded-lg`) |
-| Badges, tags, small controls | `rounded-lg` |
-| Modals, dialogs | `rounded-2xl` |
-| Large hero/preview panels (border calculator) | `rounded-3xl` |
-| Pills, avatars, FABs | `rounded-full` |
-
-### Type
-
-| Role | Classes |
-|---|---|
-| Tool page title (`PageTitleBar`) | `text-lg font-semibold tracking-tight` |
-| Content page title (settings, privacy, 404) | `text-3xl md:text-4xl font-semibold tracking-tight` |
-| Section heading | `text-xl font-semibold` |
-| Card title | `font-semibold` (base size) |
-| Body / descriptions | `text-sm` |
-| Captions, labels, eyebrows | `text-xs` (never `text-[10px]`) |
-
-Weights: `font-medium` = emphasis, `font-semibold` = headings,
-`font-bold` = stat values only.
-
-### Spacing
-
-- Card padding: `p-4` (default) / `p-5` (roomy) / `p-3.5 sm:p-4` (compact).
-- Grid gaps: `gap-4` (page sections: `gap-4 lg:gap-6`).
-- Icon-to-text: `gap-3` or `gap-4`.
-
-### Elevation
-
-`shadow-lg` = hover lift, `shadow-xl` = overlays. Resting surfaces get a border
-(`border-[color:var(--color-border-secondary)]`), not a shadow.
-
-Note on `shadow-subtle`: several existing components carry this class, but no
-`--shadow-subtle` token exists, so Tailwind emits no shadow rule for it. It
-survives only as a selector hook for one darkroom-theme rule in `theme.css`.
-Don't reach for it in new code expecting a visible shadow.
-
-### Motion and focus
-
-- Transitions only (`transition-colors` / `transition-all`, default duration).
-- The high-contrast and darkroom themes, plus the user's
-  `data-animations-disabled="true"` setting, kill every animation and transition
-  globally with `!important` (`styles/utilities.css`). So does the OS
-  `prefers-reduced-motion: reduce` setting, which also overrides an in-app
-  opt-in. Never rely on motion to convey state.
-- Interactive elements: `focus-visible:outline-none focus-visible:ring-2
-  focus-visible:ring-[color:var(--color-focus-ring)]`. Never bare
-  `focus:` rings; never remove an outline without adding a ring.
-  `--color-focus-ring` is a dedicated token (not `--color-border-primary`) so
-  the ring stays at 3:1 or better against the surface in every theme. The
-  dark/light border tokens are translucent and fail contrast for focus
-  indicators.
-- Scroll containers that take focus use an outline (`focus-visible:outline-2
-  focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--color-focus-ring)]`),
-  not a ring: an inset ring is a box shadow painted under the content, so the
-  cards or rows hide most of it. Where a sticky header or full-bleed rows would
-  still cover the outline (the films table), draw it on the bordered wrapper
-  with a `has-[…:focus-visible]:outline-*` variant instead.
-
-## Page titles
-
-Every tool page has exactly one `h1`, rendered by `PageTitleBar`
-(`@dorkroom/ui/calculator`): a 28px accent tile, the title, an info button
-that toggles the description (collapsed by default; no description, no
-button) and Share/Reset at the end of the row. It has no card frame. Two
-placements:
-
-- **Title bar (default).** `CalculatorLayout` renders it through
-  `CalculatorPageHeader` above the grid; a page without the layout renders
-  `CalculatorPageHeader` itself. The first card starts `mt-4` below it.
-  `eyebrow` shows after the title from `sm` up; `children` is an extra row
-  under it.
-- **Fused into the first card (opt-in).** For layout-heavy pages whose first
-  card is the obvious home for the title (today: `/border`, both layouts).
-  Pass `titleInCard` to `CalculatorLayout` (it then renders no header and
-  takes no title props) and render `<PageTitleBar>` as the first child of that
-  card, with `onShare`/`onReset` on it when the page has header actions.
-  Never render both placements: one `h1` per page. If the host card can be
-  absent (e.g. no calculation yet), render the `PageTitleBar` in its place so
-  the `h1` survives.
-
-New tool pages use one of these two, not a bespoke heading. The one
-existing exception is `/development`, whose toolbar
-(`DevelopmentActionsBar`) carries the `h1` beside the result count.
-
-## Results lists
-
-`/films` uses `components/results/` (`ResultsFrame`, `ResultsEmpty`, the table
-heads, `VirtualTableSpacer`, the error boundary) and `lib/virtualization.ts`.
-A table or list goes inside `ResultsFrame`, so the page gradient never shows
-behind it. `/development` is not a results list: it is a workbench of pickers
-and one recipe panel, built from `development-recipes/`.
 
 ## Accessibility
 

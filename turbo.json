@@ -122,7 +122,8 @@
         "apps/dorkroom/legacy-css.ts",
         "README.md",
         "docs/API.md",
-        "packages/api/CLAUDE.md",
+        "docs/agents/api/**",
+        "docs/agents/api-client.md",
         "vitest.config.ts"
       ]
     }
