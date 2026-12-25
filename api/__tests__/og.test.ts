@@ -223,7 +223,12 @@ describe('og handler - film detail', () => {
     const own = await draw(ADOX.data);
     expect((await draw([aliased, ...ADOX.data])).equals(own)).toBe(true);
     // An alias on its own still finds the film.
-    expect((await draw([aliased])).equals(own)).toBe(false);
+    const alias = await draw([aliased]);
+    expect(alias.equals(own)).toBe(false);
+    // Two films with the alias: the same one either way round, as on the page.
+    const later = { ...aliased, slug: 'adox-zz', name: 'Later 50' };
+    expect((await draw([later, aliased])).equals(alias)).toBe(true);
+    expect((await draw([aliased, later])).equals(alias)).toBe(true);
   });
 
   it('falls back to the prettified slug when the API fails', async () => {
