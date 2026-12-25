@@ -11,6 +11,7 @@ import { reciprocityCalculatorLink } from '../../schemas/reciprocity-calculator.
 import { getKnownCombinationDilution } from '../combination-dilution';
 import { sameDilution } from '../dilution-parser';
 import { calculatePushPull } from '../exposure-calculations';
+import { buildFilmSlugIndex, getAllSlugsForFilm } from '../film-alias-resolver';
 import { buildFilmRecipeIndex, getFilmRecipeCount } from '../film-recipes';
 import { calculateReciprocity } from '../reciprocity-calculations';
 import {
@@ -156,6 +157,7 @@ export function getCatalog(data: HomeSearchData): Catalog {
     );
   }
 
+  const slugIndex = buildFilmSlugIndex(data.films ?? []);
   const filmBySlug = new Map<string, FilmEntry>();
   const films = (data.films ?? []).map((film) => {
     const entry: FilmEntry = {
@@ -163,7 +165,7 @@ export function getCatalog(data: HomeSearchData): Catalog {
       name: `${film.brand} ${film.name}`,
       ...filmNames(film),
       recipes: getFilmRecipeCount(filmIndex, film.slug),
-      ownRecipes: [film.slug, ...film.aliases.map((a) => a.slug)].reduce(
+      ownRecipes: getAllSlugsForFilm(film, slugIndex).reduce(
         (n, slug) => n + (ownRecipes.get(slug) ?? 0),
         0
       ),
@@ -172,8 +174,9 @@ export function getCatalog(data: HomeSearchData): Catalog {
       ).size,
       factor: filmFactor(film),
     };
-    filmBySlug.set(film.slug, entry);
-    for (const alias of film.aliases) filmBySlug.set(alias.slug, entry);
+    for (const slug of getAllSlugsForFilm(film, slugIndex)) {
+      filmBySlug.set(slug, entry);
+    }
     return entry;
   });
 

@@ -301,6 +301,27 @@ describe('isoToApply aliases', () => {
   });
 });
 
+it("isoToApply ignores another film's recipes when an alias is its slug", () => {
+  const owner = film({ uuid: 'o1', slug: 'plus-200' });
+  const claimant = film({
+    uuid: 'c1',
+    slug: 'kodacolor-200',
+    aliases: [{ slug: 'plus-200', name: 'Plus 200' }],
+  });
+  const recipes = [
+    combo({ filmSlug: 'plus-200', filmStockId: 'o1', shootingIso: 800 }),
+  ];
+  for (const listed of [
+    [owner, claimant],
+    [claimant, owner],
+  ]) {
+    const isoFor = (wanted: typeof owner) =>
+      isoToApply({ iso: '800', film: wanted, films: listed, recipes });
+    expect(isoFor(owner)).toBe('800');
+    expect(isoFor(claimant)).toBeUndefined();
+  }
+});
+
 describe('clearsOpeningIso', () => {
   it('clears the ISO the opening set while it is still in place', () => {
     expect(clearsOpeningIso({ openingIso: '400', currentIso: '400' })).toBe(

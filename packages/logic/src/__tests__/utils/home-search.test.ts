@@ -10,6 +10,7 @@ import {
   searchHome,
   suggestHome,
 } from '../../utils/home-search';
+import { getCatalog } from '../../utils/home-search/catalog';
 import {
   developer,
   film,
@@ -1846,6 +1847,38 @@ describe('rebrand families', () => {
       };
       expect(answer('zed 100 30s', data).title).toMatch(/^Second Zed 100 Two/);
     });
+  });
+
+  it("never reads a film's own slug as another film's alias", () => {
+    const films = [
+      film('kodak-plus', 'Kodak', 'Plus 200', 'bw', 200, null),
+      film(
+        'kodak-kodacolor',
+        'Kodak',
+        'Kodacolor 200',
+        'bw',
+        200,
+        null,
+        false,
+        [{ name: 'Kodak Plus 200', slug: 'kodak-plus' }]
+      ),
+    ];
+    const combinations = [row('p', 'kodak-plus', 'kodak-xtol', 200, '1', 7)];
+    for (const listed of [films, films.toReversed()]) {
+      const catalog = getCatalog({
+        films: listed,
+        developers: FIXTURE_DEVELOPERS,
+        combinations,
+      });
+      expect(catalog.filmBySlug.get('kodak-plus')?.film).toBe(films[0]);
+      const own = catalog.films.map((e) => [
+        e.film.slug,
+        e.ownRecipes,
+        e.recipes,
+      ]);
+      expect(own).toContainEqual(['kodak-plus', 1, 1]);
+      expect(own).toContainEqual(['kodak-kodacolor', 0, 0]);
+    }
   });
 
   it('reads the push from the box speed of the film asked about', () => {

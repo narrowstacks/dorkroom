@@ -663,6 +663,44 @@ describe('useDevelopmentRecipes', () => {
     });
   });
 
+  it.each([
+    ['in order', false],
+    ['reversed', true],
+  ])(
+    "does not list a film's recipes under one that has its slug as an alias, %s",
+    (_name, isReversed) => {
+      const owner = mockFilms[0];
+      const claimant: Film = {
+        ...mockFilms[1],
+        aliases: [{ slug: owner.slug, name: 'HP5 Plus' }],
+      };
+      const films = isReversed ? [claimant, owner] : [owner, claimant];
+      queryClient.setQueryData(queryKeys.films.list(), films);
+      queryClient.setQueryData(queryKeys.combinations.list(), [
+        createCombination({
+          uuid: 'own',
+          filmSlug: owner.slug,
+          filmStockId: owner.slug,
+          shootingIso: 1600,
+        }),
+      ]);
+      const { result } = renderHook(() => useDevelopmentRecipes(), { wrapper });
+      const { getCombinationsForFilm, getFilmById } = result.current;
+      expect(getFilmById(owner.slug)?.uuid).toBe(owner.uuid);
+      expect(getCombinationsForFilm(owner.slug)).toHaveLength(1);
+      expect(getCombinationsForFilm(claimant.slug)).toHaveLength(0);
+
+      act(() => result.current.setSelectedFilm(claimant));
+      expect(result.current.filteredCombinations).toHaveLength(0);
+      expect(
+        result.current.getAvailableISOs().map(({ value }) => value)
+      ).not.toContain('1600');
+
+      act(() => result.current.setSelectedFilm(owner));
+      expect(result.current.filteredCombinations).toHaveLength(1);
+    }
+  );
+
   describe('ISO filtering without a film', () => {
     it('filters on a numeric ISO with no film selected', () => {
       const { result } = renderHook(() => useDevelopmentRecipes(), { wrapper });

@@ -207,6 +207,25 @@ describe('og handler - film detail', () => {
     expect(withData.equals(slugOnly)).toBe(false);
   });
 
+  it('draws the film that owns the slug, not one with it as an alias', async () => {
+    const aliased = {
+      ...ADOX.data[0],
+      slug: 'adox-other',
+      name: 'Other 400',
+      iso_speed: 400,
+    };
+    const draw = (films: unknown[]) => {
+      stubFetch(() =>
+        Promise.resolve(jsonResponse(JSON.stringify({ data: films })))
+      );
+      return renderCard({ route: '/films', film: 'adox-chs-100-ii' });
+    };
+    const own = await draw(ADOX.data);
+    expect((await draw([aliased, ...ADOX.data])).equals(own)).toBe(true);
+    // An alias on its own still finds the film.
+    expect((await draw([aliased])).equals(own)).toBe(false);
+  });
+
   it('falls back to the prettified slug when the API fails', async () => {
     const empty = await renderCard({
       route: '/films',
@@ -1346,7 +1365,7 @@ describe('og handler - catalogue lookups bypass the public API limiter', () => {
     expect(calls).toHaveLength(1);
     const [input, init] = calls[0] ?? [];
     expect(String(input)).toBe(
-      `${ENDPOINT}/functions/v1/films?slug=adox-chs-100-ii&limit=1`
+      `${ENDPOINT}/functions/v1/films?slug=adox-chs-100-ii`
     );
     const headers = outboundHeaders(init);
     expect(headers.get('authorization')).toBe(`Bearer ${API_KEY}`);
@@ -1399,7 +1418,7 @@ describe('og handler - catalogue lookups bypass the public API limiter', () => {
       ([input]) => !isFontRequest(String(input))
     );
     expect(calls.map(([input]) => String(input))).toEqual([
-      'https://dorkroom.art/api/films?slug=adox-chs-100-ii&limit=1',
+      'https://dorkroom.art/api/films?slug=adox-chs-100-ii',
     ]);
     const headers = outboundHeaders(calls[0]?.[1]);
     expect(headers.get('authorization')).toBeNull();
