@@ -60,9 +60,9 @@ export function ConfirmModal({
 
   // The shared Modal owns the portal, backdrop, scroll lock and Escape. The
   // confirm keeps its own compact panel (max-w-sm, p-5) and heading, and
-  // lays the body out itself. The body's height cap and overflow clip are
-  // both lifted: the clip would cut off the footer buttons' focus rings at
-  // the panel edge, and keeping the cap without the clip would let a long
+  // lays the body out itself. The height caps and the body's overflow clip
+  // are lifted: the clip would cut off the footer buttons' focus rings at
+  // the panel edge, and keeping a cap without the clip would let a long
   // message spill past the panel on short screens.
   return (
     <Modal
@@ -71,7 +71,7 @@ export function ConfirmModal({
       size="sm"
       hideCloseButton
       ariaLabelledBy={titleId}
-      className="max-w-sm p-5"
+      className="max-h-none max-w-sm p-5"
       bodyClassName="max-h-none overflow-visible"
       returnFocus={returnFocus}
     >
