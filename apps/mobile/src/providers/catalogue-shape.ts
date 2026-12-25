@@ -9,24 +9,31 @@
 // it, so an update that leaves the rows alone keeps the offline catalogue.
 import type { Combination, Developer, Film } from '@dorkroom/api';
 
-/** The name of a field's type. A type not listed resolves to `never`: add it. */
-type FieldKind<T> = [T] extends [string]
-  ? 'string'
-  : [T] extends [number]
-    ? 'number'
-    : [T] extends [boolean]
-      ? 'boolean'
-      : [T] extends [string | null]
-        ? 'string | null'
-        : [T] extends [number | null]
-          ? 'number | null'
-          : [T] extends [string[]]
-            ? 'string[]'
-            : [T] extends [string[] | null]
-              ? 'string[] | null'
-              : [T] extends [Array<infer Row extends object>]
-                ? readonly [RowFields<Row>]
-                : never;
+/** Whether two types are the same, so `'a' | 'b'` is not taken for `string`. */
+type Is<T, U> = [T] extends [U] ? ([U] extends [T] ? true : false) : false;
+
+/**
+ * The name of a field's type. A type not listed resolves to `never`: add it. A
+ * field narrowed to certain values is one, so name those values.
+ */
+type FieldKind<T> =
+  Is<T, string> extends true
+    ? 'string'
+    : Is<T, number> extends true
+      ? 'number'
+      : Is<T, boolean> extends true
+        ? 'boolean'
+        : Is<T, string | null> extends true
+          ? 'string | null'
+          : Is<T, number | null> extends true
+            ? 'number | null'
+            : Is<T, string[]> extends true
+              ? 'string[]'
+              : Is<T, string[] | null> extends true
+                ? 'string[] | null'
+                : [T] extends [Array<infer Row extends object>]
+                  ? readonly [RowFields<Row>]
+                  : never;
 
 type RowFields<T> = {
   readonly [K in keyof Required<T>]: FieldKind<T[K]>;
