@@ -9,7 +9,6 @@ import {
 } from '@dorkroom/ui/development-recipes';
 import { SlidersHorizontal } from 'lucide-react';
 import {
-  type RefObject,
   useEffect,
   useImperativeHandle,
   useMemo,
@@ -39,23 +38,19 @@ import {
   WorkbenchSkeleton,
 } from './workbench-shared';
 
-/** Why a sheet has nothing to show yet, or blank once the catalogue is here. */
-const catalogueStatus = (wb: RecipeWorkbench) => {
-  if (wb.isLoaded) return '';
-  return wb.loadFailed
-    ? 'The recipe catalogue did not load.'
-    : 'Loading recipes…';
-};
-
-/** The status in place of "No recipes match", with a Retry the page's can't be. */
-function SearchSheetStatus({
+/**
+ * Why a sheet has nothing to show yet, with a Retry of its own, because the
+ * page's is out of reach behind it.
+ */
+function SheetCatalogueStatus({
   wb,
-  inputRef,
+  onRetryGone,
 }: {
   wb: RecipeWorkbench;
-  inputRef: RefObject<HTMLInputElement | null>;
+  /** Moves focus on, after a Retry that worked removed itself. */
+  onRetryGone: () => void;
 }) {
-  const hasFailed = wb.loadFailed && !wb.isLoaded;
+  const hasFailed = wb.loadFailed;
   // A Retry that works removes itself, which would leave focus on nothing.
   const hadFailed = useRef(hasFailed);
   useEffect(() => {
@@ -64,15 +59,21 @@ function SearchSheetStatus({
       !hasFailed &&
       document.activeElement === document.body
     ) {
-      inputRef.current?.focus();
+      onRetryGone();
     }
     hadFailed.current = hasFailed;
-  }, [hasFailed, inputRef]);
+    // Only the Retry going away should do this, not a new callback.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasFailed]);
   return (
     <>
       {/* Mounted while empty: a live region added with its text can be skipped. */}
       <output className="block shrink-0 px-2 text-sm text-primary empty:hidden">
-        {catalogueStatus(wb)}
+        {wb.isLoaded
+          ? ''
+          : hasFailed
+            ? 'The recipe catalogue did not load.'
+            : 'Loading recipes…'}
       </output>
       {hasFailed && (
         <div className="shrink-0 px-0.5">
@@ -134,18 +135,20 @@ export function WorkbenchPhoneLayout({
   const menuRef = useRef<HTMLButtonElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [focusRowRequest, setFocusRowRequest] = useState(0);
+  const focusPickerRow = () => setFocusRowRequest((count) => count + 1);
   const pickerProps = {
     focusRowRequest,
-    emptyText:
-      catalogueStatus(wb) ||
-      (wb.scope === 'all'
+    // Blank until the catalogue is here: the status above the list says why.
+    emptyText: !wb.isLoaded
+      ? ''
+      : wb.scope === 'all'
         ? 'No recipes to choose from.'
-        : `No ${wb.scope} recipes to choose from.`),
+        : `No ${wb.scope} recipes to choose from.`,
     children: (
-      <WorkbenchScopeNote
-        wb={wb}
-        onShowAll={() => setFocusRowRequest((count) => count + 1)}
-      />
+      <>
+        <SheetCatalogueStatus wb={wb} onRetryGone={focusPickerRow} />
+        <WorkbenchScopeNote wb={wb} onShowAll={focusPickerRow} />
+      </>
     ),
   };
   // Start over lands on Film, which is a button here.
@@ -328,7 +331,10 @@ export function WorkbenchPhoneLayout({
         }
         emptyText={wb.searchEmptyText}
       >
-        <SearchSheetStatus wb={wb} inputRef={searchInputRef} />
+        <SheetCatalogueStatus
+          wb={wb}
+          onRetryGone={() => searchInputRef.current?.focus()}
+        />
       </RecipeSearchSheet>
       <WorkbenchPhoneMenu
         wb={wb}

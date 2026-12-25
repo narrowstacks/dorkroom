@@ -19,6 +19,7 @@ import {
   CUSTOM_ID,
   CUSTOM_ON_CATALOGUE,
   CUSTOM_ORPHAN,
+  CUSTOM_ORPHAN_ID,
   CUSTOM_OWN_FILM,
   CUSTOM_OWN_ID,
   developerPicker,
@@ -857,6 +858,54 @@ describe('when the catalogue fails to load', () => {
     expect(await panelHeading()).toHaveTextContent('Kodak XTOL');
   }, 20000);
 
+  it('keeps working when only a refresh fails, with a quiet Retry (#782)', async () => {
+    const client = createClient();
+    seedCatalogue(client);
+    renderWorkbench({ client });
+    await prompt();
+    const failing = failingFetch();
+    vi.stubGlobal('fetch', failing);
+    // Not awaited: the API client retries first, and the page must cope.
+    act(() => void client.refetchQueries());
+    await screen.findByText(/recipes could not be updated/, undefined, {
+      timeout: 15000,
+    });
+    expect(screen.queryByText(/did not load/)).toBeNull();
+    expect(button('Import recipe')).toBeVisible();
+    fireEvent.change(search(), { target: { value: 'hp5 xtol' } });
+    await screen.findByRole('list', { name: 'Search results' });
+
+    // A Retry that fails keeps focus, and one that works hands it on.
+    const retry = button('Retry');
+    retry.focus();
+    const fetched = failing.mock.calls.length;
+    fireEvent.click(retry);
+    await screen.findByRole('button', { name: 'Retrying…' });
+    expect(document.activeElement).toBe(retry);
+    await waitFor(() =>
+      expect(failing.mock.calls.length).toBeGreaterThan(fetched)
+    );
+    await screen.findByRole('button', { name: 'Retry' }, { timeout: 15000 });
+    expect(document.activeElement).toBe(retry);
+
+    act(() => seedCatalogue(client));
+    await waitFor(() =>
+      expect(screen.queryByText(/could not be updated/)).toBeNull()
+    );
+    await waitFor(() => expect(document.activeElement).toBe(filmPicker()));
+  }, 40000);
+
+  it('says the load failed when films are here but recipes are not (#782)', async () => {
+    vi.stubGlobal('fetch', failingFetch());
+    const client = createClient();
+    seedCatalogue(client, { combinations: null });
+    renderWorkbench({ client });
+    await screen.findByText(/recipe catalogue did not load/, undefined, {
+      timeout: 15000,
+    });
+    expect(screen.queryByText(/could not be updated/)).toBeNull();
+  }, 20000);
+
   it('an empty catalogue does not hold the skeleton or list recipes as broken', async () => {
     const client = createClient();
     seedCatalogue(client, { films: [], developers: [], combinations: [] });
@@ -1283,7 +1332,7 @@ describe('review fixes', () => {
     expect(row(/EI 800, box speed/)).toBeVisible();
   });
 
-  it('S8: fixing an unresolved recipe leaves focus on Film, not the body', async () => {
+  it('fixing an unresolved recipe opens it, with focus on its heading (#701)', async () => {
     renderWorkbench({ customRecipes: [CUSTOM_ORPHAN] });
     fireEvent.click(
       await screen.findByRole('button', { name: 'Edit Lost film recipe' })
@@ -1298,7 +1347,13 @@ describe('review fixes', () => {
         screen.queryByText('Custom recipes missing a film or developer')
       ).toBeNull()
     );
-    await waitFor(() => expect(document.activeElement).toBe(filmPicker()));
+    const heading = await panelHeading();
+    expect(heading).toHaveTextContent('Ilford HP5 Plus in Kodak XTOL');
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+    await waitFor(
+      () => expect(heldUrl('recipe')).toBe(CUSTOM_ORPHAN_ID),
+      URL_SYNC
+    );
   });
 
   it('S8: a developer-only link gets the skeleton while loading', () => {

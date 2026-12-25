@@ -55,7 +55,7 @@ export default function SearchDialog({
       size="lg"
       initialFocus={inputRef}
       returnFocus={returnFocus}
-      className="max-sm:fixed max-sm:inset-0 max-sm:flex max-sm:h-dvh max-sm:max-w-none max-sm:flex-col max-sm:rounded-none max-sm:border-0 max-sm:p-4 max-sm:pt-[calc(env(safe-area-inset-top)+1rem)] sm:mt-[8vh] sm:self-start"
+      className="max-sm:fixed max-sm:inset-0 max-sm:flex max-sm:h-dvh max-sm:max-h-none max-sm:max-w-none max-sm:flex-col max-sm:rounded-none max-sm:border-0 max-sm:p-4 max-sm:pt-[calc(env(safe-area-inset-top)+1rem)] sm:mt-[8vh] sm:self-start"
       // The scrolling body clips what overflows it, the box's focus ring
       // included: -m-1 p-1 gives the ring room without moving the content.
       bodyClassName="-m-1 p-1 max-sm:max-h-none max-sm:min-h-0 max-sm:flex-1 max-sm:pb-[calc(env(safe-area-inset-bottom)+0.25rem)] sm:max-h-[calc(92dvh-8rem)]"

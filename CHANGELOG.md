@@ -40,6 +40,8 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 
 ### Fixed
 
+- **/development recovers better.** A failed refresh no longer claims the recipes did not load: they stay usable, with a short note and Retry. The Film and Developer sheets on phones have a Retry too, and a custom recipe opens once you fix its missing film or developer. (fixes #701, #702, #782)
+- **A shared recipe's Close button stays on screen.** On short windows the dialog now scrolls inside instead of running off the top. (fixes #703)
 - **Saved recipes stay saved with two tabs open.** Saving a recipe in one tab no longer drops the ones you saved in another. (#708)
 - **A shared recipe says when it could not be loaded.** If the recipes fail to load, a shared link now says so, with Retry below it, and opens the recipe once they arrive. (#708)
 - **Import recipe opens clean.** The dialog no longer reopens with the error from your last try. (#708)

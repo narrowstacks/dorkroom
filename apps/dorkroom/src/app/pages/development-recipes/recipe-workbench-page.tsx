@@ -35,7 +35,7 @@ export default function RecipeWorkbenchPage({
           modals.setIsCustomModalOpen(false);
           modals.setEditingRecipe(null);
         }}
-        onCustomRecipeSubmit={wb.submitCustomRecipe}
+        onCustomRecipeSubmit={actions.handleCustomRecipeSubmit}
         filmOptions={wb.catalogFilmOptions}
         developerOptions={wb.catalogDeveloperOptions}
         allFilms={wb.catalogFilms}

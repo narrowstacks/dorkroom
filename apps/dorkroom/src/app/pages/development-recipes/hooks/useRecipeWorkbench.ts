@@ -61,7 +61,8 @@ const MORE_RESULTS = 40;
 export function useRecipeWorkbench(url: RecipeUrlBinding) {
   const catalog = useWorkbenchCatalog();
   const favorites = useFavorites();
-  const { index, colorFilms, isLoaded, isLoading, error } = catalog;
+  const { index, colorFilms, isLoaded, isLoading, error, refreshError } =
+    catalog;
   const { isFavorite, favoriteIds } = favorites;
 
   const [selection, setSelection] = useState(EMPTY_SELECTION);
@@ -152,6 +153,15 @@ export function useRecipeWorkbench(url: RecipeUrlBinding) {
     deleteCustomRecipe: catalog.deleteCustomRecipe,
     favorites,
     onRecipeCreated: (id) => {
+      applyChoice(openRecipeById(id));
+      setFocusRequest({ target: 'heading' });
+    },
+    // Fixing an unresolved recipe removes the row whose Edit opened the form.
+    // `index` is still the one from before the edit.
+    onRecipeUpdated: (id) => {
+      if (!index.unresolvedCustom.some((view) => recipeIdOf(view) === id)) {
+        return;
+      }
       applyChoice(openRecipeById(id));
       setFocusRequest({ target: 'heading' });
     },
@@ -369,20 +379,6 @@ export function useRecipeWorkbench(url: RecipeUrlBinding) {
     setFocusRequest({ target: 'heading' });
   };
 
-  /** Fixing an unresolved recipe removes the row whose Edit opened the form. */
-  const submitCustomRecipe: typeof actions.handleCustomRecipeSubmit = async (
-    data
-  ) => {
-    const editingId = modals.editingRecipe
-      ? recipeIdOf(modals.editingRecipe)
-      : null;
-    const wasUnresolved = index.unresolvedCustom.some(
-      (view) => recipeIdOf(view) === editingId
-    );
-    await actions.handleCustomRecipeSubmit(data);
-    if (wasUnresolved) setFocusRequest({ target: 'heading' });
-  };
-
   const declineSharedRecipe = () => {
     actions.handleDeclineSharedRecipe();
     setFocusRequest({ target: 'film' });
@@ -497,6 +493,7 @@ export function useRecipeWorkbench(url: RecipeUrlBinding) {
     isLoading,
     isLoaded,
     loadFailed: !!error,
+    refreshFailed: !!refreshError,
     isRefreshing,
     sharedRecipeError: urlState.sharedRecipeError,
     dismissSharedRecipeError: urlState.dismissSharedRecipeError,
@@ -532,7 +529,6 @@ export function useRecipeWorkbench(url: RecipeUrlBinding) {
     editRecipe,
     deleteRecipe: actions.handleDeleteCustomRecipe,
     confirmDelete,
-    submitCustomRecipe,
     actions,
     modals,
     catalogFilms: catalog.catalogFilms,
