@@ -155,6 +155,15 @@ export function useRecipeWorkbench(url: RecipeUrlBinding) {
       applyChoice(openRecipeById(id));
       setFocusRequest({ target: 'heading' });
     },
+    // Fixing an unresolved recipe removes the row whose Edit opened the form.
+    // `index` is still the one from before the edit.
+    onRecipeUpdated: (id) => {
+      if (!index.unresolvedCustom.some((view) => recipeIdOf(view) === id)) {
+        return;
+      }
+      applyChoice(openRecipeById(id));
+      setFocusRequest({ target: 'heading' });
+    },
     forceRefresh: catalog.forceRefresh,
     getFilmById: catalog.getFilmById,
     getDeveloperById: catalog.getDeveloperById,
@@ -369,20 +378,6 @@ export function useRecipeWorkbench(url: RecipeUrlBinding) {
     setFocusRequest({ target: 'heading' });
   };
 
-  /** Fixing an unresolved recipe removes the row whose Edit opened the form. */
-  const submitCustomRecipe: typeof actions.handleCustomRecipeSubmit = async (
-    data
-  ) => {
-    const editingId = modals.editingRecipe
-      ? recipeIdOf(modals.editingRecipe)
-      : null;
-    const wasUnresolved = index.unresolvedCustom.some(
-      (view) => recipeIdOf(view) === editingId
-    );
-    await actions.handleCustomRecipeSubmit(data);
-    if (wasUnresolved) setFocusRequest({ target: 'heading' });
-  };
-
   const declineSharedRecipe = () => {
     actions.handleDeclineSharedRecipe();
     setFocusRequest({ target: 'film' });
@@ -532,7 +527,6 @@ export function useRecipeWorkbench(url: RecipeUrlBinding) {
     editRecipe,
     deleteRecipe: actions.handleDeleteCustomRecipe,
     confirmDelete,
-    submitCustomRecipe,
     actions,
     modals,
     catalogFilms: catalog.catalogFilms,

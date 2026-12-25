@@ -18,6 +18,8 @@ interface UseWorkbenchRecipeActionsProps {
   favorites: ReturnType<typeof useFavorites>;
   /** Called with the id of a recipe just created, imported or accepted. */
   onRecipeCreated: (id: string) => void;
+  /** Called with the id of a recipe whose edit was just saved. */
+  onRecipeUpdated: (id: string) => void;
   forceRefresh: () => Promise<void>;
   getFilmById: (id: string) => Film | undefined;
   getDeveloperById: (id: string) => Developer | undefined;
@@ -37,6 +39,7 @@ export function useWorkbenchRecipeActions({
   deleteCustomRecipe,
   favorites,
   onRecipeCreated,
+  onRecipeUpdated,
   forceRefresh,
   getFilmById,
   getDeveloperById,
@@ -55,7 +58,11 @@ export function useWorkbenchRecipeActions({
       onRecipeCreated(id);
       return id;
     },
-    updateCustomRecipe,
+    updateCustomRecipe: (id, data) => {
+      const updated = updateCustomRecipe(id, data);
+      onRecipeUpdated(id);
+      return updated;
+    },
     deleteCustomRecipe,
     shareCustomRecipe: sharing.shareCustomRecipe,
     copyCustomRecipeToClipboard: sharing.copyCustomRecipeToClipboard,

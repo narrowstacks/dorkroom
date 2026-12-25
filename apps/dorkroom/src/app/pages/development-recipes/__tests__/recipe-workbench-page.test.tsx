@@ -19,6 +19,7 @@ import {
   CUSTOM_ID,
   CUSTOM_ON_CATALOGUE,
   CUSTOM_ORPHAN,
+  CUSTOM_ORPHAN_ID,
   CUSTOM_OWN_FILM,
   CUSTOM_OWN_ID,
   developerPicker,
@@ -1283,7 +1284,7 @@ describe('review fixes', () => {
     expect(row(/EI 800, box speed/)).toBeVisible();
   });
 
-  it('S8: fixing an unresolved recipe leaves focus on Film, not the body', async () => {
+  it('fixing an unresolved recipe opens it, with focus on its heading (#701)', async () => {
     renderWorkbench({ customRecipes: [CUSTOM_ORPHAN] });
     fireEvent.click(
       await screen.findByRole('button', { name: 'Edit Lost film recipe' })
@@ -1298,7 +1299,13 @@ describe('review fixes', () => {
         screen.queryByText('Custom recipes missing a film or developer')
       ).toBeNull()
     );
-    await waitFor(() => expect(document.activeElement).toBe(filmPicker()));
+    const heading = await panelHeading();
+    expect(heading).toHaveTextContent('Ilford HP5 Plus in Kodak XTOL');
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+    await waitFor(
+      () => expect(heldUrl('recipe')).toBe(CUSTOM_ORPHAN_ID),
+      URL_SYNC
+    );
   });
 
   it('S8: a developer-only link gets the skeleton while loading', () => {
