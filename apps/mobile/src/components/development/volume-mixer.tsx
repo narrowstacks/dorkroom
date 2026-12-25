@@ -1,5 +1,4 @@
 import {
-  calculateVolumes,
   convertDisplayToMl,
   convertMlToDisplay,
   formatDilutionDescription,
@@ -9,6 +8,7 @@ import {
   getVolumeStepSize,
   getVolumeUnitLabel,
   isStockDilution,
+  type MixAmountText,
   parseDecimalInput,
   parseDilution,
   type VolumeUnit,
@@ -18,9 +18,9 @@ import { Text, View } from 'react-native';
 import { CollapsibleSection } from '@/components/development/collapsible-section';
 import { LabeledTextField } from '@/components/labeled-text-field';
 import { PresetChipRow } from '@/components/preset-chip-row';
-import { ResultRow } from '@/components/result-row';
 import { SegmentedControl } from '@/components/segmented-control';
 import { Stepper } from '@/components/stepper';
+import { mixAmounts } from './mix-amounts';
 
 interface VolumeMixerProps {
   /** Resolved dilution string for the recipe, e.g. "1+1", "1:50", "Stock". */
@@ -37,6 +37,34 @@ const VOLUME_PRESETS_ML = [250, 290, 500, 1000] as const;
 
 function formatDisplay(ml: number, unit: VolumeUnit): string {
   return convertMlToDisplay(ml, unit).toFixed(getVolumePrecision(unit));
+}
+
+/** One amount to pour. A fl oz amount has its ml on a line of its own, so the
+ * two fit beside the label on a narrow phone. VoiceOver reads the row as one. */
+function MixAmountRow({
+  label,
+  text,
+}: {
+  label: string;
+  /** Null while the total is not a usable amount. */
+  text: MixAmountText | null;
+}) {
+  return (
+    <View
+      accessible
+      className="flex-row items-center justify-between gap-3 py-1.5"
+    >
+      <Text className="text-ink-60">{label}</Text>
+      <View className="flex-1 items-end">
+        <Text className="text-right text-base font-semibold text-white">
+          {text?.amount ?? '–'}
+        </Text>
+        {text?.inMl ? (
+          <Text className="text-right text-sm text-ink-60">{text.inMl}</Text>
+        ) : null}
+      </View>
+    </View>
+  );
 }
 
 /**
@@ -59,9 +87,9 @@ export function VolumeMixer({ dilutionString }: VolumeMixerProps) {
     () => isStockDilution(dilutionString),
     [dilutionString]
   );
-  const volumes = useMemo(
-    () => (parsed && !stock ? calculateVolumes(volumeMl, parsed) : null),
-    [parsed, stock, volumeMl]
+  const amounts = useMemo(
+    () => (parsed && !stock ? mixAmounts(volumeMl, parsed, unit) : null),
+    [parsed, stock, volumeMl, unit]
   );
 
   const onToggleUnit = (next: VolumeUnit) => {
@@ -135,14 +163,11 @@ export function VolumeMixer({ dilutionString }: VolumeMixerProps) {
             </View>
 
             <View>
-              <ResultRow
+              <MixAmountRow
                 label="Developer"
-                value={volumes ? formatVolume(volumes.concentrate, unit) : '—'}
+                text={amounts?.developer ?? null}
               />
-              <ResultRow
-                label="Water"
-                value={volumes ? formatVolume(volumes.water, unit) : '—'}
-              />
+              <MixAmountRow label="Water" text={amounts?.water ?? null} />
               <Text className="mt-1 text-sm text-ink-50">
                 {formatDilutionDescription(parsed)}
               </Text>
