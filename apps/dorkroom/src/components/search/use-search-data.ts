@@ -32,9 +32,13 @@ function listOf(parts: readonly string[]): string {
  * paint never waits on them: until they arrive the box answers calculator
  * queries, which need no data. Data already cached (say, from /development)
  * is used at once.
+ *
+ * `searching` (the box has a query) counts as interest too: a query restored
+ * from the page's address needs its answer without a touch.
  */
-export function useSearchData(): SearchDataState {
-  const [enabled, setEnabled] = useState(false);
+export function useSearchData(searching: boolean): SearchDataState {
+  const [wanted, setWanted] = useState(false);
+  const enabled = wanted || searching;
   const films = useFilms({ enabled });
   const developers = useDevelopers({ enabled });
   const combinations = useCombinations({ enabled });
@@ -46,7 +50,7 @@ export function useSearchData(): SearchDataState {
     }),
     [films.data, developers.data, combinations.data]
   );
-  const load = useCallback(() => setEnabled(true), []);
+  const load = useCallback(() => setWanted(true), []);
   const failed = [
     ...(films.isError ? ['films'] : []),
     ...(developers.isError ? ['developers'] : []),

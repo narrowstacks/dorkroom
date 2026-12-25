@@ -14,8 +14,9 @@ import {
   type RouteComponent,
   RouterProvider,
 } from '@tanstack/react-router';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { redactAnalyticsUrl } from '../../app/lib/analytics/redact';
 import { Route as rootRouteOptions } from '../__root';
 
 // `__root.tsx` intentionally exports only `Route` (react-doctor's
@@ -94,6 +95,27 @@ describe('root layout', () => {
     expect(wordmark).toHaveClass('sr-only', 'xl:not-sr-only');
     expect(wordmark).not.toHaveClass('hidden');
     expect(wordmark.closest('a')).toHaveAccessibleName('Dorkroom');
+  });
+
+  it('gives Speed Insights the redaction that strips the query string', async () => {
+    const si = vi.fn();
+    window.si = si;
+    document.head
+      .querySelectorAll('script[src*="speed-insights"]')
+      .forEach((script) => script.remove());
+    await renderRootLayout();
+
+    expect(si).toHaveBeenCalledWith('beforeSend', redactAnalyticsUrl);
+    delete window.si;
+  });
+
+  it('skips to the content without following the link, which would drop the search', async () => {
+    await renderRootLayout();
+
+    const link = screen.getByRole('link', { name: 'Skip to content' });
+    // False: the click's default (loading "/#main-content") was prevented.
+    expect(fireEvent.click(link)).toBe(false);
+    expect(screen.getByRole('main')).toHaveFocus();
   });
 
   it('has a Themes button on a color screen', async () => {

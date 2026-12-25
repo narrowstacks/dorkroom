@@ -26,6 +26,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
+import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SITE_SEARCH_SETTLE_MS } from '../../../app/lib/analytics/use-site-search-analytics';
 import LensCalculatorPage from '../../../app/pages/lens-calculator/lens-calculator-page';
@@ -49,6 +50,12 @@ const STUB_PATHS = [
   '/films',
 ];
 
+/** The home page's search panel, holding its own text. */
+function HomeSearch() {
+  const [query, setQuery] = useState('');
+  return <SearchPanel variant="hero" query={query} onQueryChange={setQuery} />;
+}
+
 /** The real root layout, with /lenses as the app declares it. */
 async function renderApp(url: string) {
   const rootRoute = createRootRoute({ component: RootComponent });
@@ -57,7 +64,7 @@ async function renderApp(url: string) {
       createRoute({
         getParentRoute: () => rootRoute,
         path: '/',
-        component: () => <SearchPanel variant="hero" />,
+        component: HomeSearch,
       }),
       createRoute({
         getParentRoute: () => rootRoute,

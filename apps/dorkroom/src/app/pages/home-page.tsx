@@ -21,6 +21,7 @@ import {
   PAGE_SEARCH_ID,
   SEARCH_PLACEHOLDER,
 } from '../../components/search/search-shortcut';
+import { useSearchQueryUrl } from '../../components/search/use-search-query-url';
 
 // The search panel brings the answer engine (searchHome, the film and recipe
 // catalog, every calculator's maths) with it: about a third of this page's
@@ -90,19 +91,25 @@ function SearchBoxPlaceholder({
 /** The hero's search: the panel, or its box while the panel loads. */
 function HeroSearch() {
   const inputRef = useRef<HTMLInputElement>(null);
-  // Text typed before the panel arrived, which the panel starts with.
-  const [draft, setDraft] = useState('');
+  // Held here, so the panel starts with text typed before it arrived.
+  const { text, restored, change } = useSearchQueryUrl();
   return (
     <Suspense
       fallback={
         <SearchBoxPlaceholder
           inputRef={inputRef}
-          value={draft}
-          onChange={setDraft}
+          value={text}
+          onChange={change}
         />
       }
     >
-      <SearchPanel variant="hero" inputRef={inputRef} initialQuery={draft} />
+      <SearchPanel
+        variant="hero"
+        inputRef={inputRef}
+        query={text}
+        restored={restored}
+        onQueryChange={change}
+      />
     </Suspense>
   );
 }

@@ -34,7 +34,7 @@ export default function SearchDialog({
   // What was typed into the trigger's stand-in field while this code loaded:
   // shown on first paint, then topped up as the box takes focus (typing
   // continues into the stand-in until then).
-  const [initialQuery] = useState(heldText);
+  const [query, setQuery] = useState(heldText);
 
   // Following a result or an answer's link closes the dialog, also when the
   // link is the page already open (no location change to close it). A
@@ -63,7 +63,8 @@ export default function SearchDialog({
       <SearchPanel
         variant="dialog"
         inputRef={inputRef}
-        initialQuery={initialQuery}
+        query={query}
+        onQueryChange={setQuery}
         takeHeldText={takeHeldText}
         onNavigate={closeOnLink}
       />

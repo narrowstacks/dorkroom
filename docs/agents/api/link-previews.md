@@ -5,8 +5,10 @@
   crawler, so link previews get per-route titles out of an SPA. Unknown or
   duplicated query params get a 308 to the canonical URL rather than a 400,
   because shared links routinely carry `utm_*` junk. A calculator route also
-  accepts its link params, and every route accepts the share marker `source`
-  (any value, never part of the card). A calculator link gets its own title,
+  accepts its link params, the home page accepts its search (`q`, up to 200
+  characters, never read or echoed; today `/` is served from the filesystem
+  before the crawler route, so only a direct call sees it), and every route
+  accepts the share marker `source` (any value, never part of the card). A calculator link gets its own title,
   description and card (`utils/calculatorShare.ts`).
 - `og.tsx` - Open Graph card images via `@vercel/og` (edge runtime). Reads
   `route`, `film`, `developer`, and `recipe` params, plus a calculator

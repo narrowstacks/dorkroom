@@ -357,6 +357,68 @@ describe('meta handler - non-regression', () => {
   });
 });
 
+describe('meta handler - site search on the home page', () => {
+  async function render(query: Record<string, string | string[]>) {
+    const res = createMockResponse();
+    await handler(createMockRequest({ query }), res);
+    return res;
+  }
+
+  it('serves a search link the home page itself, canonical "/"', async () => {
+    const res = await render({ path: '/', q: 'tri-x 30s' });
+
+    expect(res._status).toBe(200);
+    expect(res._sent).toContain(
+      '<link rel="canonical" href="https://dorkroom.art" />'
+    );
+    expect(res._sent).not.toContain('tri-x');
+  });
+
+  it('never echoes the search', async () => {
+    const q = '"><script>alert(1)</script>\r\nx-evil: 1$&';
+    // A response body reads once, and this renders twice.
+    globalThis.fetch = vi.fn(() =>
+      Promise.resolve(new Response(MOCK_INDEX_HTML, { status: 200 }))
+    );
+    const plain = await render({ path: '/' });
+    const res = await render({ path: '/', q });
+
+    expect(res._sent).toBe(plain._sent);
+  });
+
+  it('keeps the search, encoded, when it drops another param', async () => {
+    const res = await render({
+      path: '/',
+      q: 'hp5\r\nx-evil: 1&film=x',
+      utm_source: 'x',
+    });
+
+    expect(res._status).toBe(308);
+    expect(String(res.getHeader('location'))).toBe(
+      'https://dorkroom.art/?q=hp5%0D%0Ax-evil%3A+1%26film%3Dx'
+    );
+  });
+
+  it.each([
+    ['an overlong search', { path: '/', q: 'x'.repeat(201) }, '/'],
+    ['a repeated search', { path: '/', q: ['hp5', 'fp4'] }, '/?q=hp5'],
+    ['a search on another page', { path: '/films', q: 'hp5' }, '/films'],
+  ])('redirects %s', async (_name, query, target) => {
+    const res = await render(query);
+
+    expect(res._status).toBe(308);
+    expect(String(res.getHeader('location'))).toBe(
+      `https://dorkroom.art${target}`
+    );
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  it('accepts the longest search the app writes', async () => {
+    const res = await render({ path: '/', q: 'x'.repeat(200) });
+    expect(res._status).toBe(200);
+  });
+});
+
 describe('meta handler - unknown routes', () => {
   it('returns a 404 with noindex and no canonical for an unknown path', async () => {
     const req = createMockRequest({ query: { path: '/this-does-not-exist' } });
