@@ -1,25 +1,34 @@
 import { QueryCache, QueryClient } from '@tanstack/react-query';
 import { describeQueryFailure } from '@/lib/query-failure';
-import { QUERY_CACHE_MAX_AGE } from './query-persister';
+import { CATALOGUE_QUERY_KEYS } from './query-persister';
 
 /**
  * QueryClient tuned for mobile: no window-focus refetch, mobile-friendly retry.
- * `gcTime` matches the persister's max age so cached queries aren't garbage-
- * collected before they can be rehydrated from disk on the next launch.
+ * The catalogue is never garbage-collected: the persister saves whatever is in
+ * memory, so a list collected here would be erased from disk on the next save.
+ * `Infinity` sets no timer at all; a long finite `gcTime` would overflow
+ * `setTimeout` (about 24 days) and collect the list at once.
  */
-export const queryClient = new QueryClient({
-  queryCache: new QueryCache({
-    // Runs once per query after its retries are exhausted.
-    onError: (error, query) => {
-      console.warn(describeQueryFailure(query.queryKey, error));
+export function createQueryClient(): QueryClient {
+  const client = new QueryClient({
+    queryCache: new QueryCache({
+      // Runs once per query after its retries are exhausted.
+      onError: (error, query) => {
+        console.warn(describeQueryFailure(query.queryKey, error));
+      },
+    }),
+    defaultOptions: {
+      queries: {
+        refetchOnWindowFocus: false,
+        retry: 2,
+        staleTime: 5 * 60 * 1000,
+      },
     },
-  }),
-  defaultOptions: {
-    queries: {
-      refetchOnWindowFocus: false,
-      retry: 2,
-      staleTime: 5 * 60 * 1000,
-      gcTime: QUERY_CACHE_MAX_AGE,
-    },
-  },
-});
+  });
+  for (const queryKey of CATALOGUE_QUERY_KEYS) {
+    client.setQueryDefaults(queryKey, { gcTime: Number.POSITIVE_INFINITY });
+  }
+  return client;
+}
+
+export const queryClient = createQueryClient();

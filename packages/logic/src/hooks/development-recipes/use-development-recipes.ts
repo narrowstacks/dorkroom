@@ -35,7 +35,9 @@ export interface DevelopmentRecipesState {
   selectedFilm: Film | null;
   selectedDeveloper: Developer | null;
   isLoading: boolean;
+  /** All three lists are here, even if a later refetch of one failed. */
   isLoaded: boolean;
+  /** The last request failed. With `isLoaded` true, the lists are still usable. */
   error: string | null;
   /** B&W films that appear in at least one recipe: the filter dropdowns. */
   allFilms: Film[];
@@ -275,10 +277,12 @@ export const useDevelopmentRecipes = (
     filmsQuery.isPending ||
     developersQuery.isPending ||
     combinationsQuery.isPending;
+  // On the data, not `isSuccess`: a failed refetch sets the status to 'error'
+  // but keeps the last good lists, which are still worth showing.
   const isLoaded =
-    filmsQuery.isSuccess &&
-    developersQuery.isSuccess &&
-    combinationsQuery.isSuccess;
+    filmsQuery.data !== undefined &&
+    developersQuery.data !== undefined &&
+    combinationsQuery.data !== undefined;
   const error =
     filmsQuery.error?.message ||
     developersQuery.error?.message ||

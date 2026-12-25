@@ -27,10 +27,7 @@ import { SpotlightEffects } from '@/components/spotlight-effects';
 import { clearLegacyPins } from '@/lib/legacy-pins';
 import { calculatorStorage } from '@/lib/mmkv-storage';
 import { queryClient } from '@/providers/query-client';
-import {
-  QUERY_CACHE_MAX_AGE,
-  queryPersister,
-} from '@/providers/query-persister';
+import { queryPersistOptions } from '@/providers/query-persister';
 import { statusBarOptions } from '@/theme/stack-chrome';
 
 // The app is dark-themed only (screens hard-code dark backgrounds and light
@@ -68,10 +65,7 @@ export default function RootLayout() {
           <SafeAreaProvider>
             <PersistQueryClientProvider
               client={queryClient}
-              persistOptions={{
-                persister: queryPersister,
-                maxAge: QUERY_CACHE_MAX_AGE,
-              }}
+              persistOptions={queryPersistOptions}
             >
               {/* Persisted calculators (mat, lens, camera exposure, border) read
               and write MMKV through this, not the window.localStorage alias. */}

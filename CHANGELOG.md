@@ -40,6 +40,7 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 
 ### Fixed
 
+- **Development keeps working when an update fails.** If the recipe catalogue is already loaded and a later refresh fails, for example because the connection dropped, recipe links and Import recipe keep working with the recipes you have. (#534)
 - **Saved recipes stay saved with two tabs open.** Saving a recipe in one tab no longer drops the ones you saved in another. (#708)
 - **A shared recipe says when it could not be loaded.** If the recipes fail to load, a shared link now says so, with Retry below it, and opens the recipe once they arrive. (#708)
 - **Import recipe opens clean.** The dialog no longer reopens with the error from your last try. (#708)
