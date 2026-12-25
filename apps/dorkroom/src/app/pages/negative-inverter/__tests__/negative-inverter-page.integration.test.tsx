@@ -259,6 +259,16 @@ describe('NegativeInverterPage', () => {
     ).toBeInTheDocument();
   });
 
+  it('sizes the photo frame with a class, which the legacy stylesheet can lower for Kindle', async () => {
+    await loadPhoto('grey.jpg');
+    const frame = await screen.findByRole('figure');
+    expect(frame).toHaveClass('aspect-(--stage-aspect)');
+    expect(Number(frame.style.getPropertyValue('--stage-aspect'))).toBeCloseTo(
+      WIDTH / HEIGHT
+    );
+    expect(frame.style.aspectRatio).toBeFalsy();
+  });
+
   it('asks for a pick when the automatic base is unsure', async () => {
     await loadPhoto('beach-frame.jpg');
     await screen.findByRole('figure', { name: 'Positive preview' });

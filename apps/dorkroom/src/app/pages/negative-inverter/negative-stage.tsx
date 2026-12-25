@@ -176,7 +176,6 @@ export function NegativeStage({
   const image = { width, height };
   // CSSProperties has no custom properties; a wider type passes as one.
   const stageStyle: CSSProperties & Record<'--stage-aspect', number> = {
-    aspectRatio: `${width} / ${height}`,
     '--stage-aspect': width / height,
   };
 
@@ -190,8 +189,10 @@ export function NegativeStage({
         // Pickers own every touch on the photo; the crop leaves swipes to
         // the page so it still scrolls, and only its handles take them.
         // Shorter on phones, so the controls below stay in reach.
+        // The ratio is a class, not an inline style, because Kindle lacks
+        // `aspect-ratio` and only class names get lowered for it.
         className={cn(
-          'relative m-0 w-[min(100%,calc(45vh*var(--stage-aspect)))] select-none md:w-[min(100%,calc(65vh*var(--stage-aspect)))]',
+          'relative m-0 aspect-(--stage-aspect) w-[min(100%,calc(45vh*var(--stage-aspect)))] select-none md:w-[min(100%,calc(65vh*var(--stage-aspect)))]',
           (tool === 'base' || tool === 'neutral') && 'touch-none'
         )}
         style={stageStyle}

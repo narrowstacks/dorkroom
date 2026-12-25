@@ -24,7 +24,8 @@
  *     dropped; Tailwind's static fallback in front of it then applies.
  *  3. Lowers what Chromium 80 lacks and lightningcss leaves alone:
  *     `dvh`/`svh`/`lvh` units, the `translate`/`scale`/`rotate` properties
- *     (Chrome 104), and logical properties whose value holds a `var()`.
+ *     (Chrome 104), logical properties whose value holds a `var()`, and
+ *     `aspect-ratio` (Chrome 88, `lowerAspectRatio`).
  *  4. Emulates flex `gap` (Chrome 84) with margins (`emulateFlexGap`).
  *  5. Lowers `:where()`/`:is()` (Chrome 88).
  *  6. Flattens cascade layers, raising specificity to keep layer order.
@@ -35,7 +36,9 @@
  *     drop the whole rule.
  *
  *  Colours that components compute in JS (`colorMixOr` in packages/ui) are
- *  inline styles, outside this file; they fall back on their own. */
+ *  inline styles, outside this file; they fall back on their own. An inline
+ *  style that needs a construct lowered here can read it from a custom property
+ *  the stylesheet sets, as `--viewport-height` (base.css) does for `dvh`. */
 import { createHash } from 'node:crypto';
 import { color, serializeRGB } from '@csstools/css-color-parser';
 import { parseComponentValue } from '@csstools/css-parser-algorithms';
@@ -292,6 +295,7 @@ export async function buildLegacyCss(
     prepare(),
     resolveColorMix(report),
     lowerProperties(),
+    lowerAspectRatio(),
     emulateFlexGap(),
     whereToIs(),
     isPseudoClass({ specificityMatchingName: 'lc-none' }),
@@ -776,6 +780,51 @@ function lowerProperties(): Plugin {
           })
         );
       }
+    },
+  };
+}
+
+/** Replaces `aspect-ratio` (Chrome 88) with a floated `::before` whose
+ *  percentage padding, which resolves against the box's width, holds the box
+ *  open, and a clearing `::after`. The box still grows with taller content, as
+ *  it does with `aspect-ratio`, and an explicit height still wins. Without this
+ *  a box with only absolute children has no height at all, which hid the photo
+ *  in the negative inverter (issue #654).
+ *
+ *  It covers a box sized by its width: a block, or a flex row. It does nothing
+ *  for replaced elements (they have no pseudo-elements), in a flex column the
+ *  content adds to the height, and it takes the box's own `::before` and
+ *  `::after`. A ratio with `auto` in it is left for Chromium 80 to ignore. An
+ *  inline `aspectRatio` style never reaches this file, so a component with a
+ *  ratio known only at run time sets a custom property and uses
+ *  `aspect-(--name)`. */
+function lowerAspectRatio(): Plugin {
+  return {
+    postcssPlugin: 'legacy-css-aspect-ratio',
+    Once(root) {
+      root.walkDecls('aspect-ratio', (decl) => {
+        const rule = decl.parent;
+        if (!isRule(rule) || /\bauto\b/.test(decl.value)) return;
+        const selectors = selectorsOf(rule);
+        if (selectors.some((s) => /::|:(?:before|after)\b/.test(s))) return;
+        const pseudo = (name: string, declarations: Record<string, string>) =>
+          postcss.rule({
+            selector: selectors.map((s) => `${s}::${name}`).join(','),
+            nodes: Object.entries(declarations).map(([prop, value]) =>
+              postcss.decl({ prop, value })
+            ),
+          });
+        rule.after([
+          pseudo('before', {
+            content: '""',
+            float: 'left',
+            'padding-top': `calc(100% / (${decl.value}))`,
+          }),
+          pseudo('after', { content: '""', display: 'table', clear: 'both' }),
+        ]);
+        decl.remove();
+        if (rule.nodes.length === 0) rule.remove();
+      });
     },
   };
 }

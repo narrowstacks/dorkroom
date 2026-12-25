@@ -505,6 +505,32 @@ describe('blur on the legacy stylesheet', () => {
   });
 });
 
+describe('aspect-ratio on the legacy stylesheet', () => {
+  it('holds the box open with padding instead (#654)', async () => {
+    const out = await legacy(
+      [
+        '@layer utilities{.s{aspect-ratio:var(--stage-aspect)}',
+        '.v{aspect-ratio:4/3;color:red}',
+        '@media (min-width:48rem){.m{aspect-ratio:1}}}',
+      ].join('')
+    );
+    expect(out).not.toContain('aspect-ratio');
+    expect(out).toMatch(
+      /\.s[^{}]*:before\{[^}]*padding-top:calc\(100% ?\/ ?\(?var\(--stage-aspect\)\)?\)/
+    );
+    expect(out).toMatch(/\.s[^{}]*:after\{[^}]*clear:both/);
+    expect(out).toMatch(/\.v[^{}]*:before\{[^}]*padding-top:75%/);
+    expect(out).toMatch(/\.v[^{}:]*(?::not\([^)]*\))*\{color:red\}/);
+    expect(out).toMatch(/@media[^{]*\{\.m[^{}]*:before\{[^}]*padding-top:100%/);
+  });
+
+  it('leaves a ratio it cannot emulate', async () => {
+    const out = await legacy('.a{aspect-ratio:auto}.b::before{aspect-ratio:1}');
+    expect(out).not.toContain('padding-top');
+    expect(legacyCssLeftovers(out).get('aspect-ratio')).toBe(2);
+  });
+});
+
 describe('legacyCssLeftovers', () => {
   it('counts constructs Chromium 80 ignores', () => {
     const counts = legacyCssLeftovers(
