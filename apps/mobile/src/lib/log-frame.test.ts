@@ -180,10 +180,8 @@ describe('spokenShutter', () => {
     expect(spokenShutter(3900)).toBe('1 hour 5 minutes');
   });
 
-  it('says the time, not "1/1", where the shared formatter shows 1/1', () => {
-    // Display quirk in formatShutterSpeed (0.67 s to 1 s reads "1/1"),
-    // left for its own fix; only the spoken form is corrected here.
-    expect(formatShutter(0.7)).toBe('1/1');
+  it('shows and says a long fraction of a second as a time', () => {
+    expect(formatShutter(0.7)).toBe('0.7"');
     expect(spokenShutter(0.7)).toBe('0.7 seconds');
     expect(spokenShutter(0.8)).toBe('0.8 seconds');
     expect(spokenShutter(0.97)).toBe('1 second');
