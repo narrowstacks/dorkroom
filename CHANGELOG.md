@@ -38,6 +38,9 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 
 ### Fixed
 
+- **Saved recipes stay saved with two tabs open.** Saving a recipe in one tab no longer drops the ones you saved in another. (#708)
+- **A shared recipe says when it could not be loaded.** If the recipes fail to load, a shared link now says so, with Retry below it, and opens the recipe once they arrive. (#708)
+- **Import recipe opens clean.** The dialog no longer reopens with the error from your last try. (#708)
 - **High contrast and darkroom stay strictly two-colour in shared surfaces.** Dialogs, drawers, alerts, tags, the header and the navigation menus no longer use blur, shadows or see-through fills in these themes, and disabled controls and placeholders are told apart by line and type style. Other pages are tracked in #680.
 - **The custom recipe form checks what you enter.** A blank name, time or ISO, or a missing film, developer or dilution, now shows a message in the form instead of saving a recipe that was missing details or keeping an old number. Pulls down to 5 stops can be saved, as published recipes use them, and editing a recipe saved from a share link keeps its dilution and push/pull (#679). A recipe whose dilution is no longer listed says so, in search results too, instead of claiming it is Stock. (fixes #700)
 - **Small developer amounts are precise.** The mixing calculator rounded to a whole ml or a tenth of a fl oz, so 1+100 in 16.9 fl oz read 0.2 fl oz of developer when it should be 0.167. Small amounts now keep their decimals, and fl oz amounts also show ml. (#679)

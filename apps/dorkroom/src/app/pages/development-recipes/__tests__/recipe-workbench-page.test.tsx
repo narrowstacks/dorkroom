@@ -757,6 +757,24 @@ describe('custom recipes', () => {
       'Kodak Tri-X 400 in Kodak XTOL'
     );
   });
+
+  it('reopens the import dialog without the last error (#708)', async () => {
+    renderWorkbench();
+    await prompt();
+    fireEvent.click(button('Import recipe'));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByRole('textbox'), {
+      target: { value: 'x'.repeat(60) },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Import/ }));
+    await within(dialog).findByText(/Unable to decode this recipe/);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    fireEvent.click(button('Import recipe'));
+    await screen.findByRole('dialog');
+    expect(screen.queryByText(/Unable to decode this recipe/)).toBeNull();
+  });
 });
 
 async function fillCustomFilmForm() {
@@ -1226,19 +1244,27 @@ describe('review fixes', () => {
     );
   });
 
-  it('S8: the shared recipe loader stops when the catalogue fails', async () => {
+  it('S8: a shared recipe says so when the catalogue fails, and opens once it loads', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(() => Promise.reject(new Error('network down')))
     );
+    const client = createClient();
     renderWorkbench({
       search: `?recipe=${RECIPES.hp5Ddx.uuid}&source=share`,
-      client: createClient(),
+      client,
     });
     await screen.findByText(/recipe catalogue did not load/, undefined, {
       timeout: 15000,
     });
     expect(screen.queryByText('Loading shared recipe…')).toBeNull();
+    expect(
+      screen.getByText('The shared recipe could not be loaded.')
+    ).toBeVisible();
+
+    seedCatalogue(client);
+    expect(await panelHeading()).toHaveTextContent('Ilford DD-X');
+    expect(screen.queryByText(/could not be loaded/)).toBeNull();
   }, 20000);
 
   it('S8: an opened recipe reads box speed from the selected film', async () => {
