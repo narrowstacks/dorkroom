@@ -7,6 +7,7 @@ import {
   type CatalogMatch,
   catalogTokens,
   getCatalog,
+  makerAnswer,
   matchCatalog,
   recipeAnswer,
   recipesOf,
@@ -81,7 +82,8 @@ export const onIsoSeries = (n: number): boolean => {
  * as the EI ("tri-x xtol 1600"). Only an EI the pair has a recipe at, or a
  * film speed of 100 or more, counts, so a dilution or temperature ("hp5
  * rodinal 50", "hp5 xtol 68") is not one. A box speed typed beside a push
- * ("hp5 400 xtol 1600") gives way to the push.
+ * ("hp5 400 xtol 1600") gives way to the push. Beside a maker and a developer
+ * ("ilford xtol 1600"), only an EI the maker's films have recipes at counts.
  */
 function bareEi(
   catalog: Catalog,
@@ -91,16 +93,19 @@ function bareEi(
 ): number | null {
   const film = match.film?.entry;
   const developer = match.developer?.entry;
-  if (!film || !developer) return null;
+  const films = film ? [film] : (match.maker?.films ?? []);
+  if (films.length === 0 || !developer) return null;
   const speeds = new Set(
-    recipesOf(catalog, { film, developer }).map((c) => c.shootingIso)
+    films.flatMap((f) =>
+      recipesOf(catalog, { film: f, developer }).map((c) => c.shootingIso)
+    )
   );
   const numbers = tokens
     .filter((t, i) => /^\d{2,5}$/.test(t) && !used.has(i))
     .map(Number)
-    .filter((n) => speeds.has(n) || (n >= 100 && onIsoSeries(n)));
+    .filter((n) => speeds.has(n) || (film && n >= 100 && onIsoSeries(n)));
   return (
-    numbers.findLast((n) => n !== film.film.isoSpeed) ?? numbers.at(-1) ?? null
+    numbers.findLast((n) => n !== film?.film.isoSpeed) ?? numbers.at(-1) ?? null
   );
 }
 
@@ -197,6 +202,9 @@ function catalogAnswer(
 ): HomeAnswer | null {
   const { match, catalog, seconds } = reading;
   const film = match.film?.entry;
+  if (match.maker && match.developer && catalog.complete) {
+    return makerAnswer(catalog, match.maker, match.developer.entry);
+  }
   if (!film) return null;
   if (match.developer) {
     // Until the recipes load, "no recipe for this pair" may be untrue.
@@ -278,7 +286,7 @@ export function searchHome(
       reading.catalog,
       reading.tokens,
       reading.match,
-      reading.iso,
+      { iso: reading.iso, dilution: reading.dilution },
       temperatureUnit,
       answer?.kind === 'recipe' ? answer.link.target.search.recipe : undefined
     ),

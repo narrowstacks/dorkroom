@@ -22,6 +22,7 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 
 ### Changed
 
+- **Search keeps to the film maker you name.** "foma xtol" or "ilford xtol 1600" now lists that maker's films to choose from, with only their recipes, instead of picking one film or showing every maker's. If just one of its films has a recipe, you get that time, marked as a guess at the film. If none do, search says so and still lists the developer's recipes for other makers' films. Words in a developer's name, as in "dixactol ultra", no longer match films with the same word. (#696)
 - **The recipe panel says things the way you would.** Pushes and pulls are given in stops to the nearest third, such as "push +⅔", instead of "above box speed". HC-110 and Ilfotec HC show their dilution letter, long times read in hours, Fahrenheit is rounded when the source gives whole Celsius, and custom recipes show their name. With fl oz selected, the quick volumes are 8, 16 and 32. (#679, fixes #705)
 - **Search on /development puts the usual recipe first.** Results lead with box speed at 20°C instead of the shortest time, and Show more goes past the first eight. It reads pushes and pulls the way the page writes them, such as "hp5 push 2" or "hp5 +⅔". Searching or following a link to a color film says why there is nothing to show, and so does a link to a recipe that is gone. (#679)
 - **Enter and Tab pick a film.** In the Film and Developer boxes, and the filters on /films, the first match is marked as you type and either key takes it. (fixes #699)
