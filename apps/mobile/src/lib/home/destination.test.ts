@@ -102,19 +102,33 @@ describe('homeDestination: answers carry their prefill', () => {
     ).toEqual(resizeCalculatorLink.read(answer.link.target.search));
   });
 
-  it('camera exposure opens Camera Exposure with nothing to prefill', () => {
-    const answer = searchHome('f/8 at 1/125').answer;
+  it('camera exposure opens Camera Exposure prefilled', () => {
+    const answer = searchHome('f/8 at 1/125 iso 400').answer;
     expect(answer?.kind).toBe('camera_exposure');
     if (!answer) return;
+    const path = homeDestination(answer.link.target);
+    expect(path.startsWith('/shoot/camera-exposure?')).toBe(true);
+    expect(
+      cameraExposureLink.read(linkSearchFromParams(paramsOf(path)))
+    ).toEqual({
+      aperture: 8,
+      shutterSpeed: 1 / 125,
+      iso: 400,
+      solveFor: 'shutterSpeed',
+    });
+  });
+
+  it('camera talk without values opens Camera Exposure bare', () => {
+    const answer = searchHome('what shutter').answer;
+    if (!answer) throw new Error('expected a camera answer');
     expect(homeDestination(answer.link.target)).toBe('/shoot/camera-exposure');
-    expect(cameraExposureLink.read({})).toEqual({});
   });
 
   it('adds an opening marker only to prefilled links, so a repeat re-applies', () => {
     const answer = searchHome('80mm on 6x6').answer;
     if (!answer) throw new Error('expected a lens answer');
     expect(homeDestination(answer.link.target, 7)).toContain('&at=7');
-    const bare = searchHome('f/8 at 1/125').answer;
+    const bare = searchHome('what shutter').answer;
     if (!bare) throw new Error('expected a camera answer');
     expect(homeDestination(bare.link.target, 7)).not.toContain('at=');
   });

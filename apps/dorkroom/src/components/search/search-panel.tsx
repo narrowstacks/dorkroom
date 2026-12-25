@@ -39,6 +39,7 @@ const TRY_QUERIES = [
   '80mm on 6x6',
   '12s +1/3',
   '16x20 mat 8x10',
+  'f/8 1/125 to f/2.8',
 ];
 
 /** How long the result has to sit unchanged before a screen reader hears it. */

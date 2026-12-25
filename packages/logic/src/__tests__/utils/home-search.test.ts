@@ -1,6 +1,8 @@
 import type { Combination, Film } from '@dorkroom/api';
 import { describe, expect, it } from 'vitest';
 import { SHARED_LINK_MARKER } from '../../constants/calculator-link-params';
+import { cameraExposureLink } from '../../schemas/camera-exposure-calculator.schema';
+import { calculateExposureValue } from '../../utils/camera-exposure-calculations';
 import { buildFilmRecipeIndex } from '../../utils/film-recipes';
 import {
   type HomeAnswer,
@@ -42,7 +44,7 @@ describe('searchHome', () => {
     '80mm on 6x6',
     '12s +1/3',
     '16x20 mat 8x10 print',
-    'f/8',
+    'f/8 1/125 to f/2.8',
     'portra 400',
     'rodinal',
   ])('links "%s" without the shared-link marker', (query) => {
@@ -717,20 +719,337 @@ describe('searchHome', () => {
   });
 
   describe('camera exposure', () => {
-    it.each([
-      'f/8',
-      'f8',
-      'iso 400 f/8',
-      '1/125',
-      'sunny 16',
-      'what shutter',
-      'equivalent exposure',
-      'EV 12',
-    ])('%s links to the Camera Exposure calculator', (query) => {
+    /** The answer's figure as one string: "1 stop", "1/1000". */
+    const figure = (query: string) => {
+      const f = answer(query).figure;
+      return f && [f.value, f.unit].filter(Boolean).join(' ');
+    };
+    const search = (query: string) => {
       const a = answer(query);
       expect(a.kind).toBe('camera_exposure');
+      return cameraExposureLink.read(
+        a.link.target.to === '/exposure' ? a.link.target.search : {}
+      );
+    };
+
+    it.each([
+      ['f/8', { aperture: 8 }],
+      ['f8', { aperture: 8 }],
+      ['iso 400 f/8', { aperture: 8, iso: 400 }],
+      ['1/125', { shutterSpeed: 1 / 125 }],
+      ['tri-x 400 f/8 1/125', { aperture: 8, shutterSpeed: 1 / 125 }],
+      ['f/8 1/125 3 stop nd', { aperture: 8, shutterSpeed: 1 / 125 }],
+      ['f/8 1/125 to f/4 1/60', { aperture: 8, shutterSpeed: 1 / 125 }],
+      ['to f/2.8 from f/8 1/125', { shutterSpeed: 1 / 125 }],
+      // A bare number is never read as an ISO or a speed.
+      ['f/8 1/125 to 250', { aperture: 8, shutterSpeed: 1 / 125 }],
+      ['f/8 - 1/125', { aperture: 8, shutterSpeed: 1 / 125 }],
+      ['f/8 1/60 + 1/250', { aperture: 8, shutterSpeed: 1 / 60 }],
+      ['f/8 1/125 1/60 stop', { aperture: 8, shutterSpeed: 1 / 125 }],
+      ['sunny 16 iso 400 f/8', { aperture: 8, iso: 400 }],
+      ['what shutter', {}],
+      ['equivalent exposure', {}],
+      // Past the marked scale: f/0.04, f/0.02, 1/1048576, 32 minutes, 1/32000.
+      ['ev -2 iso 320 1/640', { shutterSpeed: 1 / 640, iso: 320 }],
+      ['f/1.4 15s to 1/320', { aperture: 1.4, shutterSpeed: 15 }],
+      ['ev 15 iso 3200 f/1', { aperture: 1, iso: 3200 }],
+      ['f/2 30s to f/16', { aperture: 2, shutterSpeed: 30 }],
+      ['f/2.8 1/8000 to f/1.4', { aperture: 2.8, shutterSpeed: 1 / 8000 }],
+      ['f/8 1/125 +99 stops', { aperture: 8, shutterSpeed: 1 / 125 }],
+      ['sunny 16 iso 25600', { iso: 25600 }],
+      ['ev 999', {}],
+    ])('%s links to the calculator with what was typed', (query, values) => {
+      const a = answer(query);
+      expect(a.title).toBe('Camera Exposure calculator');
       expect(a.figure).toBeNull();
-      expect(a.link.target).toEqual({ to: '/exposure', search: {} });
+      expect(search(query)).toEqual(values);
+    });
+
+    it.each([
+      // f/8 to f/2.8 is 3 stops more light: 1/125, 1/250, 1/500, 1/1000.
+      ['f/8 1/125 to f/2.8', '1/1000'],
+      ['f8 at 1/125 to f2.8', '1/1000'],
+      ['f 8 1/125s to f/2.8', '1/1000'],
+      ['f/8 and 1/125 to f/2.8 iso 400', '1/1000'],
+      ['f/8 to f/2.8 at 1/125', '1/1000'],
+      // 1/125 to 1/1000 is 3 stops less light: f/8, f/5.6, f/4, f/2.8.
+      ['f/8 1/125 to 1/1000', 'f/2.8'],
+      // 1/60 to 1/250 is 2 stops less light: f/8, f/5.6, f/4.
+      ['f/8 1/60 - 1/250', 'f/4'],
+      // 1/8 to 1/2 is 2 stops more light: f/8, f/11, f/16.
+      ['f/8 1/8 - 1/2', 'f/16'],
+      // Two stops faster film needs a quarter of the time.
+      ['f/8 1/125 iso 100 to iso 400', '1/500'],
+      ['f/8 1/125 to iso 400', '1/500'],
+      // f/2 to f/4 is 2 stops less light: 1s, 2s, 4s.
+      ['f/2 1s to f/4', '4s'],
+      // 3s is on no mark, and needs none: 3s, 6s, 12s.
+      ['f/2 3s to f/4', '12s'],
+      // Two stops less time than 1/100 is 1/400, a third from any mark.
+      ['f/8 1/100 to f/4', '1/400'],
+    ])('%s keeps the exposure at %s', (query, value) => {
+      expect(figure(query)).toBe(value);
+    });
+
+    it('fills the link with the setting typed, solving for the answer', () => {
+      expect(search('f/8 to f/2.8 at 1/125')).toEqual({
+        aperture: 8,
+        shutterSpeed: 1 / 125,
+        solveFor: 'shutterSpeed',
+      });
+      expect(search('f/8 1/125 iso 400 to 1/1000')).toEqual({
+        aperture: 8,
+        shutterSpeed: 1 / 125,
+        iso: 400,
+        solveFor: 'aperture',
+      });
+    });
+
+    it('marks the ISO as a default when the change starts from one', () => {
+      expect(answer('f/8 1/125 to iso 400').readAs).toContainEqual({
+        text: 'ISO 100 (default)',
+        assumed: true,
+      });
+    });
+
+    it('names the nearest mark only for a speed a dial could be set to', () => {
+      expect(factOf(answer('f/8 1/100 to f/4'), 'Nearest mark')?.value).toBe(
+        '1/500'
+      );
+      expect(factOf(answer('f/2 3s to f/4'), 'Nearest mark')).toBeUndefined();
+    });
+
+    it.each([
+      // log2(8 x 8 x 125) = 12.97, less log2(400 / 100) = 2 for the film.
+      ['f/8 1/125 iso 400', 'EV 11'],
+      ['f/8 1/125 iso400', 'EV 11'],
+      ['f/8 1/125', 'EV 13'],
+      // log2(8 x 8 x 50) = 11.64
+      ['f 8 1/50', 'EV 11.6'],
+      ['1/50 f 8', 'EV 11.6'],
+      // log2(16 x 16 x 125) = 14.97
+      ['f/16 1/125 iso 100', 'EV 15'],
+      // log2(2 x 2 / 1) = 2, less log2(3200 / 100) = 5
+      ['f/2 1s iso 3200', 'EV −3'],
+    ])('%s is %s, as the calculator gives it', (query, ev) => {
+      const a = answer(query);
+      expect(a.figure?.value).toBe(ev);
+      expect(a.figure?.caption).toContain('at ISO 100');
+      const { aperture = 0, shutterSpeed = 0, iso = 0 } = search(query);
+      expect(ev.replace('−', '-')).toBe(
+        `EV ${calculateExposureValue(aperture, shutterSpeed, iso).ev}`
+      );
+    });
+
+    it('also gives the EV a meter set to the film speed reads', () => {
+      expect(
+        factOf(answer('f/8 1/125 iso 400'), 'EV at ISO 400')
+      ).toMatchObject({ value: 'EV 13' });
+      expect(factOf(answer('f/8 1/125'), 'EV at ISO 100')).toBeUndefined();
+    });
+
+    it.each([
+      ['sunny 16 iso 400', '1/500', 400, 1 / 500], // 1/400 is nearest 1/500
+      ['sunny 16', '1/125', 100, 1 / 125], // 1/100 is nearest 1/125
+      ['sunny 16 iso 50', '1/60', 50, 1 / 60], // 1/50 is nearest 1/60
+      ['sunny 16 iso 200', '1/250', 200, 1 / 250], // 1/200 is nearest 1/250
+    ])('%s is f/16 at %s', (query, value, iso, shutterSpeed) => {
+      expect(figure(query)).toBe(value);
+      expect(answer(query).figure?.caption).toContain('at f/16');
+      expect(search(query)).toEqual({
+        aperture: 16,
+        shutterSpeed,
+        iso,
+        solveFor: 'shutterSpeed',
+      });
+    });
+
+    it.each([
+      // f/8 for 64 / 2^15 = 1/512
+      ['ev 15', 'f/8 at 1/500'],
+      ['ev15', 'f/8 at 1/500'],
+      ['EV 12', 'f/8 at 1/60'],
+      // Two stops faster film: a quarter of 1/64.
+      ['ev 12 iso 400', 'f/8 at 1/250'],
+      // f/2.8 for 7.84 x 4 = 31s; f/4 would be 64s.
+      ['ev -2', 'f/2.8 at 30s'],
+      // 16 / 4096 = 1/256, or a quarter of it at ISO 400.
+      ['ev 12 f/4', '1/250'],
+      ['ev 12 iso 400 f/4', '1/1000'],
+      // The square root of 4096 / 60 is 8.3.
+      ['ev 12 1/60', 'f/8'],
+      // An EV with a time is no stop change. The root of 30 / 4 is 2.7, and
+      // of 30 at ISO 400, 5.5.
+      ['ev -2 30s', 'f/2.8'],
+      ['ev -2 iso 400 30s', 'f/5.6'],
+    ])('%s is %s', (query, value) => {
+      expect(figure(query)).toBe(value);
+    });
+
+    it('says EV is read at ISO 100, and what a meter would show', () => {
+      const a = answer('ev 12 iso 400');
+      expect(readAs(a)[0]).toBe('EV 12 scene (as at ISO 100)');
+      expect(a.notes.join(' ')).toContain('set to ISO 400 reads it as EV 14');
+    });
+
+    it.each([
+      ['f/11 to f/16', '1 stop', 'less light with f/16'],
+      ['f/16 to f/11', '1 stop', 'more light with f/11'],
+      ['f/8 - f/11', '1 stop', 'less light with f/11'],
+      // f/8 to f/4 is 2 stops, f/4 to f/3.5 a third.
+      ['f/8 to f/3.5', '2 1⁄3 stops', 'more light with f/3.5'],
+      ['1/125 to 1/500', '2 stops', 'less light with 1/500'],
+    ])('%s is %s, %s', (query, value, caption) => {
+      expect(figure(query)).toBe(value);
+      expect(answer(query).figure?.caption).toBe(caption);
+    });
+
+    it.each([
+      // More light is a longer time, as "+" is on the Stops calculator.
+      ['1/60 f5.6 +2 stops', '1/15', '2 stops more light', 'f/2.8'],
+      ['1/60 f5.6 -2 stops', '1/250', '2 stops less light', 'f/11'],
+      ['f/8 1/125 stop down 2 stops', '1/500', '2 stops less light', 'f/16'],
+      ['f/8 1/125 +1 ev', '1/60', '1 stop more light', 'f/5.6'],
+      // 125 / 2^(1/3) = 99.2 and 8 / 2^(1/6) = 7.1: finer than the marks.
+      ['f/8 1/125 +1/3 stop', '1/99', '1⁄3 stop more light', 'f/7.1'],
+      // 125 / 2^(1/4) = 105.1 and 8 / 2^(1/8) = 7.3
+      ['f/8 1/125 +0.25', '1/105', '0.25 stop more light', 'f/7.3'],
+      // 125 / 2^(1/10) = 116.6 and 8 / 2^(1/20) = 7.7
+      ['f/8 1/125 +0.1', '1/117', '0.1 stop more light', 'f/7.7'],
+      // 125 / 2^(1/2) = 88.4 and 8 / 2^(1/4) = 6.7
+      ['f/8 1/125 iso 400 1/2 stop', '1/88', '0.5 stop more light', 'f/6.7'],
+    ])('%s is %s, said as %s', (query, value, words, aperture) => {
+      const a = answer(query);
+      expect(a.figure?.value).toBe(value);
+      expect(a.title).toContain(words);
+      expect(readAs(a)).toContain(words);
+      expect(factOf(a, 'Or change the aperture')?.value).toBe(aperture);
+    });
+
+    it.each([
+      'f/0',
+      'f/0 1/125',
+      'f/8 1/0',
+      'f/8 1/0 to f/4',
+      'f/8 1/125 to f/0',
+      'iso 0 f/8',
+      'f/8 1/125 iso 0',
+      'sunny 16 iso 0',
+    ])('%s gets no number and fills in nothing', (query) => {
+      const a = answer(query);
+      expect(a.figure).toBeNull();
+      expect(search(query)).toEqual({});
+      expect(JSON.stringify(a)).not.toMatch(/NaN|Infinity/);
+    });
+
+    it.each(['f 8', 'f 8 to f 11', 'f 76 8 min', '400 75 f 8 min', '125th'])(
+      'does not take "%s" for camera talk',
+      (query) => {
+        expect(kind(query)).not.toBe('camera_exposure');
+      }
+    );
+
+    // Recorded from the search as it was before it answered camera questions.
+    it.each<[string, HomeAnswerKind | null, string | null, string]>([
+      ['tri-x 30s', 'reciprocity', '3m 8s', 'recipes films tools'],
+      ['hp5 800 xtol', 'recipe', '11:00', 'recipes films developers tools'],
+      [
+        'hp5 at 800 in dd-x',
+        'recipe',
+        '10:00',
+        'recipes films developers tools',
+      ],
+      [
+        'hp5 400 xtol 1600',
+        'recipe',
+        '14:00',
+        'recipes films developers tools',
+      ],
+      ['hp5 rodinal 50', 'recipe', '11:00', 'recipes films developers tools'],
+      ['8x10 to 11x14', 'resize', '×1.93', 'tools'],
+      ['8x10 to 11x14 12s', 'resize', '23.1s', 'tools'],
+      ['+1 stop 10s', 'stops', '20.0s', 'tools'],
+      ['10s +1 stop', 'stops', '20.0s', 'tools'],
+      ['12s +1/3', 'stops', '15.1s', 'tools'],
+      ['12s +1/3 f/8', 'stops', '15.1s', 'tools'],
+      ['enlarge 8x10 to 16x20 20s f/8', 'resize', '1m 20s', 'tools'],
+      ['8x10 35mm 1/2', 'border', '6×9', 'tools'],
+      ['8x10 35mm 1/2 f/8', 'border', '6×9', 'tools'],
+      ['8x10 35mm 1/16', 'border', '6 9⁄16 × 9 7⁄8', 'tools'],
+      ['11x14 6x7 1.45', 'border', '8 × 9 5⁄16', 'tools'],
+      ['80mm on 6x6', 'lens', '43.7', 'tools'],
+      ['50mm f/1.4 lens', 'lens', '91.5', 'tools'],
+      ['80mm f/2.8 on 6x6', 'lens', '43.7', 'tools'],
+      ['16x20 mat 8x10 print', 'mat', '7 1⁄2 × 9 1⁄2', 'tools'],
+      ['16x20 mat 11x14 1/8 reveal', 'mat', '10 3⁄4 × 13 3⁄4', 'tools'],
+      ['tri-x 400', null, null, 'recipes films'],
+      ['hp5', null, null, 'recipes films'],
+      ['fp4', null, null, 'recipes films'],
+      ['fp4 125', null, null, 'recipes films'],
+      ['hp5 400', null, null, 'recipes films'],
+      ['hp5 iso 400', null, null, 'recipes films'],
+      ['hp5 iso 1600', null, null, 'recipes films'],
+      ['portra 400', null, null, 'films'],
+      ['portra 160', null, null, 'films'],
+      ['delta 100', null, null, 'recipes films'],
+      ['delta 3200 2m', 'reciprocity', '9m 43s', 'recipes films tools'],
+      ['delta 3200', null, null, 'recipes films'],
+      ['tmax 400', null, null, ''],
+      ['fomapan 100', null, null, 'films'],
+      ['iso 400', null, null, ''],
+      ['400', null, null, ''],
+      ['125', null, null, ''],
+      ['1600', null, null, ''],
+      ['iso 100 to iso 400', null, null, ''],
+      ['400 to 1600', null, null, ''],
+      ['+2 stops', null, null, 'tools'],
+      ['1 stop', null, null, 'tools'],
+      ['1/2', null, null, ''],
+      ['1/2 to 1/8', null, null, ''],
+      ['1/8', null, null, ''],
+      ['1/4', null, null, ''],
+      ['1/1', null, null, ''],
+      ['75 f', null, null, ''],
+      ['hp5 75f 8 min', 'reciprocity', '54m 14s', 'recipes films tools'],
+      [
+        'hp5 d76 75 f 8 min',
+        'recipe',
+        '7:30',
+        'recipes films developers tools',
+      ],
+      ['d76 1+1', null, null, 'recipes developers'],
+      ['hc-110 dilution f', null, null, 'recipes developers'],
+      ['rodinal 1:50', null, null, 'recipes developers'],
+      ['rodinal 1+25 8 min', null, null, 'recipes developers'],
+      ['tri-x d76 68f 8m', 'recipe', '6:45', 'recipes films developers tools'],
+      ['hp5 reciprocity', 'reciprocity', '1m 26s', 'recipes films tools'],
+      ['night', null, null, 'tools'],
+      ['exposure', null, null, 'tools'],
+      ['stops', null, null, 'tools'],
+      ['8x10', 'border', '6×9', 'tools'],
+      ['4x5', 'border', '7 × 8 3⁄4', 'tools'],
+      ['a4 35mm', 'border', '18.1×27.1', 'tools'],
+      ['35mm', 'border', '6×9', 'tools'],
+      ['ilford', null, null, 'films developers'],
+      ['f', null, null, 'recipes films'],
+      ['f 8', null, null, 'recipes films'],
+      ['2s', null, null, ''],
+      ['30s', null, null, ''],
+      ['1m30s', null, null, ''],
+      [
+        'tri-x at 1600 in hc-110',
+        'recipe',
+        '3:45',
+        'recipes films developers tools',
+      ],
+      ['8x10 f 8', 'border', '6×9', 'tools'],
+      ['24x30cm to 30x40cm 15s', 'resize', '25.0s', 'tools'],
+      ['90mm on 645 to apsc', 'lens', '36.4', 'tools'],
+    ])('still sends "%s" where it went', (query, was, value, groups) => {
+      const result = searchHome(query, FIXTURE_DATA);
+      expect(result.answer?.kind ?? null).toBe(was);
+      expect(result.answer?.figure?.value ?? null).toBe(value);
+      expect(result.groups.map((g) => g.key).join(' ')).toBe(groups);
     });
 
     it('never hides another answer behind an f-number', () => {
@@ -1079,7 +1398,7 @@ describe('suggestHome', () => {
     expect(labels('12s', {})[0]).toBe('12s +1/3 stop');
   });
 
-  it('suggests nothing for camera talk, which the answer already links', () => {
+  it('suggests nothing for camera talk, which the answer already covers', () => {
     expect(suggestHome('f/8', FIXTURE_DATA)).toEqual([]);
   });
 
