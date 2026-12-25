@@ -1463,6 +1463,47 @@ describe('review fixes', () => {
   });
 });
 
+describe('a time for another temperature', () => {
+  const ANOTHER = 'Working at another temperature?';
+
+  it('offers a published time that the scope filter hides', async () => {
+    renderWorkbench({
+      search: `?recipe=${RECIPES.hp5XtolDefault.uuid}&favorites=true`,
+      favorites: [RECIPES.hp5XtolDefault.uuid],
+    });
+    await panelHeading();
+    expect(
+      screen.queryByRole('radiogroup', { name: 'Temperature' })
+    ).toBeNull();
+    fireEvent.click(button(ANOTHER));
+    fireEvent.change(
+      screen.getByRole('spinbutton', { name: /Your temperature/ }),
+      { target: { value: '24' } }
+    );
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Open the 24°C recipe' })
+    );
+    expect(announcement()).toHaveTextContent('5 minutes. High temp 24°C.');
+  });
+
+  it("is offered for a custom recipe on the catalogue's developer only", async () => {
+    renderWorkbench({
+      search: `?recipe=${CUSTOM_ID}`,
+      customRecipes: [CUSTOM_ON_CATALOGUE],
+    });
+    await panelHeading();
+    expect(button(ANOTHER)).toBeInTheDocument();
+    cleanup();
+
+    renderWorkbench({
+      search: `?recipe=${CUSTOM_OWN_ID}`,
+      customRecipes: [CUSTOM_OWN_FILM],
+    });
+    await panelHeading();
+    expect(screen.queryByRole('button', { name: ANOTHER })).toBeNull();
+  });
+});
+
 describe('the index', () => {
   it('is one object until the catalogue or a custom recipe changes', async () => {
     const client = createClient();

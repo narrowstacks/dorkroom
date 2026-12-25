@@ -1,5 +1,6 @@
 import type { Film } from '@dorkroom/api';
 import {
+  type CalculationSource,
   type DevelopmentCombinationView,
   getKnownCombinationDilution,
   getNamedDilution,
@@ -16,6 +17,7 @@ import { type FC, type Ref, useId } from 'react';
 import { useTemperature } from '../../contexts/temperature-context';
 import { cn } from '../../lib/cn';
 import { Tag } from '../ui/tag';
+import { CalculatedTime } from './calculated-time';
 import { RecipeAboutSections } from './recipe-about-sections';
 import {
   RecipeChoiceChips,
@@ -119,6 +121,16 @@ const TimeReadout: FC<{
   );
 };
 
+const RecipeNotes: FC<{ notes: string | null }> = ({ notes }) =>
+  notes && (
+    <div className="rounded-xl border border-secondary bg-border-muted p-4 text-sm">
+      <div className="text-xs uppercase tracking-wide text-muted">Notes</div>
+      <p className="mt-1 leading-relaxed text-secondary [overflow-wrap:anywhere]">
+        {notes}
+      </p>
+    </div>
+  );
+
 export interface RecipePanelProps {
   view: DevelopmentCombinationView;
   /**
@@ -132,6 +144,8 @@ export interface RecipePanelProps {
   temperatureChoices: readonly RecipeTemperatureChoice[];
   /** From `getSpeedChoices`. Chips show only with two or more. */
   speedChoices: readonly RecipeSpeedChoice[];
+  /** From `getCalculationSource`. Leave out to offer no calculated times. */
+  calculationSource?: CalculationSource | null;
   isSaved: boolean;
   onToggleSaved: () => void;
   onCopyLink: () => void;
@@ -155,7 +169,8 @@ export interface RecipePanelProps {
 /**
  * The recipe workbench's right-hand side: the time first and largest, then
  * agitation and source, the alternatives the source publishes, and a mixer.
- * Every time shown is a published value from the views passed in.
+ * Every time shown is a published value from the views passed in, except the one
+ * `CalculatedTime` works out, which says so and stays inside that component.
  */
 export const RecipePanel: FC<RecipePanelProps> = ({
   view,
@@ -163,6 +178,7 @@ export const RecipePanel: FC<RecipePanelProps> = ({
   onSelectRecipe,
   temperatureChoices,
   speedChoices,
+  calculationSource,
   isSaved,
   onToggleSaved,
   onCopyLink,
@@ -370,6 +386,13 @@ export const RecipePanel: FC<RecipePanelProps> = ({
         </div>
       )}
 
+      {calculationSource && (
+        <CalculatedTime
+          source={calculationSource}
+          onSelectRecipe={onSelectRecipe}
+        />
+      )}
+
       <section
         aria-labelledby={mixHeadingId}
         className={
@@ -417,16 +440,7 @@ export const RecipePanel: FC<RecipePanelProps> = ({
         </div>
       )}
 
-      {combination.notes && (
-        <div className="rounded-xl border border-secondary bg-border-muted p-4 text-sm">
-          <div className="text-xs uppercase tracking-wide text-muted">
-            Notes
-          </div>
-          <p className="mt-1 leading-relaxed text-secondary [overflow-wrap:anywhere]">
-            {combination.notes}
-          </p>
-        </div>
-      )}
+      <RecipeNotes notes={combination.notes} />
 
       <RecipeAboutSections view={view} film={film} />
 

@@ -2,6 +2,7 @@ import {
   type DevelopmentCombinationView,
   filterRecipesByScope,
   findFilmsWithoutRecipes,
+  getCalculationSource,
   getDeveloperOptions,
   getFilmOptions,
   getRecipeRows,
@@ -420,6 +421,13 @@ export function useRecipeWorkbench(url: RecipeUrlBinding) {
     [pair, openView, boxIso]
   );
 
+  // The whole index, not the scoped one: a published time that the filter hides
+  // must still win over a calculated one.
+  const calculationSource = useMemo(
+    () => (openView ? getCalculationSource(index, openView) : null),
+    [index, openView]
+  );
+
   const catalogueIsEmpty =
     isLoaded &&
     (catalog.catalogFilms.length === 0 ||
@@ -435,6 +443,7 @@ export function useRecipeWorkbench(url: RecipeUrlBinding) {
     developerOptions,
     temperatureChoices,
     speedChoices,
+    calculationSource,
     needs: !openView
       ? !film
         ? ('film' as const)
