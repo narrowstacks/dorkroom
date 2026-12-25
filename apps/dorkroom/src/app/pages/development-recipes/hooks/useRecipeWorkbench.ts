@@ -136,7 +136,8 @@ export function useRecipeWorkbench(url: RecipeUrlBinding) {
       selectedRecipeId: openView ? recipeIdOf(openView) : null,
       isSettled: isSeeded,
     },
-    catalog.urlRecipesByUuid
+    catalog.urlRecipesByUuid,
+    !!error
   );
   const sharedCustomRecipeView = useSharedCustomRecipeView(
     urlState.sharedCustomRecipe,
@@ -499,8 +500,7 @@ export function useRecipeWorkbench(url: RecipeUrlBinding) {
     isRefreshing,
     sharedRecipeError: urlState.sharedRecipeError,
     dismissSharedRecipeError: urlState.dismissSharedRecipeError,
-    // A share link waits on the catalogue, which may never arrive or be empty.
-    isLoadingSharedRecipe: urlState.isLoadingSharedRecipe && isLoading,
+    isLoadingSharedRecipe: urlState.isLoadingSharedRecipe,
     headingRef,
     pickersRef,
     selectFilm,
@@ -525,7 +525,7 @@ export function useRecipeWorkbench(url: RecipeUrlBinding) {
           film: film?.isCustom ? undefined : film?.film,
           developer: developer?.isCustom ? undefined : developer?.developer,
         },
-    openImport: () => modals.setIsImportModalOpen(true),
+    openImport: modals.openImportModal,
     copyLink,
     retry: actions.handleRefreshAll,
     toggleSaved,

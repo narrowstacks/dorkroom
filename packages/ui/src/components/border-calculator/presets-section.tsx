@@ -15,7 +15,6 @@ export function PresetsSection() {
     isEditingPreset,
     presetItems,
     isSharing,
-    isGeneratingShareUrl,
     handleSelectPreset,
     setPresetName,
     setIsEditingPreset,
@@ -41,35 +40,12 @@ export function PresetsSection() {
           <button
             type="button"
             onClick={handleShareClick}
-            disabled={isSharing || isGeneratingShareUrl}
+            disabled={isSharing}
             className="rounded-full border p-2 transition focus-visible:outline-none focus-visible:ring-2 disabled:opacity-50 disabled:cursor-not-allowed text-[color:var(--color-text-primary)] border-[color:var(--color-border-secondary)] bg-[rgba(var(--color-background-rgb),0.08)] hover:bg-[rgba(var(--color-background-rgb),0.14)] focus-visible:ring-[color:var(--color-focus-ring)]"
             title="Share preset"
             aria-label="Share preset"
           >
-            {isGeneratingShareUrl ? (
-              <svg
-                className="animate-spin size-4"
-                fill="none"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-              >
-                <circle
-                  className="opacity-25"
-                  cx="12"
-                  cy="12"
-                  r="10"
-                  stroke="currentColor"
-                  strokeWidth="4"
-                />
-                <path
-                  className="opacity-75"
-                  fill="currentColor"
-                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                />
-              </svg>
-            ) : (
-              <Share2 className="size-4" />
-            )}
+            <Share2 className="size-4" />
           </button>
           <button
             type="button"

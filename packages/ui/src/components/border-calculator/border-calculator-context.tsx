@@ -32,7 +32,6 @@ export interface BorderCalculatorContextValue {
   presetName: string;
   isEditingPreset: boolean;
   isSharing: boolean;
-  isGeneratingShareUrl: boolean;
   isShareModalOpen: boolean;
   isSaveBeforeShareOpen: boolean;
   shareUrls: { webUrl: string } | null;

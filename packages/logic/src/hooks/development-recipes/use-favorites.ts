@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FAVORITE_RECIPES_STORAGE_KEY } from '../../constants/storage-keys';
 import {
   createStorageManager,
@@ -44,19 +44,45 @@ export const useFavorites = () => {
   const [isInitialized, setIsInitialized] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
-  const loadFavorites = useCallback(() => {
-    const ids = favoritesStorage.read();
-    setFavoriteIds(ids);
-    setIsInitialized(true);
-    setError(null);
-    return ids;
+  // What the last load or edit left on screen, current before React re-renders,
+  // so an edit never starts from the list its caller happened to render with.
+  const shownIdsRef = useRef<string[]>([]);
+  // Edits storage refused (full or blocked), by id: true is saved. They are
+  // reapplied on every read until a write succeeds.
+  const unsavedEditsRef = useRef(new Map<string, boolean>());
+
+  /** The stored list, which another tab may have changed, plus unsaved edits. */
+  const readFavorites = useCallback(() => {
+    const ids = new Set(favoritesStorage.read());
+    unsavedEditsRef.current.forEach((isSaved, id) => {
+      if (isSaved) ids.add(id);
+      else ids.delete(id);
+    });
+    return Array.from(ids);
   }, []);
 
-  const saveFavorites = useCallback((ids: string[]) => {
-    favoritesStorage.write(ids);
+  const showFavorites = useCallback((ids: string[]) => {
+    shownIdsRef.current = ids;
     setFavoriteIds(ids);
     setError(null);
   }, []);
+
+  const loadFavorites = useCallback(() => {
+    const ids = readFavorites();
+    showFavorites(ids);
+    setIsInitialized(true);
+    return ids;
+  }, [readFavorites, showFavorites]);
+
+  const setFavorite = useCallback(
+    (id: string | number, isSaved: boolean) => {
+      unsavedEditsRef.current.set(String(id), isSaved);
+      const ids = readFavorites();
+      if (favoritesStorage.write(ids)) unsavedEditsRef.current.clear();
+      showFavorites(ids);
+    },
+    [readFavorites, showFavorites]
+  );
 
   useEffect(() => {
     loadFavorites();
@@ -72,35 +98,21 @@ export const useFavorites = () => {
   );
 
   const addFavorite = useCallback(
-    (id: string | number) => {
-      const key = String(id);
-      if (favoriteIds.includes(key)) return;
-      const updated = [...favoriteIds, key];
-      saveFavorites(updated);
-    },
-    [favoriteIds, saveFavorites]
+    (id: string | number) => setFavorite(id, true),
+    [setFavorite]
   );
 
   const removeFavorite = useCallback(
-    (id: string | number) => {
-      const key = String(id);
-      if (!favoriteIds.includes(key)) return;
-      const updated = favoriteIds.filter((x) => x !== key);
-      saveFavorites(updated);
-    },
-    [favoriteIds, saveFavorites]
+    (id: string | number) => setFavorite(id, false),
+    [setFavorite]
   );
 
+  // The direction comes from the list on screen, not from storage: pressing
+  // Save on a recipe another tab has already saved must not unsave it.
   const toggleFavorite = useCallback(
-    (id: string | number) => {
-      const key = String(id);
-      if (favoriteIds.includes(key)) {
-        removeFavorite(key);
-      } else {
-        addFavorite(key);
-      }
-    },
-    [favoriteIds, addFavorite, removeFavorite]
+    (id: string | number) =>
+      setFavorite(id, !shownIdsRef.current.includes(String(id))),
+    [setFavorite]
   );
 
   const favoriteSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
