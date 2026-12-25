@@ -30,10 +30,12 @@ export function useHomeSearchData(enabled: boolean): HomeSearchDataState {
     }),
     [films.data, developers.data, combinations.data]
   );
+  // A failed refetch keeps the cached list, so only a list with nothing to show
+  // counts as failed.
   const failed = [
-    ...(films.isError ? ['films'] : []),
-    ...(developers.isError ? ['developers'] : []),
-    ...(combinations.isError ? ['recipes'] : []),
+    ...(films.isLoadingError ? ['films'] : []),
+    ...(developers.isLoadingError ? ['developers'] : []),
+    ...(combinations.isLoadingError ? ['recipes'] : []),
   ];
   return {
     data,
