@@ -24,6 +24,10 @@ export function siteSearchEvent(
  * distinct query reports once, so typing costs one event, not one per key,
  * and the example shown in an empty box is never reported.
  *
+ * A query `restored` from the page's address (a reload, Back, a shared link)
+ * is not reported: it was counted where it was typed, if it settled there.
+ * Editing it makes it a search like any other.
+ *
  * The query is only compared here to tell one search from the next; it is
  * never sent.
  */
@@ -31,7 +35,8 @@ export function useSiteSearchAnalytics(
   event: SearchEventName,
   query: string,
   result: HomeSearchResult,
-  loadFailed: boolean
+  loadFailed: boolean,
+  restored: boolean
 ): void {
   const lastReported = useRef<string | null>(null);
   const settled = query.trim();
@@ -39,11 +44,15 @@ export function useSiteSearchAnalytics(
   const pending = result.pending && !loadFailed;
 
   useEffect(() => {
+    if (restored) {
+      lastReported.current = settled;
+      return;
+    }
     if (!settled || pending || lastReported.current === settled) return;
     const timer = window.setTimeout(() => {
       lastReported.current = settled;
       trackEvent(event, { result: outcome, count });
     }, SITE_SEARCH_SETTLE_MS);
     return () => window.clearTimeout(timer);
-  }, [event, settled, pending, outcome, count]);
+  }, [event, settled, pending, outcome, count, restored]);
 }

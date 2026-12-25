@@ -35,6 +35,7 @@ export {
   toFraction,
 } from './constants/mat-calculator';
 export { RESIZE_FORM_DEFAULTS } from './constants/resize-calculator';
+export { SITE_SEARCH_MAX_LENGTH } from './constants/site-search';
 export {
   borderCalculatorLink,
   borderStateFromLink,

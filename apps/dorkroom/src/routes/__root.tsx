@@ -19,7 +19,8 @@ import {
 } from '@tanstack/react-router';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import { Beaker, GitBranch, Home, Newspaper, Settings } from 'lucide-react';
-import { useEffect } from 'react';
+import { type MouseEvent, useEffect } from 'react';
+import { redactAnalyticsUrl } from '../app/lib/analytics/redact';
 import { usePreferenceAnalytics } from '../app/lib/analytics/use-preference-analytics';
 import type { RouterContext } from '../app/lib/router-context';
 import { MobileNav } from '../components/mobile-nav';
@@ -27,6 +28,19 @@ import { NavSearchButton, useNavSearch } from '../components/search/nav-search';
 
 // Read once: the browser does not change while the page is open.
 const speedInsightsDisabled = isLegacyBrowser();
+
+/**
+ * Moves focus to the page's content without following the link. With the
+ * document's `<base href="/">` it points at `/#main-content`, which would
+ * reload the home page without its search and leave any other page.
+ */
+function skipToContent(event: MouseEvent) {
+  const main = document.getElementById('main-content');
+  if (!main) return;
+  event.preventDefault();
+  main.tabIndex = -1;
+  main.focus();
+}
 
 function RootComponent() {
   const { themeLocked } = useTheme();
@@ -63,13 +77,15 @@ function RootComponent() {
     <>
       {/* Not on low-memory legacy browsers (#636): one more script and its
           performance observers on an interpreter-only engine. */}
-      {!speedInsightsDisabled && <SpeedInsights route={routePattern} />}
+      {!speedInsightsDisabled && (
+        <SpeedInsights route={routePattern} beforeSend={redactAnalyticsUrl} />
+      )}
       <HeadContent />
       <div
         className="isolate h-dvh"
         style={{ backgroundColor: 'var(--color-background)' }}
       >
-        <a href="#main-content" className="skip-link">
+        <a href="#main-content" className="skip-link" onClick={skipToContent}>
           Skip to content
         </a>
         <div className="relative z-10 min-h-dvh">

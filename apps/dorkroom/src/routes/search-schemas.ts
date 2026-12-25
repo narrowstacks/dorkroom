@@ -1,4 +1,8 @@
-import { FILM_SORTS, SHARED_LINK_MARKER } from '@dorkroom/logic';
+import {
+  FILM_SORTS,
+  SHARED_LINK_MARKER,
+  SITE_SEARCH_MAX_LENGTH,
+} from '@dorkroom/logic';
 
 /**
  * Search param schemas for the routes.
@@ -113,6 +117,27 @@ export function searchSchemaWithRest<
         Record<string, R | undefined>,
   };
 }
+
+/**
+ * The home page's search text: runs of white space are one space, none at the
+ * ends, and it is cut at `SITE_SEARCH_MAX_LENGTH` (without splitting an
+ * emoji). Nothing left is no search.
+ */
+const siteSearchParam: ParamParser<string> = (value) =>
+  stringParam(value)
+    ?.replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, SITE_SEARCH_MAX_LENGTH)
+    .replace(/[\uD800-\uDBFF]$/, '')
+    .trim() || undefined;
+
+/** The home page's `q`. Other params (`utm_*`) are left as they are. */
+export const homeSearchSchema = searchSchemaWithRest(
+  { q: siteSearchParam },
+  stringParam
+);
+
+export type HomeSearchParams = ReturnType<typeof homeSearchSchema.parse>;
 
 export const developmentSearchSchema = searchSchemaWithRest(
   {
