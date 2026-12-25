@@ -199,6 +199,22 @@ describe('recipeSpotlightItem', () => {
     });
   });
 
+  it('says when the dilution is not known instead of calling it Stock', () => {
+    const catalog = {
+      ...CATALOG,
+      combinations: [
+        {
+          ...CATALOG.combinations[0],
+          customDilution: null,
+          dilutionId: 'gone',
+        },
+      ],
+    };
+    expect(recipeSpotlightItem('c1', catalog)?.description).toBe(
+      '11m · Dilution not known · EI 800 · 20°C'
+    );
+  });
+
   it('skips a recipe the catalog cannot name', () => {
     expect(recipeSpotlightItem('missing', CATALOG)).toBeNull();
     expect(

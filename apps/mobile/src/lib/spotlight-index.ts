@@ -14,6 +14,7 @@ import {
   formatRecipeTemp,
   formatRecipeTime,
   resolveDilution,
+  UNKNOWN_DILUTION,
 } from '@/components/development/recipe-format';
 import { frameLensName } from '@/lib/camera-lenses';
 import { rollLabel, rollStatusLabel } from '@/lib/film-log-options';
@@ -158,7 +159,7 @@ export function recipeSpotlightItem(
   if (!film || !developer) return null;
   const filmName = `${film.brand} ${film.name}`.trim();
   const developerName = `${developer.manufacturer} ${developer.name}`.trim();
-  const dilution = resolveDilution(recipe, developer).trim();
+  const dilution = resolveDilution(recipe, developer) ?? UNKNOWN_DILUTION;
   const description = joinParts([
     formatRecipeTime(recipe.timeMinutes),
     dilution,

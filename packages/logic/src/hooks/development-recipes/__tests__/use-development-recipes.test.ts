@@ -544,6 +544,79 @@ describe('useDevelopmentRecipes', () => {
     });
   });
 
+  describe('a dilution the developer does not list', () => {
+    const developer: Developer = {
+      ...mockDevelopers[0],
+      dilutions: [
+        { id: '1', name: 'Stock', dilution: 'Stock' },
+        { id: '2', name: '1+4', dilution: '1+4' },
+      ],
+    };
+    const idsOf = (combinations: Combination[]) =>
+      combinations.map(({ uuid }) => uuid).sort();
+
+    const renderWithDilutions = () => {
+      queryClient.setQueryData(queryKeys.developers.list(), [developer]);
+      queryClient.setQueryData(queryKeys.combinations.list(), [
+        createCombination({ uuid: 'stock', dilutionId: '1' }),
+        createCombination({ uuid: 'none', dilutionId: null }),
+        createCombination({ uuid: 'listed', dilutionId: '2' }),
+        createCombination({ uuid: 'custom', customDilution: '1+9' }),
+        createCombination({ uuid: 'unlisted', dilutionId: '99' }),
+      ]);
+      return renderHook(() => useDevelopmentRecipes(), { wrapper });
+    };
+
+    it('is listed under All Dilutions but not under Stock', () => {
+      const { result } = renderWithDilutions();
+      act(() => result.current.setSelectedDeveloper(developer));
+      expect(result.current.getAvailableDilutions()).toEqual([
+        { label: 'All Dilutions', value: '' },
+        { label: '1+4', value: '1+4' },
+        { label: '1+9', value: '1+9' },
+        { label: 'Stock', value: 'Stock' },
+      ]);
+      expect(idsOf(result.current.filteredCombinations)).toContain('unlisted');
+
+      act(() => result.current.setDilutionFilter('Stock'));
+      expect(idsOf(result.current.filteredCombinations)).toEqual([
+        'none',
+        'stock',
+      ]);
+    });
+
+    it('offers no Stock option when only unlisted dilutions are left', () => {
+      const { result } = renderWithDilutions();
+      act(() => {
+        queryClient.setQueryData(queryKeys.combinations.list(), [
+          createCombination({ uuid: 'unlisted', dilutionId: '99' }),
+        ]);
+        result.current.setSelectedDeveloper(developer);
+      });
+      expect(result.current.getAvailableDilutions()).toEqual([
+        { label: 'All Dilutions', value: '' },
+      ]);
+    });
+
+    it('is not found by searching for stock, but is by film', () => {
+      vi.useFakeTimers();
+      try {
+        const { result } = renderWithDilutions();
+        const search = (query: string) => {
+          act(() => result.current.setSearchQuery(query));
+          act(() => {
+            vi.advanceTimersByTime(300);
+          });
+          return idsOf(result.current.filteredCombinations);
+        };
+        expect(search('hp5 stock')).toEqual(['none', 'stock']);
+        expect(search('hp5')).toContain('unlisted');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
+
   describe('getAvailableISOs', () => {
     it('offers every catalogue ISO when no film is selected', () => {
       const { result } = renderHook(() => useDevelopmentRecipes(), { wrapper });
