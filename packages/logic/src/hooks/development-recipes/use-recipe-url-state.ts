@@ -390,7 +390,6 @@ export const useRecipeUrlState = (
     isLoading: isLoadingSharedRecipe,
     error: sharedRecipeError,
   } = sharedRecipeState;
-  const isProcessingSharedRecipeRef = useRef(false);
 
   const initialUrlState = useMemo<InitialUrlState>(() => {
     if (!films.length || !developers.length) {
@@ -511,7 +510,7 @@ export const useRecipeUrlState = (
     );
   }, []);
 
-  const handleSharedRecipeLookup = useCallback(async () => {
+  const handleSharedRecipeLookup = useCallback(() => {
     const validation = validateUrlParams(params);
     const recipeId = validation.sanitized.recipe;
     const isFromShare = validation.sanitized.source === 'share';
@@ -532,15 +531,9 @@ export const useRecipeUrlState = (
               error: prev.error,
             }
       );
-      isProcessingSharedRecipeRef.current = false;
       return;
     }
 
-    if (isProcessingSharedRecipeRef.current) {
-      return;
-    }
-
-    isProcessingSharedRecipeRef.current = true;
     setSharedRecipeState((prev) => ({
       ...prev,
       isLoading: true,
@@ -612,7 +605,6 @@ export const useRecipeUrlState = (
       if (!isWaitingForRecipes) {
         setSharedRecipeState((prev) => ({ ...prev, isLoading: false }));
       }
-      isProcessingSharedRecipeRef.current = false;
     }
   }, [
     params,
@@ -624,7 +616,7 @@ export const useRecipeUrlState = (
   ]);
 
   useEffect(() => {
-    void handleSharedRecipeLookup();
+    handleSharedRecipeLookup();
   }, [handleSharedRecipeLookup]);
 
   // Sync current UI state → URL

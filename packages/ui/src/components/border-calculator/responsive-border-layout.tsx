@@ -28,7 +28,6 @@ export const ResponsiveBorderLayout: FC = () => {
     isSaveBeforeShareOpen,
     shareUrls,
     isSharing,
-    isGeneratingShareUrl,
     canCopyToClipboard,
     handleCopyToClipboard,
     handleSaveAndShare,
@@ -69,7 +68,7 @@ export const ResponsiveBorderLayout: FC = () => {
             isOpen={isSaveBeforeShareOpen}
             onClose={() => setIsSaveBeforeShareOpen(false)}
             onSaveAndShare={handleSaveAndShare}
-            isLoading={isSharing || isGeneratingShareUrl}
+            isLoading={isSharing}
           />
         </>
       }
