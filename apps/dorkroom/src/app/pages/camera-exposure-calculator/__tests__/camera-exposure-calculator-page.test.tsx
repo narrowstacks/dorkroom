@@ -63,3 +63,36 @@ describe('CameraExposureCalculatorPage preset out-of-range notice', () => {
     expect(message.trim()).toBe('');
   });
 });
+
+describe('CameraExposureCalculatorPage opened from a link', () => {
+  it('shows values that are not on the marked scales in the pickers', () => {
+    render(
+      <CameraExposureCalculatorPage
+        linkSearch={{ aperture: '3.5', shutter: '0.01', iso: '125' }}
+      />
+    );
+    const picker = (name: string) => screen.getByRole('combobox', { name });
+    expect(picker('Aperture')).toHaveValue('f/3.5');
+    expect(picker('Shutter speed')).toHaveValue('1/100');
+    expect(picker('ISO')).toHaveValue('ISO 125');
+
+    // The extra option sits in order: f/2.8, f/3.5, f/4.
+    const labels = [...picker('Aperture').querySelectorAll('option')].map(
+      (option) => option.textContent
+    );
+    expect(labels.slice(3, 6)).toEqual(['f/2.8', 'f/3.5', 'f/4']);
+
+    fireEvent.change(picker('Aperture'), { target: { value: 'f/8' } });
+    expect(picker('Aperture')).toHaveValue('f/8');
+  });
+
+  it('shows a long fraction of a second as cameras mark it, in order', () => {
+    render(<CameraExposureCalculatorPage linkSearch={{ shutter: '0.8' }} />);
+    const picker = screen.getByRole('combobox', { name: 'Shutter speed' });
+    expect(picker).toHaveValue('0.8"');
+    const labels = [...picker.querySelectorAll('option')].map(
+      (option) => option.textContent
+    );
+    expect(labels.slice(5, 8)).toEqual(['1"', '0.8"', '1/2']);
+  });
+});

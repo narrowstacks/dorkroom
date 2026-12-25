@@ -9,6 +9,8 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 
 ### Added
 
+- **Ask Search a camera exposure question.** Type "f/8 1/125 to f/2.8", "f/8 1/125 iso 400", "sunny 16 iso 400", "ev 15" or "1/60 f5.6 +2 stops" and the answer appears, with a link that opens Camera Exposure filled in with your settings. (#550)
+
 - **Favorite tools, under your thumb and on the Home Screen.** Long press a tool on the Shoot, Develop or Print screen and choose "Add to favorites"; a favorite shows a small star. Your favorites sit in a row at the bottom of Search, just above the tabs, so the tools you use every session are one tap away while you scroll; with none yet, the row offers "Add favorites". Edit favorites, from that row, puts them in order and adds or removes any tool, Film Log, Recipes and the Process Timer included, up to eight. A new Favorites widget shows four of them on the small size and all eight on the medium size, in your order, and opens the tool you tap. The widget needs the latest app build. (#734)
 
 - **Camera brands, lens mounts and fixed-lens cameras.** A camera now has a brand and either a lens mount or a fixed lens, and a lens has a brand and a mount. Pick them from built-in lists of common film camera and lens makers and mounts, searchable by any usual name (type "L39", "LTM" or "voigtlander"), or add your own. A lens with a mount is offered on every camera with that mount, including bodies you add later, so you no longer pick the same lens for each body; the lens form shows which cameras it fits, and "Also use on" adds one more, for an adapted lens. A fixed-lens camera, such as a point and shoot or a Fuji GW690, keeps its own focal length and aperture, and logging a frame on it never asks for a lens. Cameras show as "Voigtländer Bessa R" across the app and in exports. Deleting a camera or a lens now asks first and says how many rolls or frames used it; those rolls and frames stay in your film log. Your existing cameras, lenses, rolls and frames stay exactly as they were until you edit them. (#733)
@@ -77,6 +79,8 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 - **Home opens the app and is the Search tab.** It is the last tab, labelled Search, and the app still opens on it. The Border calculator no longer opens at launch: find it from Search, from the Print tab, or from the Border shortcut. (#528)
 
 ### Fixed
+
+- **Shutter speeds just under a second read as times.** A speed such as 0.8 seconds shows as 0.8", not 1/1.
 
 - **Sheets stay on screen while you type.** Searching for a film no longer pushes the search box and the Done button off the top of the screen, and the field you are typing in when you add a camera, lens or film scrolls into view instead of sitting behind the keyboard. The brand and mount lists stay inside their sheet, and the empty band at the bottom of sheets is gone. (#319)
 - **The Meter stays readable over bright scenes.** The buttons and the readout over the camera have darker backing and brighter labels, so they no longer wash out when you point at a window, a white wall or a sheet of paper. The EI button keeps showing your roll's EI when you unlock it, instead of changing to "ISO", and the message about unlocking it points to the right corner. Large text sizes no longer push the readout into the shutter button, and the Aperture label stays on one line.

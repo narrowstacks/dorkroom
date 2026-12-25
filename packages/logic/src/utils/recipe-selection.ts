@@ -617,6 +617,18 @@ const sameMix = (pair: readonly RecipeView[], current: RecipeView) => {
 };
 
 /**
+ * The pair's recipes at the current one's dilution and EI, at any temperature,
+ * with `current` itself always among them.
+ */
+export const recipesAtSameMixAndSpeed = (
+  pair: readonly RecipeView[],
+  current: RecipeView
+): readonly RecipeView[] =>
+  sameMix(pair, current).filter(
+    (view) => view.combination.shootingIso === current.combination.shootingIso
+  );
+
+/**
  * Temperatures published for the current recipe's dilution and EI, ascending.
  * `current` must belong to this film and developer pair; it is included even
  * when the scope hid it from `pair`. Show them only when there are at least two.
@@ -626,9 +638,7 @@ export function getTemperatureChoices(
   current: RecipeView | null
 ): RecipeTemperatureChoice[] {
   if (!current) return [];
-  const atIso = sameMix(pair, current).filter(
-    (view) => view.combination.shootingIso === current.combination.shootingIso
-  );
+  const atIso = recipesAtSameMixAndSpeed(pair, current);
   return [...groupBy(atIso, (view) => view.combination.temperatureC).entries()]
     .toSorted(([a], [b]) => a - b)
     .map(([, views]) => {

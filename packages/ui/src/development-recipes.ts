@@ -1,5 +1,6 @@
 // Development recipe components subpath export
 export type { DevelopmentCombinationView } from '@dorkroom/logic';
+export type { CalculatedTimeEntry } from './components/development-recipes/calculated-time';
 export { CustomRecipeForm } from './components/development-recipes/custom-recipe-form';
 export type { FilmDeveloperSelectionHandle } from './components/development-recipes/film-developer-selection';
 export { FilmDeveloperSelection } from './components/development-recipes/film-developer-selection';

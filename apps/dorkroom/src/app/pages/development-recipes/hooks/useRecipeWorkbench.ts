@@ -2,6 +2,7 @@ import {
   type DevelopmentCombinationView,
   filterRecipesByScope,
   findFilmsWithoutRecipes,
+  getCalculationSource,
   getDeveloperOptions,
   getFilmOptions,
   getRecipeRows,
@@ -20,6 +21,7 @@ import {
   useRecipeUrlState,
 } from '@dorkroom/logic';
 import type {
+  CalculatedTimeEntry,
   FilmDeveloperSelectionHandle,
   SavedRecipe,
 } from '@dorkroom/ui/development-recipes';
@@ -91,8 +93,10 @@ export function useRecipeWorkbench(url: RecipeUrlBinding) {
     'recipe' | 'custom_recipe' | null
   >(null);
   const [isSharedDialogShown, setIsSharedDialogShown] = useState(false);
-  // Kept here, not in the mixer, so crossing the phone breakpoint keeps it.
+  // Kept here, not in the panel, so crossing the phone breakpoint keeps them.
   const [mixVolumeMl, setMixVolumeMl] = useState<number>();
+  const [calculatedTimeEntry, setCalculatedTimeEntry] =
+    useState<CalculatedTimeEntry>();
 
   /** A user's choice, which also ends any wait to read the link. */
   function applyChoice(next: WorkbenchSelection) {
@@ -421,6 +425,13 @@ export function useRecipeWorkbench(url: RecipeUrlBinding) {
     [pair, openView, boxIso]
   );
 
+  // The whole index, not the scoped one: a published time that the filter hides
+  // must still win over a calculated one.
+  const calculationSource = useMemo(
+    () => (openView ? getCalculationSource(index, openView) : null),
+    [index, openView]
+  );
+
   const catalogueIsEmpty =
     isLoaded &&
     (catalog.catalogFilms.length === 0 ||
@@ -436,6 +447,7 @@ export function useRecipeWorkbench(url: RecipeUrlBinding) {
     developerOptions,
     temperatureChoices,
     speedChoices,
+    calculationSource,
     needs: !openView
       ? !film
         ? ('film' as const)
@@ -502,6 +514,8 @@ export function useRecipeWorkbench(url: RecipeUrlBinding) {
     startOver,
     mixVolumeMl,
     setMixVolumeMl,
+    calculatedTimeEntry,
+    setCalculatedTimeEntry,
     focusHeading: () => setFocusRequest({ target: 'heading' }),
     openCustomForm,
     customRecipeStart: searchedFilm

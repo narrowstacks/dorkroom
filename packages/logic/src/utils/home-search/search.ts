@@ -1,10 +1,6 @@
 import type { TemperatureUnit } from '../temperature';
-import {
-  cameraExposureAnswer,
-  isCameraExposure,
-  lensAnswer,
-  readLens,
-} from './camera';
+import { lensAnswer, readLens } from './camera';
+import { cameraExposureAnswer, namesEv } from './camera-exposure';
 import {
   type Catalog,
   catalogGroups,
@@ -28,7 +24,6 @@ import {
 import {
   blank,
   findDilution,
-  findDims,
   findIso,
   findTemperature,
   findTime,
@@ -152,7 +147,8 @@ export function readQuery(query: string, data: HomeSearchData): QueryReading {
 /** The answer a calculator gives, or null when the query is not one. */
 export function calculatorAnswer(reading: QueryReading): HomeAnswer | null {
   const { text, untimed, seconds, match } = reading;
-  if (seconds !== null) {
+  // "ev -2 30s" is a scene's EV at a shutter speed, not a change of stops.
+  if (seconds !== null && !namesEv(text)) {
     const stops = findStops(untimed);
     if (stops) return stopsAnswer(seconds, stops);
   }
@@ -192,9 +188,7 @@ export function calculatorAnswer(reading: QueryReading): HomeAnswer | null {
   }
   // Last, so an f-number never hides an answer read above ("8x10 to 16x20
   // 20s f/8" is a resize).
-  return isCameraExposure(text, findDims(text).length > 0)
-    ? cameraExposureAnswer()
-    : null;
+  return cameraExposureAnswer(text);
 }
 
 function catalogAnswer(

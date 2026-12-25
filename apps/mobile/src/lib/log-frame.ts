@@ -189,10 +189,6 @@ const secondsWord = (n: string): string =>
  * "3 minutes 8.3 seconds". */
 export function spokenShutter(seconds: number): string {
   const shown = formatShutter(seconds);
-  // The shared formatter shows about 0.67 s to 1 s as "1/1"; say the time it
-  // stands for instead (to a tenth, like the Reciprocity readout).
-  if (shown === '1/1')
-    return secondsWord(String(Math.round(seconds * 10) / 10));
   if (shown.includes('/')) return `${shown} second`;
   const plain = /^([\d.]+)"$/.exec(shown);
   if (plain?.[1] !== undefined) return secondsWord(plain[1]);
