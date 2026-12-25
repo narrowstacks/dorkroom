@@ -12,6 +12,7 @@ import {
   officialTagLabel,
   pushPullDisplay,
   resolveDilution,
+  UNKNOWN_DILUTION,
 } from '@/components/development/recipe-format';
 import { VolumeMixer } from '@/components/development/volume-mixer';
 import { ResultRow } from '@/components/result-row';
@@ -154,7 +155,7 @@ export function RecipeDetailScreen() {
             numberOfLines={1}
             adjustsFontSizeToFit
           >
-            {dilution}
+            {dilution ?? 'Not known'}
           </Text>
         </Surface>
       </View>
@@ -194,7 +195,8 @@ export function RecipeDetailScreen() {
             recipe: recipeSnapshotFrom(combination, {
               filmName: film ? filmName : undefined,
               developerName: developer ? developerName : undefined,
-              dilution,
+              // Left out of the roll's record when it is not known.
+              dilution: dilution ?? undefined,
             }),
           });
           router.push('/develop/recipes/timer');
@@ -210,7 +212,16 @@ export function RecipeDetailScreen() {
         </Surface>
       ) : null}
 
-      <VolumeMixer dilutionString={dilution} />
+      {dilution === null ? (
+        <CollapsibleSection title="Volume Mixer" subtitle={UNKNOWN_DILUTION}>
+          <Text className="text-sm text-ink-60">
+            The dilution this recipe was saved with is no longer listed, so
+            there is nothing to mix from. Check where the recipe came from.
+          </Text>
+        </CollapsibleSection>
+      ) : (
+        <VolumeMixer dilutionString={dilution} />
+      )}
 
       {film?.description?.trim() ? (
         <CollapsibleSection title="Film" subtitle={filmName}>
