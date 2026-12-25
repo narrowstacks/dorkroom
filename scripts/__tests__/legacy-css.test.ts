@@ -505,6 +505,20 @@ describe('blur on the legacy stylesheet', () => {
   });
 });
 
+describe('--viewport-height on the legacy stylesheet', () => {
+  it('is 100vh, for the inline styles that read it', async () => {
+    const base = readFileSync(
+      join(import.meta.dirname, '../../apps/dorkroom/src/styles/base.css'),
+      'utf8'
+    );
+    const rule = /:root \{\s*--viewport-height: 100dvh;\s*\}/.exec(base)?.[0];
+    expect(rule).toBeDefined();
+    expect(await legacy(rule ?? '')).toContain(
+      ':root{--viewport-height:100vh}'
+    );
+  });
+});
+
 describe('aspect-ratio on the legacy stylesheet', () => {
   it('holds the box open with padding instead (#654)', async () => {
     const out = await legacy(

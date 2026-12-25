@@ -5,17 +5,21 @@
 
 import { RESIZE_DEBOUNCE_MS } from './resize-debounce';
 
+// These heights are inline styles, so they read `--viewport-height` (base.css in
+// the web app) rather than `100dvh`, which Kindle ignores: with no height limit
+// a list renders every row.
+
 /**
  * Default container height for virtualized lists.
- * Calculated as: 100dvh - the header and the toolbar above the list (280px)
+ * Calculated as: the viewport - the header and the toolbar above the list (280px)
  */
-export const DEFAULT_CONTAINER_HEIGHT = 'calc(100dvh - 280px)';
+export const DEFAULT_CONTAINER_HEIGHT = 'calc(var(--viewport-height) - 280px)';
 
 /**
  * Maximum container height to prevent over-expansion.
- * Calculated as: 100dvh - minimal header/footer (120px)
+ * Calculated as: the viewport - minimal header/footer (120px)
  */
-export const MAX_CONTAINER_HEIGHT = 'calc(100dvh - 120px)';
+export const MAX_CONTAINER_HEIGHT = 'calc(var(--viewport-height) - 120px)';
 
 /**
  * Type for the rect object used by TanStack Virtual's observeElementRect.
