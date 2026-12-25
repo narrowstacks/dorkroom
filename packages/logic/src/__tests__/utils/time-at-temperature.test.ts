@@ -233,13 +233,29 @@ describe('typed temperatures', () => {
     );
   });
 
-  it('keeps other Fahrenheit exact, inside the range it shows', () => {
+  it('reads Fahrenheit between those, and exact outside the range', () => {
     const read = (value: number) =>
       enteredTemperatureToCelsius({ value, unit: 'fahrenheit' });
-    expect(read(74)).toBeCloseTo(23.333, 3);
+    expect(read(75.2)).toBe(24);
+    expect(read(74)).toBeCloseTo(23.375, 3);
     expect(read(64.2)).toBe(18);
     expect(read(63)).toBeLessThan(18);
     expect(read(82)).toBeGreaterThan(27);
+  });
+
+  it('never gives a warmer Fahrenheit entry a longer time', () => {
+    const times = Array.from({ length: 171 }, (_, i) => {
+      const result = chartTimeAt(
+        25,
+        enteredTemperatureToCelsius({
+          value: (640 + i) / 10,
+          unit: 'fahrenheit',
+        })
+      );
+      return result.kind === 'time' ? result.timeMinutes : null;
+    });
+    expect(times).not.toContain(null);
+    expect(times).toEqual(times.toSorted((a, b) => Number(b) - Number(a)));
   });
 
   it('converts between units without drifting', () => {
@@ -390,6 +406,12 @@ describe('what the chart applies to', () => {
     expect(
       sourceFor([make('a', 20, 8, { notes: 'Bleach and fix as C-41.' })])
     ).toEqual(process);
+  });
+
+  it('does not borrow a 20°C time from a recipe for another process', () => {
+    const open = make('a', 24, 6);
+    const other = make('custom_1', 20, 8, { notes: 'C-41 kit' });
+    expect(at([open, other], 22)).toMatchObject({ reason: 'no-20c-time' });
   });
 
   it.each([

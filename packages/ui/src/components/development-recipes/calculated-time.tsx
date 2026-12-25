@@ -35,6 +35,11 @@ interface TemperatureDraft {
   unit: TemperatureUnit;
 }
 
+/** What was typed, and whether the section is open. */
+export interface CalculatedTimeEntry extends TemperatureDraft {
+  isOpen: boolean;
+}
+
 /** The typed text in the unit now chosen, so the C/F switch keeps the entry. */
 const draftIn = ({ text, unit }: TemperatureDraft, shown: TemperatureUnit) =>
   unit === shown || text.trim() === ''
@@ -71,6 +76,9 @@ export interface CalculatedTimeProps {
   source: CalculationSource;
   /** Opens the recipe published at the temperature typed. */
   onSelectRecipe: (view: DevelopmentCombinationView) => void;
+  /** Where to start from: the page keeps it, so a layout change does not reset it. */
+  initialEntry?: CalculatedTimeEntry;
+  onEntryChange?: (entry: CalculatedTimeEntry) => void;
 }
 
 /**
@@ -81,11 +89,19 @@ export interface CalculatedTimeProps {
 export const CalculatedTime: FC<CalculatedTimeProps> = ({
   source,
   onSelectRecipe,
+  initialEntry,
+  onEntryChange,
 }) => {
   const { unit } = useTemperature();
-  const [isOpen, setIsOpen] = useState(false);
-  const [draft, setDraft] = useState<TemperatureDraft>({ text: '', unit });
-  const settledDraft = useDebounce(draft, SETTLE_MS);
+  const [entry, setEntry] = useState<CalculatedTimeEntry>(
+    initialEntry ?? { isOpen: false, text: '', unit }
+  );
+  const { isOpen } = entry;
+  const settledEntry = useDebounce(entry, SETTLE_MS);
+  const updateEntry = (next: CalculatedTimeEntry) => {
+    setEntry(next);
+    onEntryChange?.(next);
+  };
   const toggleRef = useRef<HTMLButtonElement>(null);
   const inputId = useId();
   const bodyId = useId();
@@ -95,7 +111,7 @@ export const CalculatedTime: FC<CalculatedTimeProps> = ({
 
   const { min, max } = CALCULATED_TIME_RANGE[unit];
   const symbol = unit === 'celsius' ? '°C' : '°F';
-  const settledText = draftIn(settledDraft, unit);
+  const settledText = draftIn(settledEntry, unit);
   const entered =
     settledText.trim() === '' ? null : { value: Number(settledText), unit };
   const result = entered && getTimeAtTemperature(source, entered);
@@ -111,7 +127,7 @@ export const CalculatedTime: FC<CalculatedTimeProps> = ({
         type="button"
         aria-expanded={isOpen}
         aria-controls={isOpen ? bodyId : undefined}
-        onClick={() => setIsOpen((open) => !open)}
+        onClick={() => updateEntry({ ...entry, isOpen: !isOpen })}
         className={cn(
           'inline-flex min-h-11 items-center gap-1.5 rounded-xl text-left text-sm font-medium text-secondary hover:text-primary',
           FOCUS_RING
@@ -134,8 +150,8 @@ export const CalculatedTime: FC<CalculatedTimeProps> = ({
               <span className="flex items-center gap-2 text-primary">
                 <NumberInput
                   id={inputId}
-                  value={draftIn(draft, unit)}
-                  onChangeText={(text) => setDraft({ text, unit })}
+                  value={draftIn(entry, unit)}
+                  onChangeText={(text) => updateEntry({ isOpen, text, unit })}
                   inputTitle={`Your temperature in ${symbol}`}
                   className="min-h-11 text-base"
                 />

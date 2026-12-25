@@ -35,6 +35,7 @@ import {
   search,
   seedCatalogue,
   stubBrowser,
+  stubViewport,
   URL_SYNC,
 } from './workbench-test-setup';
 
@@ -1484,6 +1485,18 @@ describe('a time for another temperature', () => {
       await screen.findByRole('button', { name: 'Open the 24°C recipe' })
     );
     expect(announcement()).toHaveTextContent('5 minutes. High temp 24°C.');
+  });
+
+  it('keeps what was typed across the phone breakpoint', async () => {
+    const viewport = stubViewport(1280);
+    renderWorkbench({ search: `?recipe=${RECIPES.hp5XtolDefault.uuid}` });
+    await panelHeading();
+    fireEvent.click(button(ANOTHER));
+    const input = () =>
+      screen.getByRole('spinbutton', { name: /Your temperature/ });
+    fireEvent.change(input(), { target: { value: '22' } });
+    viewport.resize(390);
+    expect(input()).toHaveValue(22);
   });
 
   it("is offered for a custom recipe on the catalogue's developer only", async () => {

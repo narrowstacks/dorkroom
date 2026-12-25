@@ -147,27 +147,42 @@ export function chartTimeAt(
 }
 
 /**
- * The Celsius a typed temperature stands for. Whole Fahrenheit is read as the
- * whole Celsius it is the usual name for, so 75°F is the chart's (and a
- * recipe's) 24°C and not 23.9°C. The chart itself calls 27°C 80°F.
+ * Fahrenheit readings that stand for a whole Celsius: its usual whole number
+ * (75°F), its exact one (75.2°F), and the chart's own heading (80°F for 27°C).
+ * Ascending, and flat between the readings of one degree, so a warmer entry
+ * never reads as cooler.
+ */
+const FAHRENHEIT_READINGS = Array.from(
+  { length: WARMEST.celsius - COOLEST.celsius + 1 },
+  (_, i) => COOLEST.celsius + i
+).flatMap((celsius) => {
+  const exact = toFahrenheit(celsius);
+  const heading = ILFORD_CHART_TEMPERATURES.find(
+    (column) => column.celsius === celsius
+  )?.fahrenheit;
+  return [heading ?? exact, exact, Math.round(exact)]
+    .toSorted((a, b) => a - b)
+    .map((fahrenheit) => ({ fahrenheit, celsius }));
+});
+const READING_FAHRENHEIT = FAHRENHEIT_READINGS.map((r) => r.fahrenheit);
+
+/**
+ * The Celsius a typed temperature stands for. 75°F is the chart's (and a
+ * recipe's) 24°C, not 23.9°C, and anything between two such readings is
+ * interpolated. Outside the chart's range the conversion is exact.
  */
 export function enteredTemperatureToCelsius({
   value,
   unit,
 }: EnteredTemperature): number {
   if (unit === 'celsius') return value;
-  const column = ILFORD_CHART_TEMPERATURES.find(
-    ({ fahrenheit }) => fahrenheit === value
+  const reading = bracket(READING_FAHRENHEIT, value);
+  if (!reading) return toCelsius(value);
+  return between(
+    FAHRENHEIT_READINGS[reading.low].celsius,
+    FAHRENHEIT_READINGS[reading.high].celsius,
+    reading.fraction
   );
-  if (column) return column.celsius;
-  const exact = toCelsius(value);
-  const whole = Math.round(exact);
-  if (Math.round(toFahrenheit(whole)) === value) return whole;
-  // 64.2°F is inside the 64 to 81°F shown, but a hair under an exact 18°C.
-  const { min, max } = CALCULATED_TIME_RANGE.fahrenheit;
-  return value > min && value < max
-    ? Math.min(WARMEST.celsius, Math.max(COOLEST.celsius, exact))
-    : exact;
 }
 
 /** A typed temperature in the other unit, whole where the original was. */
@@ -201,6 +216,9 @@ const OTHER_PROCESS =
 
 const namesOtherProcess = (...texts: Array<string | null | undefined>) =>
   texts.some((text) => !!text && OTHER_PROCESS.test(text));
+
+const recipeNamesOtherProcess = ({ combination }: RecipeView) =>
+  namesOtherProcess(combination.name, combination.notes);
 
 /**
  * Whether the chart applies to a catalogue developer. The catalogue has no
@@ -244,7 +262,7 @@ export function getCalculationSource(
     !developer ||
     developer.isCustom ||
     !isChartDeveloper(developer.developer) ||
-    namesOtherProcess(combination.name, combination.notes)
+    recipeNamesOtherProcess(current)
   ) {
     return { kind: 'declined', reason: 'process' };
   }
@@ -254,7 +272,9 @@ export function getCalculationSource(
   const recipes =
     getKnownCombinationDilution(combination, ownDeveloper) === null
       ? [current]
-      : recipesAtSameMixAndSpeed(pair, current);
+      : recipesAtSameMixAndSpeed(pair, current).filter(
+          (view) => !recipeNamesOtherProcess(view)
+        );
 
   const isAt20C = (view: RecipeView) =>
     !isNonStandardTemperature(view.combination.temperatureF);

@@ -17,7 +17,7 @@ import { type FC, type Ref, useId } from 'react';
 import { useTemperature } from '../../contexts/temperature-context';
 import { cn } from '../../lib/cn';
 import { Tag } from '../ui/tag';
-import { CalculatedTime } from './calculated-time';
+import { CalculatedTime, type CalculatedTimeEntry } from './calculated-time';
 import { RecipeAboutSections } from './recipe-about-sections';
 import {
   RecipeChoiceChips,
@@ -146,6 +146,9 @@ export interface RecipePanelProps {
   speedChoices: readonly RecipeSpeedChoice[];
   /** From `getCalculationSource`. Leave out to offer no calculated times. */
   calculationSource?: CalculationSource | null;
+  /** The typed temperature, kept by the page like `mixVolumeMl`. */
+  calculatedTimeEntry?: CalculatedTimeEntry;
+  onCalculatedTimeEntryChange?: (entry: CalculatedTimeEntry) => void;
   isSaved: boolean;
   onToggleSaved: () => void;
   onCopyLink: () => void;
@@ -179,6 +182,8 @@ export const RecipePanel: FC<RecipePanelProps> = ({
   temperatureChoices,
   speedChoices,
   calculationSource,
+  calculatedTimeEntry,
+  onCalculatedTimeEntryChange,
   isSaved,
   onToggleSaved,
   onCopyLink,
@@ -390,6 +395,8 @@ export const RecipePanel: FC<RecipePanelProps> = ({
         <CalculatedTime
           source={calculationSource}
           onSelectRecipe={onSelectRecipe}
+          initialEntry={calculatedTimeEntry}
+          onEntryChange={onCalculatedTimeEntryChange}
         />
       )}
 
