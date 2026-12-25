@@ -39,6 +39,7 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 
 ### Fixed
 
+- **Camera Exposure shows in-between settings.** Opening /exposure from a link with a setting such as f/3.5, 1/100 or ISO 125 now shows it in the pickers, which used to show their first option instead. Speeds between marks near a second read 0.8", not 1/1.
 - **High contrast and darkroom stay strictly two-colour in shared surfaces.** Dialogs, drawers, alerts, tags, the header and the navigation menus no longer use blur, shadows or see-through fills in these themes, and disabled controls and placeholders are told apart by line and type style. Other pages are tracked in #680.
 - **The custom recipe form checks what you enter.** A blank name, time or ISO, or a missing film, developer or dilution, now shows a message in the form instead of saving a recipe that was missing details or keeping an old number. Pulls down to 5 stops can be saved, as published recipes use them, and editing a recipe saved from a share link keeps its dilution and push/pull (#679). A recipe whose dilution is no longer listed says so, in search results too, instead of claiming it is Stock. (fixes #700)
 - **Small developer amounts are precise.** The mixing calculator rounded to a whole ml or a tenth of a fl oz, so 1+100 in 16.9 fl oz read 0.2 fl oz of developer when it should be 0.167. Small amounts now keep their decimals, and fl oz amounts also show ml. (#679)

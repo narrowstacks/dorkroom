@@ -459,6 +459,23 @@ describe('camera exposure calculations', () => {
       });
     });
 
+    describe('long fractions of a second', () => {
+      it.each([
+        [0.8, '0.8"'],
+        [0.6, '0.6"'],
+        [0.4, '0.4"'],
+        [0.3, '0.3"'],
+        [0.97, '1"'],
+        [1 / 2, '1/2'],
+        [1 / 3, '1/3'],
+        [1 / 4, '1/4'],
+        [0.2, '1/5'],
+        [0.22, '1/5'],
+      ])('should format %d as %s', (seconds, label) => {
+        expect(formatShutterSpeed(seconds)).toBe(label);
+      });
+    });
+
     describe('whole seconds (long exposures)', () => {
       it('should format standard long exposures with quotes', () => {
         expect(formatShutterSpeed(1)).toBe('1"');
