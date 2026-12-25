@@ -39,7 +39,8 @@ For a preview, put `[preview]` in the subject of the branch's latest commit:
 `git commit --allow-empty -m "chore: request preview [preview]"`. It never ships
 production, even if it becomes the squash subject. To ship a batch whose last
 merge went out unmarked, open a PR whose only commit is an empty
-`chore: ship web [deploy]` and rebase-merge it (`gh pr merge --rebase`).
+`chore: ship web [deploy]` and squash-merge it with that subject. A rebase merge
+drops an empty commit, so nothing builds (#790).
 `main` requires a PR and a green `build-and-test` check, so a direct push is
 rejected; only the deploy key used by the screenshot and badge workflows can
 bypass that.
