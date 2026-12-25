@@ -518,26 +518,29 @@ function settingForEv(
 ): CameraExposureAnswer | null {
   const iso = typed.iso ?? DEFAULT_CAMERA_EXPOSURE_ISO;
   let { aperture, shutterSpeed } = typed;
-  let result: Solved | null = null;
-  if (aperture === undefined && shutterSpeed === undefined) {
+  const asksForPair = aperture === undefined && shutterSpeed === undefined;
+  if (asksForPair) {
     // The calculator's default aperture, or the nearest one that a marked
     // shutter speed reaches.
-    const row = getEquivalentExposures(ev, iso, 1, 1).toSorted(
+    aperture = getEquivalentExposures(ev, iso, 1, 1).toSorted(
       (a, b) =>
         Math.abs(Math.log2(a.aperture / DEFAULT_CAMERA_EXPOSURE_APERTURE)) -
         Math.abs(Math.log2(b.aperture / DEFAULT_CAMERA_EXPOSURE_APERTURE))
-    )[0];
-    ({ aperture, shutterSpeed } = row ?? {});
-  } else if (aperture !== undefined) {
+    )[0]?.aperture;
+  }
+  let result: Solved | null = null;
+  if (aperture !== undefined) {
     result = solveAt(ev, iso, { aperture });
     shutterSpeed = result?.value;
   } else if (shutterSpeed !== undefined) {
     result = solveAt(ev, iso, { shutterSpeed });
     aperture = result?.value;
   }
-  if (aperture === undefined || shutterSpeed === undefined) return null;
+  if (!result || aperture === undefined || shutterSpeed === undefined) {
+    return null;
+  }
   const pair: Pair = { aperture, shutterSpeed };
-  const given = readPair(pair)[result?.kind === 'aperture' ? 1 : 0];
+  const given = readPair(pair)[result.kind === 'aperture' ? 1 : 0];
   const description = getEVDescription(ev);
   const notes = description ? [`${description}.`] : [];
   if (iso !== 100) {
@@ -550,20 +553,20 @@ function settingForEv(
     readAs: [
       read(`${evText(ev)} scene (as at ISO 100)`),
       readIso(typed.iso),
-      ...(result ? [given] : []),
+      ...(asksForPair ? [] : [given]),
     ],
     figure: {
-      value: result ? FORMAT[result.kind](result.value) : pairText(pair),
+      value: asksForPair ? pairText(pair) : FORMAT[result.kind](result.value),
       unit: null,
-      caption: `at ${result ? `${given.text}, ` : ''}ISO ${iso}`,
+      caption: `at ${asksForPair ? '' : `${given.text}, `}ISO ${iso}`,
     },
-    facts: [
-      ...(result ? markFacts(result) : []),
-      ...nearbyPairs(ev, iso, aperture, 4),
-    ].slice(0, 4),
+    facts: [...markFacts(result), ...nearbyPairs(ev, iso, aperture, 4)].slice(
+      0,
+      4
+    ),
     notes,
     footnote: ROUNDED,
-    link: { ...pair, iso, solveFor: result?.kind ?? 'shutterSpeed' },
+    link: { ...pair, iso, solveFor: result.kind },
   });
 }
 

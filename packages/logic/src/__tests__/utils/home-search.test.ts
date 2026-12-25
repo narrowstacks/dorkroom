@@ -886,6 +886,14 @@ describe('searchHome', () => {
       expect(figure(query)).toBe(value);
     });
 
+    it('keeps a fractional EV exact when the marks are too far off', () => {
+      // 64 / 2^12.5 = 1/90.5, half a stop from both 1/60 and 1/125.
+      const a = answer('ev 12.5');
+      expect(a.figure?.value).toBe('f/8 at 1/91');
+      expect(a.facts[0].label).toBe('Nearest mark');
+      expect(figure('ev 12.5 f/8')).toBe('1/91');
+    });
+
     it('says EV is read at ISO 100, and what a meter would show', () => {
       const a = answer('ev 12 iso 400');
       expect(readAs(a)[0]).toBe('EV 12 scene (as at ISO 100)');
