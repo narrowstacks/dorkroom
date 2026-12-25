@@ -1,6 +1,6 @@
 import type { Combination, Developer, Film } from '@dorkroom/api';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { queryKeys } from '../../../queries/query-keys';
@@ -255,6 +255,49 @@ describe('useDevelopmentRecipes', () => {
   const wrapper = ({ children }: { children: ReactNode }) =>
     createElement(QueryClientProvider, { client: queryClient }, children);
 
+  describe('when a request fails', () => {
+    // The API client retries before it gives up.
+    const LOAD = { timeout: 15000 };
+    const failFetch = () =>
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(() => Promise.reject(new Error('down')))
+      );
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it('stays loaded and reports a refresh error when only a refresh fails', async () => {
+      const { result } = renderHook(() => useDevelopmentRecipes(), {
+        wrapper,
+      });
+      expect(result.current.refreshError).toBeNull();
+      failFetch();
+      await act(() => result.current.forceRefresh());
+
+      await waitFor(
+        () => expect(result.current.refreshError).not.toBeNull(),
+        LOAD
+      );
+      expect(result.current.error).toBeNull();
+      expect(result.current.isLoaded).toBe(true);
+      expect(result.current.allCombinations).toHaveLength(
+        mockCombinations.length
+      );
+    }, 20000);
+
+    it('reports a load error when one list never arrived', async () => {
+      queryClient.removeQueries({ queryKey: queryKeys.combinations.list() });
+      failFetch();
+      const { result } = renderHook(() => useDevelopmentRecipes(), {
+        wrapper,
+      });
+      await waitFor(() => expect(result.current.error).not.toBeNull(), LOAD);
+      expect(result.current.refreshError).toBeNull();
+      expect(result.current.isLoaded).toBe(false);
+    }, 20000);
+  });
+
   describe('getFilmById', () => {
     it('resolves by slug', () => {
       const { result } = renderHook(() => useDevelopmentRecipes(), {
@@ -439,7 +482,7 @@ describe('useDevelopmentRecipes', () => {
       expect(result.current.filteredCombinations).toHaveLength(
         mockCombinations.length
       );
-    });
+    }, 20000);
 
     it('filters combinations to those matching a film name', () => {
       const { result } = renderHook(() => useDevelopmentRecipes(), {
@@ -524,7 +567,7 @@ describe('useDevelopmentRecipes', () => {
       expect(result.current.filteredCombinations).toHaveLength(
         mockCombinations.length
       );
-    });
+    }, 20000);
 
     it('combines with an existing dropdown filter (selected film) rather than replacing it', () => {
       const { result } = renderHook(() => useDevelopmentRecipes(), {

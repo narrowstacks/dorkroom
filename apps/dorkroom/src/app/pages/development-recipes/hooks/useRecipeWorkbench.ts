@@ -61,7 +61,8 @@ const MORE_RESULTS = 40;
 export function useRecipeWorkbench(url: RecipeUrlBinding) {
   const catalog = useWorkbenchCatalog();
   const favorites = useFavorites();
-  const { index, colorFilms, isLoaded, isLoading, error } = catalog;
+  const { index, colorFilms, isLoaded, isLoading, error, refreshError } =
+    catalog;
   const { isFavorite, favoriteIds } = favorites;
 
   const [selection, setSelection] = useState(EMPTY_SELECTION);
@@ -492,6 +493,7 @@ export function useRecipeWorkbench(url: RecipeUrlBinding) {
     isLoading,
     isLoaded,
     loadFailed: !!error,
+    refreshFailed: !!refreshError,
     isRefreshing,
     sharedRecipeError: urlState.sharedRecipeError,
     dismissSharedRecipeError: urlState.dismissSharedRecipeError,

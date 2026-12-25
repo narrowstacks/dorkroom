@@ -1,7 +1,7 @@
 import { LiveStatusAlert, Skeleton } from '@dorkroom/ui';
 import { RecipePanel } from '@dorkroom/ui/development-recipes';
 import { FlaskConical, Plus, RotateCcw, Upload } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import type { RecipeWorkbench } from '../hooks/useRecipeWorkbench';
 import { OpenRecipeAnnouncement } from './open-recipe-announcement';
 import { SharedRecipeNotice } from './shared-recipe-notice';
@@ -64,13 +64,52 @@ export function RetryButton({ wb }: { wb: RecipeWorkbench }) {
   return (
     <button
       type="button"
-      onClick={() => void wb.retry()}
-      disabled={wb.isRefreshing}
+      // Not `disabled`, which would drop focus from the button just pressed.
+      aria-disabled={wb.isRefreshing}
+      onClick={() => {
+        if (!wb.isRefreshing) void wb.retry();
+      }}
       className={SIDE_BUTTON}
     >
       <RotateCcw aria-hidden="true" className="size-4" />
       {wb.isRefreshing ? 'Retrying…' : 'Retry'}
     </button>
+  );
+}
+
+/** Quiet, because everything on the page still works. */
+function RefreshFailedNotice({ wb }: { wb: RecipeWorkbench }) {
+  const { refreshFailed, focusHeading } = wb;
+  // A Retry that works removes itself, which would leave focus on nothing. Only
+  // then: a refresh that recovers by itself must not move the reader.
+  const retryHasFocus = useRef(false);
+  useEffect(() => {
+    if (refreshFailed || !retryHasFocus.current) return;
+    retryHasFocus.current = false;
+    focusHeading();
+  }, [refreshFailed, focusHeading]);
+  return (
+    <div
+      className={
+        refreshFailed
+          ? 'flex flex-wrap items-center gap-x-3 gap-y-2'
+          : // Out of the flow, so that the page's gap ignores it.
+            'absolute'
+      }
+      onFocus={() => {
+        retryHasFocus.current = true;
+      }}
+      onBlur={() => {
+        retryHasFocus.current = false;
+      }}
+    >
+      {/* Mounted while empty: a live region added with its text can be skipped. */}
+      <output className="text-sm text-secondary">
+        {refreshFailed &&
+          'The recipes could not be updated. The ones already here still work.'}
+      </output>
+      {refreshFailed && <RetryButton wb={wb} />}
+    </div>
   );
 }
 
@@ -99,6 +138,7 @@ export function WorkbenchBanners({ wb }: { wb: RecipeWorkbench }) {
           <RetryButton wb={wb} />
         </div>
       )}
+      <RefreshFailedNotice wb={wb} />
       <OpenRecipeAnnouncement wb={wb} />
     </>
   );

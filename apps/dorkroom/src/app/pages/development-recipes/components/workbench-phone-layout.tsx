@@ -50,7 +50,7 @@ function SheetCatalogueStatus({
   /** Moves focus on, after a Retry that worked removed itself. */
   onRetryGone: () => void;
 }) {
-  const hasFailed = wb.loadFailed && !wb.isLoaded;
+  const hasFailed = wb.loadFailed;
   // A Retry that works removes itself, which would leave focus on nothing.
   const hadFailed = useRef(hasFailed);
   useEffect(() => {

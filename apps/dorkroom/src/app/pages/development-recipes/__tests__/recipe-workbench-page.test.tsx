@@ -858,6 +858,54 @@ describe('when the catalogue fails to load', () => {
     expect(await panelHeading()).toHaveTextContent('Kodak XTOL');
   }, 20000);
 
+  it('keeps working when only a refresh fails, with a quiet Retry (#782)', async () => {
+    const client = createClient();
+    seedCatalogue(client);
+    renderWorkbench({ client });
+    await prompt();
+    const failing = failingFetch();
+    vi.stubGlobal('fetch', failing);
+    // Not awaited: the API client retries first, and the page must cope.
+    act(() => void client.refetchQueries());
+    await screen.findByText(/recipes could not be updated/, undefined, {
+      timeout: 15000,
+    });
+    expect(screen.queryByText(/did not load/)).toBeNull();
+    expect(button('Import recipe')).toBeVisible();
+    fireEvent.change(search(), { target: { value: 'hp5 xtol' } });
+    await screen.findByRole('list', { name: 'Search results' });
+
+    // A Retry that fails keeps focus, and one that works hands it on.
+    const retry = button('Retry');
+    retry.focus();
+    const fetched = failing.mock.calls.length;
+    fireEvent.click(retry);
+    await screen.findByRole('button', { name: 'Retrying…' });
+    expect(document.activeElement).toBe(retry);
+    await waitFor(() =>
+      expect(failing.mock.calls.length).toBeGreaterThan(fetched)
+    );
+    await screen.findByRole('button', { name: 'Retry' }, { timeout: 15000 });
+    expect(document.activeElement).toBe(retry);
+
+    act(() => seedCatalogue(client));
+    await waitFor(() =>
+      expect(screen.queryByText(/could not be updated/)).toBeNull()
+    );
+    await waitFor(() => expect(document.activeElement).toBe(filmPicker()));
+  }, 40000);
+
+  it('says the load failed when films are here but recipes are not (#782)', async () => {
+    vi.stubGlobal('fetch', failingFetch());
+    const client = createClient();
+    seedCatalogue(client, { combinations: null });
+    renderWorkbench({ client });
+    await screen.findByText(/recipe catalogue did not load/, undefined, {
+      timeout: 15000,
+    });
+    expect(screen.queryByText(/could not be updated/)).toBeNull();
+  }, 20000);
+
   it('an empty catalogue does not hold the skeleton or list recipes as broken', async () => {
     const client = createClient();
     seedCatalogue(client, { films: [], developers: [], combinations: [] });
