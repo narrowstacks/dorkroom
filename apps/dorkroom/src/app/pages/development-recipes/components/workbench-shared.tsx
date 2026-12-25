@@ -74,10 +74,18 @@ export function RetryButton({ wb }: { wb: RecipeWorkbench }) {
   );
 }
 
-/** Load failure with Retry, the shared-link notice and the screen reader line. */
+/**
+ * The shared-link notice, load failure with Retry and the screen reader line.
+ * The notice leads, so that Retry sits below both when the load failed them.
+ */
 export function WorkbenchBanners({ wb }: { wb: RecipeWorkbench }) {
   return (
     <>
+      <SharedRecipeNotice
+        isLoading={wb.isLoadingSharedRecipe}
+        message={wb.sharedRecipeError ?? null}
+        onDismiss={wb.dismissSharedRecipeError}
+      />
       <LiveStatusAlert
         action="error"
         message={
@@ -91,11 +99,6 @@ export function WorkbenchBanners({ wb }: { wb: RecipeWorkbench }) {
           <RetryButton wb={wb} />
         </div>
       )}
-      <SharedRecipeNotice
-        isLoading={wb.isLoadingSharedRecipe}
-        message={wb.sharedRecipeError ?? null}
-        onDismiss={wb.dismissSharedRecipeError}
-      />
       <OpenRecipeAnnouncement wb={wb} />
     </>
   );
@@ -208,6 +211,9 @@ export function WorkbenchPanel({
         onSelectRecipe={wb.pickChoice}
         temperatureChoices={wb.temperatureChoices}
         speedChoices={wb.speedChoices}
+        calculationSource={wb.calculationSource}
+        calculatedTimeEntry={wb.calculatedTimeEntry}
+        onCalculatedTimeEntryChange={wb.setCalculatedTimeEntry}
         isSaved={wb.isSaved}
         onToggleSaved={() => wb.toggleSaved(openView)}
         onCopyLink={wb.copyLink}

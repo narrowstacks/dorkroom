@@ -35,6 +35,7 @@ import {
   search,
   seedCatalogue,
   stubBrowser,
+  stubViewport,
   URL_SYNC,
 } from './workbench-test-setup';
 
@@ -757,6 +758,24 @@ describe('custom recipes', () => {
       'Kodak Tri-X 400 in Kodak XTOL'
     );
   });
+
+  it('reopens the import dialog without the last error (#708)', async () => {
+    renderWorkbench();
+    await prompt();
+    fireEvent.click(button('Import recipe'));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByRole('textbox'), {
+      target: { value: 'x'.repeat(60) },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Import/ }));
+    await within(dialog).findByText(/Unable to decode this recipe/);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    fireEvent.click(button('Import recipe'));
+    await screen.findByRole('dialog');
+    expect(screen.queryByText(/Unable to decode this recipe/)).toBeNull();
+  });
 });
 
 async function fillCustomFilmForm() {
@@ -1226,19 +1245,27 @@ describe('review fixes', () => {
     );
   });
 
-  it('S8: the shared recipe loader stops when the catalogue fails', async () => {
+  it('S8: a shared recipe says so when the catalogue fails, and opens once it loads', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(() => Promise.reject(new Error('network down')))
     );
+    const client = createClient();
     renderWorkbench({
       search: `?recipe=${RECIPES.hp5Ddx.uuid}&source=share`,
-      client: createClient(),
+      client,
     });
     await screen.findByText(/recipe catalogue did not load/, undefined, {
       timeout: 15000,
     });
     expect(screen.queryByText('Loading shared recipe…')).toBeNull();
+    expect(
+      screen.getByText('The shared recipe could not be loaded.')
+    ).toBeVisible();
+
+    seedCatalogue(client);
+    expect(await panelHeading()).toHaveTextContent('Ilford DD-X');
+    expect(screen.queryByText(/could not be loaded/)).toBeNull();
   }, 20000);
 
   it('S8: an opened recipe reads box speed from the selected film', async () => {
@@ -1460,6 +1487,59 @@ describe('review fixes', () => {
     await panelHeading();
     const source = screen.getByText('official ilford').closest('dd');
     expect(source?.previousElementSibling).toHaveTextContent('Source');
+  });
+});
+
+describe('a time for another temperature', () => {
+  const ANOTHER = 'Working at another temperature?';
+
+  it('offers a published time that the scope filter hides', async () => {
+    renderWorkbench({
+      search: `?recipe=${RECIPES.hp5XtolDefault.uuid}&favorites=true`,
+      favorites: [RECIPES.hp5XtolDefault.uuid],
+    });
+    await panelHeading();
+    expect(
+      screen.queryByRole('radiogroup', { name: 'Temperature' })
+    ).toBeNull();
+    fireEvent.click(button(ANOTHER));
+    fireEvent.change(
+      screen.getByRole('spinbutton', { name: /Your temperature/ }),
+      { target: { value: '24' } }
+    );
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Open the 24°C recipe' })
+    );
+    expect(announcement()).toHaveTextContent('5 minutes. High temp 24°C.');
+  });
+
+  it('keeps what was typed across the phone breakpoint', async () => {
+    const viewport = stubViewport(1280);
+    renderWorkbench({ search: `?recipe=${RECIPES.hp5XtolDefault.uuid}` });
+    await panelHeading();
+    fireEvent.click(button(ANOTHER));
+    const input = () =>
+      screen.getByRole('spinbutton', { name: /Your temperature/ });
+    fireEvent.change(input(), { target: { value: '22' } });
+    viewport.resize(390);
+    expect(input()).toHaveValue(22);
+  });
+
+  it("is offered for a custom recipe on the catalogue's developer only", async () => {
+    renderWorkbench({
+      search: `?recipe=${CUSTOM_ID}`,
+      customRecipes: [CUSTOM_ON_CATALOGUE],
+    });
+    await panelHeading();
+    expect(button(ANOTHER)).toBeInTheDocument();
+    cleanup();
+
+    renderWorkbench({
+      search: `?recipe=${CUSTOM_OWN_ID}`,
+      customRecipes: [CUSTOM_OWN_FILM],
+    });
+    await panelHeading();
+    expect(screen.queryByRole('button', { name: ANOTHER })).toBeNull();
   });
 });
 

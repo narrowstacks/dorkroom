@@ -103,7 +103,7 @@ and platform-free so the iOS app can share them (issue #528).
 | Lens | `80mm on 6x6`, `80mm 6x6 to 35mm`, `90mm on 645 to apsc`, `25mm mft equivalent` | Equivalent focal length, field of view, crop factors. Target defaults to full frame (6x6 from full frame), marked. With paper named, a mm number is a border unless it cannot fit or the query says `lens` or `equivalent` |
 | Stops | `12s +1/3`, `12s plus 2 stops`, `15s down 1 stop`, `12 seconds plus half a stop`, `12 sec minus a third of a stop` | New time. A change as a number (`1/3 stop`, `-0.5`) or in words (`half a stop`, `two thirds of a stop`, `two stops`, `one and a half stops`), signed with `+`, `-`, `plus`, `minus`, `add`, `up` or `down` |
 | Mat | `16x20 mat 8x10 print`, `11x14 mat for 8x10`, `mat 16x20 11x14 reveal 1/8`, `16x20 mat 11x14 1/8 reveal`, `16x20 mat 8x10 bottom weight` | Window opening and best-fit borders; the reveal (its number before or after the word) defaults to the calculator's, marked. Needs the word `mat`, `matte` or `window` |
-| Camera exposure | `f/8`, `1/125`, `iso 400 f/8`, `sunny 16`, `what shutter` | A link to the Camera Exposure calculator, no answer. Only when no other calculator reads the query: `enlarge 8x10 to 16x20 20s f/8` is a resize |
+| Camera exposure | `f/8 1/125 to f/2.8`, `f/8 to f/2.8 at 1/125`, `f/8 1/125 iso 100 to iso 400`, `f/8 1/125 iso 400`, `sunny 16 iso 400`, `ev 15`, `ev 12 iso 400 f/4`, `f/11 to f/16`, `1/60 f5.6 +2 stops` | The same exposure with one value changed (a new ISO moves the shutter), the EV of a setting, settings for an EV, Sunny 16, or the stops between two apertures or two speeds. Read loosely: `f8`, `ev15`, `1/125s`, `iso400`, `at`, `and`, and `f 8` beside a shutter fraction. EV is always the calculator's, scene brightness at ISO 100; with another ISO the card also gives what a meter set to that ISO reads. An answer snaps to the calculator's marked value when it is within ordinary rounding of one, else it is exact with the nearest mark beside it; times of a second or more need no mark. Sunny 16 always gives a mark. A change in stops is light, as on `/stops`: `+2 stops` is two stops more light, said in words, on the shutter, with the aperture that does the same. The ISO defaults to 100, marked, only where it matters. Anything else that reads as camera talk gets a link to the calculator and no number: fewer values (`f/8`, `what shutter`), two values changed at once, words it cannot read (`f/8 1/125 3 stop nd`), an answer past the marked scale (`f/2 30s to f/16`) or an impossible value (`f/0`). The link fills in what was typed. Only when no other calculator reads the query: `enlarge 8x10 to 16x20 20s f/8` is a resize |
 | Lookup | `portra 400`, `rodinal`, `foma`, `reciprocity` | Grouped matches only. Every tool is found by its name |
 
 Times worked out in stops, resize and reciprocity answers are at darkroom
@@ -437,6 +437,20 @@ There is no table, no card grid, no compare view and no browse-all list.
   Save and Copy link come after the mixing amounts. Chips switch between the published
   temperatures and speeds of the pair. A recipe not at 20C carries a High temp
   or Low temp chip wherever it appears, with an icon and words.
+- "Working at another temperature?", closed until asked for, sits between the
+  chips and the mixing amounts. Type a temperature from 18 to 27C (in the C/F
+  setting) and it gives a time from Ilford's April 2002 temperature chart,
+  marked "Calculated, not published" with a heavy dashed edge
+  (`getCalculationSource` and `getTimeAtTemperature` in `packages/logic`).
+  - The start is the 20C time, published or custom, at the same dilution and EI.
+    A recipe published at the typed temperature is offered instead of a
+    calculated time.
+  - It says why there is no time: no 20C time or two different ones, outside
+    the chart, or a cell the chart leaves blank. Under 5:00 it warns of uneven
+    development.
+  - Black and white only: it does not appear for color or slide film, color
+    processes, monobaths, two-bath developers, or a custom developer.
+  - The big time, chips, Copy link and mixer stay on the published recipe.
 - Search takes free text such as `hp5 800 xtol`, `tri-x d-76`, `hp5 1600`,
   `1+1` or `24c`, across films, developers, dilutions, speeds and temperatures
   (`searchRecipes` in `packages/logic`). It is separate from the home search.

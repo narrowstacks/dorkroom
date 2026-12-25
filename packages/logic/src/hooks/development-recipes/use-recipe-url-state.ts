@@ -327,13 +327,18 @@ export interface RecipeFilterState {
  * a filter change never adds a history entry and no two writers can race. The
  * exception is a recipe opened from none, written at once as `url.pushSearch`.
  * It touches no browser API itself.
+ *
+ * `recipesByUuid` is undefined until the catalogue is here. A shared uuid waits
+ * for it, unless `haveRecipesFailed` says that it is not coming; a later retry
+ * that delivers it still opens the recipe.
  */
 export const useRecipeUrlState = (
   url: RecipeUrlBinding,
   films: Film[],
   developers: Developer[],
   currentState: RecipeFilterState,
-  recipesByUuid?: Map<string, Combination>
+  recipesByUuid?: Map<string, Combination>,
+  haveRecipesFailed = false
 ): UseRecipeUrlStateReturn => {
   const searchKey = managedSearchKey(url.search);
   const params = useMemo(() => parseManagedSearchKey(searchKey), [searchKey]);
@@ -385,7 +390,6 @@ export const useRecipeUrlState = (
     isLoading: isLoadingSharedRecipe,
     error: sharedRecipeError,
   } = sharedRecipeState;
-  const isProcessingSharedRecipeRef = useRef(false);
 
   const initialUrlState = useMemo<InitialUrlState>(() => {
     if (!films.length || !developers.length) {
@@ -506,7 +510,7 @@ export const useRecipeUrlState = (
     );
   }, []);
 
-  const handleSharedRecipeLookup = useCallback(async () => {
+  const handleSharedRecipeLookup = useCallback(() => {
     const validation = validateUrlParams(params);
     const recipeId = validation.sanitized.recipe;
     const isFromShare = validation.sanitized.source === 'share';
@@ -527,15 +531,9 @@ export const useRecipeUrlState = (
               error: prev.error,
             }
       );
-      isProcessingSharedRecipeRef.current = false;
       return;
     }
 
-    if (isProcessingSharedRecipeRef.current) {
-      return;
-    }
-
-    isProcessingSharedRecipeRef.current = true;
     setSharedRecipeState((prev) => ({
       ...prev,
       isLoading: true,
@@ -562,7 +560,15 @@ export const useRecipeUrlState = (
           }));
         }
       } else {
-        if (!recipesByUuid || recipesByUuid.size === 0) {
+        if (!recipesByUuid) {
+          if (haveRecipesFailed) {
+            setSharedRecipeState((prev) => ({
+              ...prev,
+              error: 'The shared recipe could not be loaded.',
+              recipe: null,
+              customRecipe: null,
+            }));
+          }
           return;
         }
 
@@ -594,24 +600,23 @@ export const useRecipeUrlState = (
       }));
     } finally {
       const isWaitingForRecipes =
-        !isCustomRecipeUrl(recipeId) &&
-        (!recipesByUuid || recipesByUuid.size === 0);
+        !isCustomRecipeUrl(recipeId) && !recipesByUuid && !haveRecipesFailed;
 
       if (!isWaitingForRecipes) {
         setSharedRecipeState((prev) => ({ ...prev, isLoading: false }));
       }
-      isProcessingSharedRecipeRef.current = false;
     }
   }, [
     params,
     recipesByUuid,
+    haveRecipesFailed,
     isCustomRecipeUrl,
     decodeSharedCustomRecipe,
     updateUrl,
   ]);
 
   useEffect(() => {
-    void handleSharedRecipeLookup();
+    handleSharedRecipeLookup();
   }, [handleSharedRecipeLookup]);
 
   // Sync current UI state → URL

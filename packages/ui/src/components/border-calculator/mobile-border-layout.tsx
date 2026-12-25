@@ -33,7 +33,6 @@ export function MobileBorderLayout() {
     isSaveBeforeShareOpen,
     shareUrls,
     isSharing,
-    isGeneratingShareUrl,
     canCopyToClipboard,
     offsetWarning,
     bladeWarning,
@@ -258,7 +257,7 @@ export function MobileBorderLayout() {
             isOpen: isSaveBeforeShareOpen,
             onClose: () => setIsSaveBeforeShareOpen(false),
             onSaveAndShare: handleSaveAndShare,
-            isLoading: isSharing || isGeneratingShareUrl,
+            isLoading: isSharing,
           }}
         />
       </div>

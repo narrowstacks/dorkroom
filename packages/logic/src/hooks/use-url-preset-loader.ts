@@ -22,7 +22,7 @@ export interface UseUrlPresetLoaderOptions {
  *
  * Loads a preset found in the URL `?preset=` param (with hash fallback for old links).
  * Optionally auto-loads on mount and on hashchange, provides a manual loader for encoded
- * preset strings, and exposes loading state, any load error, and helpers to apply or clear presets.
+ * preset strings, and exposes any load error and helpers to apply or clear presets.
  *
  * @param options - Configuration for preset loading behavior.
  *   - onPresetLoaded: called with the LoadedPreset after a successful load.
@@ -31,7 +31,6 @@ export interface UseUrlPresetLoaderOptions {
  *   - clearUrlAfterLoad: when true (default), removes the preset from the URL after successfully loading it.
  * @returns An object containing:
  *   - loadedPreset: the currently loaded preset or `null`.
- *   - isLoading: `true` while a load is in progress.
  *   - loadError: an error message when a load fails, or `null`.
  *   - checkAndLoadFromUrl: checks the current URL for an encoded preset and loads it.
  *   - loadPreset: manually load a preset from an encoded string.
@@ -40,8 +39,6 @@ export interface UseUrlPresetLoaderOptions {
  */
 export function useUrlPresetLoader(options: UseUrlPresetLoaderOptions = {}) {
   const [loadedPreset, setLoadedPreset] = useState<LoadedPreset | null>(null);
-  // eslint-disable-next-line react-doctor/rendering-usetransition-loading -- guards an async URL-preset decode/load, not a synchronous state transition
-  const [isLoading, setIsLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const {
@@ -83,14 +80,12 @@ export function useUrlPresetLoader(options: UseUrlPresetLoaderOptions = {}) {
    * @returns Loaded preset data or null when nothing valid is found
    */
   const checkAndLoadFromUrl = useCallback(() => {
-    setIsLoading(true);
     setLoadError(null);
 
     try {
       const encoded = getPresetFromUrl();
       if (!encoded) {
         setLoadedPreset(null);
-        setIsLoading(false);
         return null;
       }
 
@@ -99,7 +94,6 @@ export function useUrlPresetLoader(options: UseUrlPresetLoaderOptions = {}) {
         const error = 'Invalid preset URL';
         setLoadError(error);
         onLoadError?.(error);
-        setIsLoading(false);
         return null;
       }
 
@@ -111,7 +105,6 @@ export function useUrlPresetLoader(options: UseUrlPresetLoaderOptions = {}) {
         clearPresetFromUrl();
       }
 
-      setIsLoading(false);
       return preset;
     } catch (error) {
       const errorMessage =
@@ -120,7 +113,6 @@ export function useUrlPresetLoader(options: UseUrlPresetLoaderOptions = {}) {
           : 'Failed to load preset from URL';
       setLoadError(errorMessage);
       onLoadError?.(errorMessage);
-      setIsLoading(false);
       return null;
     }
   }, [loadPresetFromEncoded, onPresetLoaded, onLoadError, clearUrlAfterLoad]);
@@ -133,7 +125,6 @@ export function useUrlPresetLoader(options: UseUrlPresetLoaderOptions = {}) {
    */
   const loadPreset = useCallback(
     (encoded: string): LoadedPreset | null => {
-      setIsLoading(true);
       setLoadError(null);
 
       try {
@@ -142,7 +133,6 @@ export function useUrlPresetLoader(options: UseUrlPresetLoaderOptions = {}) {
           const error = 'Invalid encoded preset';
           setLoadError(error);
           onLoadError?.(error);
-          setIsLoading(false);
           return null;
         }
 
@@ -154,14 +144,12 @@ export function useUrlPresetLoader(options: UseUrlPresetLoaderOptions = {}) {
 
         setLoadedPreset(manualPreset);
         onPresetLoaded?.(manualPreset);
-        setIsLoading(false);
         return manualPreset;
       } catch (error) {
         const errorMessage =
           error instanceof Error ? error.message : 'Failed to load preset';
         setLoadError(errorMessage);
         onLoadError?.(errorMessage);
-        setIsLoading(false);
         return null;
       }
     },
@@ -208,7 +196,6 @@ export function useUrlPresetLoader(options: UseUrlPresetLoaderOptions = {}) {
   return {
     // State
     loadedPreset,
-    isLoading,
     loadError,
 
     // Actions

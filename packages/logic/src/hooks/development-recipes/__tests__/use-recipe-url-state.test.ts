@@ -107,6 +107,11 @@ describe('useRecipeUrlState', () => {
     films: Film[];
     developers: Developer[];
   }
+  /** What the hook is told about the recipe catalogue. */
+  interface CatalogueProps {
+    recipes: Map<string, Combination> | undefined;
+    hasFailed: boolean;
+  }
   const noRecipeData: RecipeDataProps = { films: [], developers: [] };
   const mockCurrentState: RecipeFilterState = {
     searchQuery: '',
@@ -844,31 +849,32 @@ describe('useRecipeUrlState', () => {
       vi.useRealTimers();
     });
 
+    const otherRecipe: Combination = {
+      id: 1,
+      uuid: '123e4567-e89b-12d3-a456-426614174000',
+      name: 'HP5 in DD-X',
+      filmStockId: 'f1',
+      filmSlug: 'hp5',
+      developerId: 'd1',
+      developerSlug: 'dd-x',
+      shootingIso: 400,
+      dilutionId: null,
+      customDilution: '1+4',
+      temperatureC: 20,
+      temperatureF: 68,
+      timeMinutes: 9,
+      agitationMethod: 'inversion',
+      agitationSchedule: null,
+      pushPull: null,
+      tags: null,
+      notes: null,
+      infoSource: null,
+      createdAt: '2023-01-01',
+      updatedAt: '2023-01-01',
+    };
+
     it('should handle shared recipe error state', async () => {
-      // Map with a different recipe ID, so the requested one won't be found
-      const otherRecipe: Combination = {
-        id: 1,
-        uuid: '123e4567-e89b-12d3-a456-426614174000',
-        name: 'HP5 in DD-X',
-        filmStockId: 'f1',
-        filmSlug: 'hp5',
-        developerId: 'd1',
-        developerSlug: 'dd-x',
-        shootingIso: 400,
-        dilutionId: null,
-        customDilution: '1+4',
-        temperatureC: 20,
-        temperatureF: 68,
-        timeMinutes: 9,
-        agitationMethod: 'inversion',
-        agitationSchedule: null,
-        pushPull: null,
-        tags: null,
-        notes: null,
-        infoSource: null,
-        createdAt: '2023-01-01',
-        updatedAt: '2023-01-01',
-      };
+      // A different recipe ID, so the requested one won't be found
       const mockRecipesByUuid = new Map([[otherRecipe.uuid, otherRecipe]]);
       const recipeId = '550e8400-e29b-41d4-a716-446655440000';
       mockLocation.search = `?recipe=${recipeId}&source=share&film=hp5&developer=dd-x`;
@@ -891,6 +897,67 @@ describe('useRecipeUrlState', () => {
         },
         { timeout: 2000 }
       );
+    });
+
+    it('stops waiting when the catalogue fails, and a retry opens the recipe (#708)', () => {
+      const recipe: Combination = {
+        ...otherRecipe,
+        uuid: '550e8400-e29b-41d4-a716-446655440000',
+      };
+      mockLocation.search = `?recipe=${recipe.uuid}&source=share`;
+      const waiting: CatalogueProps = { recipes: undefined, hasFailed: false };
+
+      const { result, rerender } = renderHook(
+        ({ recipes, hasFailed }) =>
+          useRecipeUrlState(
+            useTestUrl(),
+            [],
+            [],
+            mockCurrentState,
+            recipes,
+            hasFailed
+          ),
+        { initialProps: waiting }
+      );
+      expect(result.current.isLoadingSharedRecipe).toBe(true);
+      expect(result.current.sharedRecipeError).toBeNull();
+
+      rerender({ recipes: undefined, hasFailed: true });
+      expect(result.current.isLoadingSharedRecipe).toBe(false);
+      expect(result.current.sharedRecipeError).toBe(
+        'The shared recipe could not be loaded.'
+      );
+
+      rerender(waiting);
+      expect(result.current.isLoadingSharedRecipe).toBe(true);
+      expect(result.current.sharedRecipeError).toBeNull();
+
+      rerender({
+        recipes: new Map([[recipe.uuid, recipe]]),
+        hasFailed: false,
+      });
+      expect(result.current.isLoadingSharedRecipe).toBe(false);
+      expect(result.current.sharedRecipeError).toBeNull();
+      expect(result.current.sharedRecipe).toBe(recipe);
+    });
+
+    it('reads a shared uuid as unknown when the catalogue is empty', () => {
+      mockLocation.search =
+        '?recipe=550e8400-e29b-41d4-a716-446655440000&source=share';
+      const emptyCatalogue = new Map<string, Combination>();
+
+      const { result } = renderHook(() =>
+        useRecipeUrlState(
+          useTestUrl(),
+          [],
+          [],
+          mockCurrentState,
+          emptyCatalogue
+        )
+      );
+
+      expect(result.current.isLoadingSharedRecipe).toBe(false);
+      expect(result.current.sharedRecipeError).toContain('not found');
     });
 
     it('should handle source parameter without recipe parameter', () => {
