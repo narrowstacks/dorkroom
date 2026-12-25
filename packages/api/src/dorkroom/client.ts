@@ -474,8 +474,8 @@ export class DorkroomApiClient {
             dilution: d.dilution?.trim() || d.ratio?.trim() || '',
           }))
           // A dilution with no non-blank name, dilution or ratio has nothing to
-          // show; drop it so the UI never renders a blank option. Recipes
-          // pointing at it fall back to 'Stock'.
+          // show; drop it so the UI never renders a blank option. A recipe
+          // pointing at it reads as a dilution that is not known, never Stock.
           .filter((d) => d.name !== '') || [],
       mixingInstructions: raw.mixing_instructions,
       storageRequirements: raw.storage_requirements,

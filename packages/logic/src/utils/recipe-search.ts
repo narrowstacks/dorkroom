@@ -2,7 +2,6 @@ import type { Developer, Film } from '@dorkroom/api';
 import { parseMatInput } from '../constants/mat-calculator';
 import type { DevelopmentCombinationView } from '../types/development-recipe-view';
 import { getKnownCombinationDilution } from './combination-dilution';
-import { sameDilution } from './dilution-parser';
 import {
   catalogTokens,
   developerNames,
@@ -16,7 +15,9 @@ import {
   findDilution,
   findIso,
   findTemperature,
+  isTypedDilution,
   prepare,
+  type TypedDilution,
   type TypedTemperature,
 } from './home-search/query';
 import { onIsoSeries } from './home-search/search';
@@ -188,8 +189,8 @@ const isPushedBy = (
 
 interface RecipeQuery {
   temperature: TypedTemperature | null;
-  /** The ratio asked for, in the form `sameDilution` reads. */
-  dilution: string | null;
+  /** The dilution asked for, for `isTypedDilution`. */
+  dilution: TypedDilution | null;
   /** A speed typed as one: "at 800", "ei 800". */
   typedSpeed: number | null;
   push: TypedPush | null;
@@ -267,7 +268,7 @@ function readRecipeQuery(
   return asksSomething
     ? {
         temperature: temperature?.temperature ?? null,
-        dilution: dilution?.dilution ?? null,
+        dilution,
         typedSpeed: iso?.iso ?? null,
         push: push?.push ?? null,
         ...read,
@@ -539,7 +540,7 @@ export function searchRecipes(
       if (reading.push && !isPushedBy(shootingIso, boxIso, reading.push)) {
         continue;
       }
-      if (reading.dilution && !sameDilution(dilution, reading.dilution)) {
+      if (reading.dilution && !isTypedDilution(dilution, reading.dilution)) {
         continue;
       }
       const recipeId = recipeIdOf(view);

@@ -1,6 +1,10 @@
 import type { Combination, Developer, Film } from '@dorkroom/api';
 import type { DevelopmentCombinationView } from '@dorkroom/logic';
-import { getAllSlugsForFilm, matchesSearchQuery } from '@dorkroom/logic';
+import {
+  buildFilmSlugIndex,
+  getAllSlugsForFilm,
+  matchesSearchQuery,
+} from '@dorkroom/logic';
 
 type FilmLookup = (id: string) => Film | undefined;
 type DeveloperLookup = (id: string) => Developer | undefined;
@@ -169,18 +173,14 @@ export function isoToApply({
   if (!iso || !film) return undefined;
   // The base film by any of its slugs (the browser's slug index includes
   // aliases), and the films rebranded from this one.
-  const bySlug = new Map(
-    films.flatMap((f) =>
-      getAllSlugsForFilm(f).map((slug) => [slug, f] as const)
-    )
-  );
+  const bySlug = buildFilmSlugIndex(films);
   const base = film.baseFilmSlug ? bySlug.get(film.baseFilmSlug) : undefined;
   const related = [
     film,
     ...(base ? [base] : []),
     ...films.filter((f) => f.baseFilmSlug === film.slug),
   ];
-  const slugs = new Set(related.flatMap((f) => getAllSlugsForFilm(f)));
+  const slugs = new Set(related.flatMap((f) => getAllSlugsForFilm(f, bySlug)));
   const wanted = Number(iso);
   const found = recipes.some(
     (recipe) =>

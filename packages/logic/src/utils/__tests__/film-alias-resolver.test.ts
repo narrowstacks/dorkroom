@@ -1,5 +1,5 @@
 import type { Film } from '@dorkroom/api';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   buildFilmSlugIndex,
   getAllSlugsForFilm,
@@ -32,6 +32,20 @@ function makeFilm(overrides: Partial<Film> = {}): Film {
   };
 }
 
+// As the live data has them: ColorPlus 200 is a film of its own, and its slug is
+// also an alias of Kodacolor 200 (#779).
+const colorPlus = makeFilm({ id: 67, slug: 'kodak-colorplus-200' });
+const kodacolor = makeFilm({
+  id: 174,
+  slug: 'kodak-kodacolor-200',
+  aliases: [{ slug: 'kodak-colorplus-200', name: 'Kodak ColorPlus 200' }],
+});
+
+const ORDERS: [string, (films: Film[]) => Film[]][] = [
+  ['listed in order', (films) => films],
+  ['listed in reverse', (films) => films.toReversed()],
+];
+
 describe('film-alias-resolver', () => {
   describe('buildFilmSlugIndex', () => {
     it('indexes films by canonical slug', () => {
@@ -57,20 +71,41 @@ describe('film-alias-resolver', () => {
       expect(index.get('kodak-tmx-400')).toBe(film);
     });
 
-    it('later film wins when two films claim the same alias', () => {
-      const filmA = makeFilm({
-        slug: 'film-a',
-        uuid: 'uuid-a',
-        aliases: [{ slug: 'shared-alias', name: 'Shared Alias' }],
-      });
-      const filmB = makeFilm({
-        slug: 'film-b',
-        uuid: 'uuid-b',
-        aliases: [{ slug: 'shared-alias', name: 'Shared Alias' }],
-      });
-      const index = buildFilmSlugIndex([filmA, filmB]);
+    it.each(ORDERS)(
+      'never gives an own slug to an alias, %s',
+      (_name, order) => {
+        const index = buildFilmSlugIndex(order([colorPlus, kodacolor]));
 
-      expect(index.get('shared-alias')).toBe(filmB);
+        expect(index.get('kodak-colorplus-200')).toBe(colorPlus);
+        expect(index.get('kodak-kodacolor-200')).toBe(kodacolor);
+      }
+    );
+
+    it.each(ORDERS)(
+      'gives an alias two films claim to the first slug, %s',
+      (_name, order) => {
+        const shared = [{ slug: 'shared-alias', name: 'Shared Alias' }];
+        const filmA = makeFilm({ slug: 'film-a', aliases: shared });
+        const filmB = makeFilm({ slug: 'film-b', aliases: shared });
+        const index = buildFilmSlugIndex(order([filmA, filmB]));
+
+        expect(index.get('shared-alias')).toBe(filmA);
+      }
+    );
+
+    it('warns once per conflict, and not when a film repeats its own alias', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      try {
+        const alias = { slug: 'lomo-400', name: 'Lomo 400' };
+        buildFilmSlugIndex([makeFilm({ aliases: [alias, alias] })]);
+        expect(warn).not.toHaveBeenCalled();
+
+        buildFilmSlugIndex([colorPlus, kodacolor]);
+        expect(warn).toHaveBeenCalledOnce();
+        expect(warn.mock.calls[0][0]).toContain('kodak-colorplus-200');
+      } finally {
+        warn.mockRestore();
+      }
     });
 
     it('handles empty film list', () => {
@@ -114,7 +149,9 @@ describe('film-alias-resolver', () => {
     it('returns only canonical slug when no aliases', () => {
       const film = makeFilm({ slug: 'kodak-tri-x-400', aliases: [] });
 
-      expect(getAllSlugsForFilm(film)).toEqual(['kodak-tri-x-400']);
+      expect(getAllSlugsForFilm(film, buildFilmSlugIndex([film]))).toEqual([
+        'kodak-tri-x-400',
+      ]);
     });
 
     it('returns canonical slug and all aliases', () => {
@@ -126,10 +163,21 @@ describe('film-alias-resolver', () => {
         ],
       });
 
-      expect(getAllSlugsForFilm(film)).toEqual([
+      expect(getAllSlugsForFilm(film, buildFilmSlugIndex([film]))).toEqual([
         'kodak-tmax-400',
         'kodak-t-max-400',
         'kodak-tmx-400',
+      ]);
+    });
+
+    it("leaves out an alias that is another film's own slug", () => {
+      const index = buildFilmSlugIndex([colorPlus, kodacolor]);
+
+      expect(getAllSlugsForFilm(kodacolor, index)).toEqual([
+        'kodak-kodacolor-200',
+      ]);
+      expect(getAllSlugsForFilm(colorPlus, index)).toEqual([
+        'kodak-colorplus-200',
       ]);
     });
   });
