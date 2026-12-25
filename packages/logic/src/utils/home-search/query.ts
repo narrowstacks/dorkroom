@@ -4,6 +4,7 @@
  * matched, so a reader can blank what it has consumed and read the rest.
  */
 
+import { sameDilution } from '../dilution-parser';
 import { parseReciprocityTime } from '../reciprocity-calculations';
 import {
   roundTemperature,
@@ -222,10 +223,24 @@ const LETTER_DILUTIONS = new Map([
   ['h', '1:63'],
 ]);
 
-/** The dilution asked for, as a ratio or "stock", with how it was written. */
-export function findDilution(
-  text: string
-): (Span & { dilution: string; label: string }) | null {
+/** A dilution asked for, as a ratio or "stock", with how it was written. */
+export interface TypedDilution {
+  dilution: string;
+  label: string;
+}
+
+/**
+ * Whether a recipe's dilution is the one asked for: the same mix, or the same
+ * name where the data gives a name and no ratio ("Dilution B").
+ */
+export const isTypedDilution = (
+  dilution: string | null,
+  typed: TypedDilution
+): boolean =>
+  sameDilution(dilution, typed.dilution) || sameDilution(dilution, typed.label);
+
+/** The dilution asked for in `text`, and where. */
+export function findDilution(text: string): (Span & TypedDilution) | null {
   const ratio = /(^|[^\d.])(\d{1,2})\s*[+:]\s*(\d{1,3})(?![\d.])/.exec(text);
   if (ratio) {
     const value = `${ratio[2]}+${ratio[3]}`;

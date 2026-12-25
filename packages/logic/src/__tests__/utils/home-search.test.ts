@@ -142,6 +142,32 @@ describe('searchHome', () => {
       expect(a.figure?.value).toBe('3:45');
     });
 
+    it('names a dilution that has no ratio, and never calls it Stock', () => {
+      const data = {
+        ...FIXTURE_DATA,
+        developers: FIXTURE_DEVELOPERS.map((d) =>
+          d.slug === 'kodak-hc-110'
+            ? {
+                ...d,
+                dilutions: d.dilutions.map((dilution) =>
+                  dilution.id === '2'
+                    ? { ...dilution, name: 'Dilution B', dilution: '' }
+                    : dilution
+                ),
+              }
+            : d
+        ),
+      };
+      const a = answer('hc-110 dilution b tri-x', data);
+      expect(factOf(a, 'Dilution')?.value).toBe('Dilution B');
+      expect(a.figure?.value).toBe('3:45');
+      expect(a.notes.join(' ')).not.toContain('No recipe at');
+      expect(a.link.target).toMatchObject({ search: { dilution: undefined } });
+      expect(
+        factOf(answer('hc-110 stock tri-x', data), 'Dilution')?.value
+      ).not.toBe('Stock');
+    });
+
     it('says up front when the EI asked for has no recipe', () => {
       const a = answer('hp5 at 6400 in dd-x');
       expect(a.notice).toBe(

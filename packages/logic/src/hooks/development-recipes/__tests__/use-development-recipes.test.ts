@@ -663,6 +663,27 @@ describe('useDevelopmentRecipes', () => {
     });
   });
 
+  it('filters a dilution with no ratio by its name, not as Stock', () => {
+    const developer: Developer = {
+      ...mockDevelopers[0],
+      dilutions: [{ id: '1', name: 'Dilution B', dilution: '' }],
+    };
+    queryClient.setQueryData(queryKeys.developers.list(), [developer]);
+    queryClient.setQueryData(queryKeys.combinations.list(), [
+      createCombination({ uuid: 'named', dilutionId: '1' }),
+    ]);
+    const { result } = renderHook(() => useDevelopmentRecipes(), { wrapper });
+    act(() => result.current.setSelectedDeveloper(developer));
+    expect(result.current.getAvailableDilutions()).toEqual([
+      { label: 'All Dilutions', value: '' },
+      { label: 'Dilution B', value: 'Dilution B' },
+    ]);
+    act(() => result.current.setDilutionFilter('Dilution B'));
+    expect(result.current.filteredCombinations).toHaveLength(1);
+    act(() => result.current.setDilutionFilter('Stock'));
+    expect(result.current.filteredCombinations).toHaveLength(0);
+  });
+
   it.each([
     ['in order', false],
     ['reversed', true],

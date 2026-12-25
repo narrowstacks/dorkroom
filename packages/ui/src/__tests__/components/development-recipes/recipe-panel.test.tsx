@@ -764,6 +764,26 @@ describe('RecipePanel', () => {
     expect(screen.queryByText(/use developer stock/i)).toBeNull();
   });
 
+  describe('a listed dilution with no ratio', () => {
+    const listedAs = (name: string) => ({
+      ...make('k', { customDilution: null, dilutionId: '2' }),
+      developer: { ...developer, dilutions: [{ id: '2', name, dilution: '' }] },
+    });
+
+    it('shows its name once and gives no amounts', () => {
+      renderPanel([listedAs('Dilution B')]);
+      expect(screen.getAllByText('Dilution B')).toHaveLength(1);
+      expect(screen.queryByText(/stock|undiluted/i)).toBeNull();
+      expect(screen.queryByLabelText('Total volume')).toBeNull();
+      expect(screen.getByText(/^Unable to parse dilution/)).toBeInTheDocument();
+    });
+
+    it('is Stock only when it is named so', () => {
+      renderPanel([listedAs('Stock')]);
+      expect(screen.getByText(/use developer stock/i)).toBeInTheDocument();
+    });
+  });
+
   it('keeps a 44px target on the source link and the volume input', () => {
     renderPanel([make('k', { infoSource: 'https://example.com/x' })]);
     expect(

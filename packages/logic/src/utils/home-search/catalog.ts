@@ -9,7 +9,6 @@ import { isRecipeUrlDilution } from '../../constants/development-recipes';
 import { RECIPROCITY_FILM_TYPES } from '../../constants/reciprocity';
 import { reciprocityCalculatorLink } from '../../schemas/reciprocity-calculator.schema';
 import { getKnownCombinationDilution } from '../combination-dilution';
-import { sameDilution } from '../dilution-parser';
 import { calculatePushPull } from '../exposure-calculations';
 import { buildFilmSlugIndex, getAllSlugsForFilm } from '../film-alias-resolver';
 import { buildFilmRecipeIndex, getFilmRecipeCount } from '../film-recipes';
@@ -32,7 +31,12 @@ import {
   sourceFact,
   trimNumber,
 } from './format';
-import { tokenize, type TypedTemperature } from './query';
+import {
+  isTypedDilution,
+  tokenize,
+  type TypedDilution,
+  type TypedTemperature,
+} from './query';
 import type {
   DevelopmentLinkSearch,
   HomeAnswer,
@@ -494,7 +498,7 @@ export function recipesOf(
 
 interface RecipeWish {
   iso: number | null;
-  dilution: { dilution: string; label: string } | null;
+  dilution: TypedDilution | null;
   temperature: TypedTemperature | null;
   /** The film is a guess, so the answer says how it read the query. */
   filmAssumed?: boolean;
@@ -551,9 +555,9 @@ export function recipeAnswer(
   if (isoMissing) candidates = all;
   let dilutionMissing = false;
   if (wish.dilution) {
-    const wanted = wish.dilution.dilution;
+    const wanted = wish.dilution;
     const matching = candidates.filter((c) =>
-      sameDilution(dilutionOf(c), wanted)
+      isTypedDilution(dilutionOf(c), wanted)
     );
     dilutionMissing = matching.length === 0;
     if (!dilutionMissing) candidates = matching;
