@@ -207,8 +207,10 @@ export function HomeScreen() {
   const openRoute = (route: HomeRoute) => go(homeRouteDestination(route));
 
   const answer = result?.answer ?? null;
-  // Camera exposure questions get a plain link to the calculator, not a card.
-  const cameraLink = answer?.kind === 'camera_exposure' ? answer : null;
+  // Camera talk with no answer ("f/8") gets a plain link to the calculator, not
+  // a card.
+  const cameraLink =
+    answer?.kind === 'camera_exposure' && !answer.figure ? answer : null;
   const card = answer && !cameraLink ? answer : null;
 
   return (
