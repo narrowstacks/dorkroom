@@ -264,6 +264,14 @@ describe("words of a developer's name", () => {
       );
     }
     expect(search('tmax developer').answer).toBeNull();
+    // Split, as people type it.
+    expect(search('t max developer').answer).toBeNull();
+    expect(search('t max developer').groups).toEqual(
+      search('tmax developer').groups
+    );
+    expect(search('t max 400 t max developer').answer?.title).toBe(
+      'Kodak T-MAX 400 in Kodak T-MAX Developer'
+    );
   });
 
   it('leave a film named by another word alone', () => {

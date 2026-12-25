@@ -465,8 +465,9 @@ function isMakerWord(catalog: Catalog, token: string): boolean {
 
 /**
  * Indexes of the tokens that spell a developer's name from its start, two words
- * or more ("dixactol ultra", "luxol ultra" for Luxol Ultra Fine Grain). The
- * last word may still be being typed.
+ * or more ("dixactol ultra", "luxol ultra" for Luxol Ultra Fine Grain). As in
+ * `matchesNames`, a word may be split ("t max developer"). The last word may still be
+ * being typed.
  */
 function developerNameRun(
   catalog: Catalog,
@@ -477,18 +478,29 @@ function developerNameRun(
     if (points < ranked[0].score) break;
     const words = entry.own.filter((word) => !isStopWord(word));
     for (let start = 0; start < tokens.length - 1; start++) {
-      let length = 0;
-      while (length < words.length && start + length < tokens.length) {
-        const token = tokens[start + length];
+      let spelled = 0;
+      let end = start;
+      while (spelled < words.length && end < tokens.length) {
+        const token = tokens[end];
+        const word = words[spelled];
         const typing =
-          length > 0 &&
-          start + length === tokens.length - 1 &&
+          spelled > 0 &&
+          end === tokens.length - 1 &&
           token.length >= 2 &&
-          words[length].startsWith(token);
-        if (token !== words[length] && !typing) break;
-        length++;
+          word.startsWith(token);
+        if (token === word || typing) {
+          spelled += 1;
+          end += 1;
+        } else if (token && token + (tokens[end + 1] ?? '') === word) {
+          spelled += 1;
+          end += 2;
+        } else {
+          break;
+        }
       }
-      if (length >= 2) return Array.from({ length }, (_, i) => start + i);
+      if (spelled >= 2) {
+        return Array.from({ length: end - start }, (_, i) => start + i);
+      }
     }
   }
   return [];
