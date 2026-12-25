@@ -35,6 +35,7 @@ import {
   search,
   seedCatalogue,
   stubBrowser,
+  stubViewport,
   URL_SYNC,
 } from './workbench-test-setup';
 
@@ -1460,6 +1461,59 @@ describe('review fixes', () => {
     await panelHeading();
     const source = screen.getByText('official ilford').closest('dd');
     expect(source?.previousElementSibling).toHaveTextContent('Source');
+  });
+});
+
+describe('a time for another temperature', () => {
+  const ANOTHER = 'Working at another temperature?';
+
+  it('offers a published time that the scope filter hides', async () => {
+    renderWorkbench({
+      search: `?recipe=${RECIPES.hp5XtolDefault.uuid}&favorites=true`,
+      favorites: [RECIPES.hp5XtolDefault.uuid],
+    });
+    await panelHeading();
+    expect(
+      screen.queryByRole('radiogroup', { name: 'Temperature' })
+    ).toBeNull();
+    fireEvent.click(button(ANOTHER));
+    fireEvent.change(
+      screen.getByRole('spinbutton', { name: /Your temperature/ }),
+      { target: { value: '24' } }
+    );
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Open the 24°C recipe' })
+    );
+    expect(announcement()).toHaveTextContent('5 minutes. High temp 24°C.');
+  });
+
+  it('keeps what was typed across the phone breakpoint', async () => {
+    const viewport = stubViewport(1280);
+    renderWorkbench({ search: `?recipe=${RECIPES.hp5XtolDefault.uuid}` });
+    await panelHeading();
+    fireEvent.click(button(ANOTHER));
+    const input = () =>
+      screen.getByRole('spinbutton', { name: /Your temperature/ });
+    fireEvent.change(input(), { target: { value: '22' } });
+    viewport.resize(390);
+    expect(input()).toHaveValue(22);
+  });
+
+  it("is offered for a custom recipe on the catalogue's developer only", async () => {
+    renderWorkbench({
+      search: `?recipe=${CUSTOM_ID}`,
+      customRecipes: [CUSTOM_ON_CATALOGUE],
+    });
+    await panelHeading();
+    expect(button(ANOTHER)).toBeInTheDocument();
+    cleanup();
+
+    renderWorkbench({
+      search: `?recipe=${CUSTOM_OWN_ID}`,
+      customRecipes: [CUSTOM_OWN_FILM],
+    });
+    await panelHeading();
+    expect(screen.queryByRole('button', { name: ANOTHER })).toBeNull();
   });
 });
 

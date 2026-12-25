@@ -437,6 +437,20 @@ There is no table, no card grid, no compare view and no browse-all list.
   Save and Copy link come after the mixing amounts. Chips switch between the published
   temperatures and speeds of the pair. A recipe not at 20C carries a High temp
   or Low temp chip wherever it appears, with an icon and words.
+- "Working at another temperature?", closed until asked for, sits between the
+  chips and the mixing amounts. Type a temperature from 18 to 27C (in the C/F
+  setting) and it gives a time from Ilford's April 2002 temperature chart,
+  marked "Calculated, not published" with a heavy dashed edge
+  (`getCalculationSource` and `getTimeAtTemperature` in `packages/logic`).
+  - The start is the 20C time, published or custom, at the same dilution and EI.
+    A recipe published at the typed temperature is offered instead of a
+    calculated time.
+  - It says why there is no time: no 20C time or two different ones, outside
+    the chart, or a cell the chart leaves blank. Under 5:00 it warns of uneven
+    development.
+  - Black and white only: it does not appear for color or slide film, color
+    processes, monobaths, two-bath developers, or a custom developer.
+  - The big time, chips, Copy link and mixer stay on the published recipe.
 - Search takes free text such as `hp5 800 xtol`, `tri-x d-76`, `hp5 1600`,
   `1+1` or `24c`, across films, developers, dilutions, speeds and temperatures
   (`searchRecipes` in `packages/logic`). It is separate from the home search.

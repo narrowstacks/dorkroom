@@ -1,7 +1,9 @@
 import '@testing-library/jest-dom/vitest';
 import type { Combination, Developer, Film } from '@dorkroom/api';
 import {
+  buildRecipeIndex,
   type DevelopmentCombinationView,
+  getCalculationSource,
   getSpeedChoices,
   getTemperatureChoices,
 } from '@dorkroom/logic';
@@ -120,6 +122,10 @@ function Harness({
       onSelectRecipe={setView}
       temperatureChoices={getTemperatureChoices(pair, view)}
       speedChoices={getSpeedChoices(pair, view, 400)}
+      calculationSource={getCalculationSource(
+        buildRecipeIndex(pair, [film], [developer]),
+        view
+      )}
       isSaved={false}
       onToggleSaved={vi.fn()}
       onCopyLink={vi.fn()}
@@ -269,6 +275,116 @@ describe('RecipePanel', () => {
       screen.queryByRole('radiogroup', { name: 'Temperature' })
     ).toBeNull();
     expect(screen.queryByRole('radiogroup', { name: 'Speed' })).toBeNull();
+  });
+
+  describe('a time for another temperature', () => {
+    const base = make('t20', { timeMinutes: 8 });
+    const warm = make('t24', {
+      temperatureC: 24,
+      temperatureF: 75.2,
+      timeMinutes: 6,
+    });
+    const open = () =>
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Working at another temperature?' })
+      );
+    const type = (value: string) =>
+      fireEvent.change(
+        screen.getByRole('spinbutton', { name: /Your temperature/ }),
+        { target: { value } }
+      );
+    const result = () => screen.findByText(/^Calculated, not published: /);
+
+    beforeEach(() =>
+      localStorage.setItem('dorkroom-temperature-unit', 'celsius')
+    );
+
+    it('is calculated, labelled in words, and leaves the big time alone', async () => {
+      renderPanel([base]);
+      open();
+      type('24');
+      const spoken = await result();
+      expect(spoken).toHaveTextContent(
+        'Calculated, not published: 5 minutes 30 seconds at 24°C, from the published 8 minutes at 20°C.'
+      );
+      expect(spoken.closest('output')).not.toBeNull();
+      expect(
+        screen.getByText('Development time 8 minutes at 20°C and 68°F')
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/can be uneven/)).toBeNull();
+      expect(
+        screen.getByRole('link', { name: "Ilford's temperature chart" })
+      ).toHaveAttribute('href', expect.stringContaining('ilfordphoto.com'));
+    });
+
+    it('keeps the entry when the unit changes', async () => {
+      renderPanel([base]);
+      open();
+      type('24');
+      await result();
+      fireEvent.click(
+        screen.getByRole('switch', { name: 'Switch to Fahrenheit' })
+      );
+      expect(
+        screen.getByRole('spinbutton', { name: 'Your temperature in °F' })
+      ).toHaveValue(75);
+      expect(await result()).toHaveTextContent(
+        '5 minutes 30 seconds at 75°F, from the published 8 minutes at 68°F'
+      );
+    });
+
+    it('warns about a time under 5:00', async () => {
+      renderPanel([make('short', { timeMinutes: 6 })]);
+      open();
+      type('24');
+      expect(await screen.findByText(/can be uneven/)).toBeInTheDocument();
+    });
+
+    it('offers the published recipe instead, and keeps focus on opening it', async () => {
+      renderPanel([base, warm]);
+      open();
+      type('24');
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Open the 24°C recipe' })
+      );
+      expect(
+        screen.getByText(/^Development time 6 minutes at 24°C/)
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Working at another temperature?' })
+      ).toHaveFocus();
+      expect(screen.queryByText(/^Calculated, not published/)).toBeNull();
+    });
+
+    it.each([
+      ['30', "Ilford's chart only covers 18 to 27°C."],
+      ['27', /gives no time here: development would be too short/],
+    ])('says why there is no time at %s°C', async (value, reason) => {
+      renderPanel([make('short', { timeMinutes: 5 })]);
+      open();
+      type(value);
+      expect(await screen.findByText(reason)).toBeInTheDocument();
+    });
+
+    it('says there is no 20°C time without asking for a temperature', () => {
+      renderPanel([warm]);
+      open();
+      expect(
+        screen.getByText(/^No time is published at 20°C/)
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('spinbutton', { name: /Your temperature/ })
+      ).toBeNull();
+    });
+
+    it('is not offered when the process is not known to be black and white', () => {
+      renderPanel([base], {
+        calculationSource: { kind: 'declined', reason: 'process' },
+      });
+      expect(
+        screen.queryByRole('button', { name: /another temperature/ })
+      ).toBeNull();
+    });
   });
 
   describe('with alternatives', () => {

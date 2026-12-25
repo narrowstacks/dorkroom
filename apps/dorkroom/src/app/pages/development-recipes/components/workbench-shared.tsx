@@ -208,6 +208,9 @@ export function WorkbenchPanel({
         onSelectRecipe={wb.pickChoice}
         temperatureChoices={wb.temperatureChoices}
         speedChoices={wb.speedChoices}
+        calculationSource={wb.calculationSource}
+        calculatedTimeEntry={wb.calculatedTimeEntry}
+        onCalculatedTimeEntryChange={wb.setCalculatedTimeEntry}
         isSaved={wb.isSaved}
         onToggleSaved={() => wb.toggleSaved(openView)}
         onCopyLink={wb.copyLink}
