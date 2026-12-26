@@ -47,7 +47,7 @@
   "dependencies": {
     "@dorkroom/api": "workspace:*",
     "@dorkroom/logic": "workspace:*",
-    "@tanstack/react-virtual": "^3.14.22",
+    "@tanstack/react-virtual": "^3.15.4",
     "clsx": "^2.1.1",
     "lucide-react": "^1.61.0",
     "tailwind-merge": "^3.7.0"
