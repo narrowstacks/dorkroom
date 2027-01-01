@@ -79,7 +79,7 @@
     "postcss-selector-parser": "7.1.7",
     "react-doctor": "0.9.18",
     "tailwindcss": "4.3.3",
-    "terser": "5.51.2",
+    "terser": "5.51.3",
     "turbo": "^2.11.10",
     "typescript": "^6.0.3",
     "typescript-7": "npm:typescript@^7.0.2",
