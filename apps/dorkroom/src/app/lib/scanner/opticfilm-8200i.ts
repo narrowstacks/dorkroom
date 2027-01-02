@@ -700,11 +700,14 @@ async function scanFrame(
   buffer = undefined;
   report('cleaning', 0);
   try {
-    const { image, repaired, skipped, tooDusty } = await removeDust(
+    const { image, repaired, skipped, tooDusty, misaligned } = await removeDust(
       colour,
       infrared,
       { signal, onProgress: (fraction) => report('cleaning', fraction) }
     );
+    if (misaligned) {
+      return uncleaned('cleaning', 'the two passes could not be lined up');
+    }
     return {
       ...image,
       dust: {

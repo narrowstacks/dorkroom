@@ -156,7 +156,7 @@ export const OUTCOME_MESSAGES = {
 const DUST_PROBLEMS = {
   'infrared-pass': 'Dust was not removed from this scan.',
   cleaning:
-    'The scan is good, but dust could not be removed, most likely for lack of memory. Close other tabs or try a lower resolution.',
+    'The scan is good, but dust could not be removed. Either the two passes did not line up, or this computer ran short of memory. Close other tabs, then scan again. If it keeps happening, try a lower resolution.',
   stopped: 'You skipped dust removal, so this is the scan without it.',
   'too-dusty':
     'Dust was not removed. There is so much on this film that repairing it would cover too much of the picture. Clean the film and scan it again.',

@@ -21,6 +21,8 @@ function noiseSource(seed: number) {
 interface Scene {
   /** Share of light the dust lets through at a spot on the film. */
   dust?: (x: number, y: number) => number;
+  /** The same as infrared sees it, when that differs. */
+  infraredDust?: (x: number, y: number) => number;
   /** How much of red's density infrared sees. */
   leak?: number;
   /** Rows the infrared pass is late by. */
@@ -28,6 +30,8 @@ interface Scene {
   flat?: boolean;
   /** Light through the film, when it is not {@link filmLight}. */
   light?: (x: number, y: number) => number;
+  /** Film grain in colour, as a share of its level. */
+  grain?: number;
   /** Infrared noise, as a share of its level. */
   noise?: number;
   /** How much of the light a shadow of the holder takes, in both passes. */
@@ -43,10 +47,12 @@ function filmLight(x: number, y: number): number {
 
 function scan({
   dust = () => 1,
+  infraredDust = dust,
   leak = 0.035,
   late = 1,
   flat = false,
   light = flat ? () => 0.3 : filmLight,
+  grain: filmGrain = 0.06,
   noise: infraredNoise = 0.008,
   shadow = () => 1,
   seed = 7,
@@ -62,13 +68,13 @@ function scan({
       const film = holder ? 0.02 : light(x, y) * shadow(x, y);
       const seen = holder ? 0.15 : light(x, y - late) ** leak * shadow(x, y);
       for (let c = 0; c < 3; c++) {
-        const grain = 1 + 0.06 * noise();
+        const grain = 1 + filmGrain * noise();
         const clean = (film * grain * 65_535) / (c + 1);
         truth[o + c] = clean;
         colour[o + c] = clean * (holder ? 1 : dust(x, y));
         infrared[o + c] =
           seen *
-          (holder ? 1 : dust(x, y - late)) *
+          (holder ? 1 : infraredDust(x, y - late)) *
           63_500 *
           (1 + infraredNoise * noise());
       }
@@ -273,6 +279,57 @@ describe('removeDust', () => {
     expect(
       difference(result.image, truth, (x, y) => dirt(x, y) < 0.9)
     ).toBeLessThan(0.15);
+  });
+
+  it('leaves no half-cleared specks on plain film', async () => {
+    // Every sixth speck is far darker than infrared says.
+    const core = (x: number, y: number) =>
+      Math.hypot((x % 60) - 30, (y % 50) - 25) < 2.5;
+    const misread = (x: number, y: number) =>
+      (Math.floor(x / 60) + Math.floor(y / 50) * 7) % 6 === 0;
+    const { colour, truth, infrared } = scan({
+      flat: true,
+      grain: 0.12,
+      dust: (x, y) => (core(x, y) ? 0.2 : 1),
+      infraredDust: (x, y) => (core(x, y) ? (misread(x, y) ? 0.6 : 0.3) : 1),
+    });
+    const { image } = await removeDust(colour, infrared);
+    const hard = (x: number, y: number) => core(x, y) && misread(x, y);
+    expect(difference(colour, truth, hard)).toBeGreaterThan(1.4);
+    expect(difference(image, truth, hard)).toBeLessThan(0.1);
+  });
+
+  it('finds faint specks on plain film under infrared noise', async () => {
+    const speck = (x: number, y: number) =>
+      Math.exp(-((Math.hypot((x % 60) - 30, (y % 50) - 25) / 2.5) ** 2));
+    const { colour, truth, infrared } = scan({
+      flat: true,
+      noise: 0.06,
+      dust: (x, y) => 1 - 0.16 * speck(x, y),
+      infraredDust: (x, y) => 1 - 0.04 * speck(x, y),
+    });
+    const { image } = await removeDust(colour, infrared);
+    const core = (x: number, y: number) => speck(x, y) > 0.6;
+    const before = difference(colour, truth, core);
+    expect(difference(image, truth, core)).toBeLessThan(before * 0.3);
+  });
+
+  it('says so when the passes are too far apart to line up', async () => {
+    const apart = scan({ dust: dirt, late: 20 });
+    const result = await removeDust(apart.colour, apart.infrared);
+    expect(result).toMatchObject({
+      repaired: 0,
+      skipped: false,
+      misaligned: true,
+    });
+    expect(result.image).toBe(apart.colour);
+
+    // Clean film has nothing to line up by, and nothing to report.
+    const clean = scan({ flat: true });
+    expect(await removeDust(clean.colour, clean.infrared)).toMatchObject({
+      repaired: 0,
+      misaligned: false,
+    });
   });
 
   it('leaves film alone that blocks infrared itself', async () => {

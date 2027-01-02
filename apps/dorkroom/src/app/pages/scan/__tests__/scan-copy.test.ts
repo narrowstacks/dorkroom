@@ -14,4 +14,10 @@ describe('describeDust', () => {
       /This film blocks infrared/
     );
   });
+
+  it('gives both reasons why cleaning can fail', () => {
+    expect(
+      describeDust({ repaired: 0, skipped: false, problem: 'cleaning' })
+    ).toMatch(/did not line up, or .* short of memory/);
+  });
 });
