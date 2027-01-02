@@ -24,7 +24,7 @@ import { blockedByNewerFilmLog } from '@/lib/film-log-read-only';
 import { addRoll, updateRoll } from '@/lib/film-log-storage';
 import { rollCameraOptions } from '@/lib/gear-display';
 import { rollFormStatusPatch } from '@/lib/roll-lifecycle';
-import type { Camera, FilmRoll, FilmStock } from '@/schemas/film-log.schema';
+import type { FilmStock } from '@/schemas/film-log.schema';
 import { usePhaseHue } from '@/theme/use-phase-accent';
 
 /** A roll needs a camera. With none saved, this adds the first one in place;
@@ -53,17 +53,14 @@ export function RollFormScreen() {
   return cameras.length === 0 && !existing ? (
     <FirstCamera />
   ) : (
-    <RollForm existing={existing} cameras={cameras} />
+    <RollForm rollId={rollId} />
   );
 }
 
-interface RollFormProps {
-  existing: FilmRoll | undefined;
-  cameras: Camera[];
-}
-
-function RollForm({ existing, cameras }: RollFormProps) {
+function RollForm({ rollId }: { rollId: string | undefined }) {
   const hue = usePhaseHue();
+  const existing = useRoll(rollId);
+  const cameras = useCameras();
   const {
     films,
     isLoading: filmsLoading,
