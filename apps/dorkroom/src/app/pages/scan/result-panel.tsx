@@ -1,11 +1,12 @@
 import { Link } from '@tanstack/react-router';
 import { Contrast, Download, RotateCw, ScanLine } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { offerScan } from '../../lib/scan/scan-document';
 import { scanTiff } from '../../lib/scan/scan-tiff';
 import { actionClassName } from '../negative-inverter/action-class';
 import { ActionButton } from '../negative-inverter/controls';
 import { downloadBlob } from '../negative-inverter/export-positive';
+import { PixelCanvas } from './pixel-canvas';
 import { describeDust, formatFileSize } from './scan-copy';
 import type { ScanResult } from './scan-session';
 
@@ -26,11 +27,6 @@ export function ResultPanel({
   onScanAnother,
 }: ResultPanelProps) {
   const [saved, setSaved] = useState<string | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    if (!preview) return;
-    canvasRef.current?.getContext('2d')?.putImageData(preview, 0, 0);
-  }, [preview]);
 
   const { width, height, dpi, dust } = scan.image;
 
@@ -64,11 +60,8 @@ export function ResultPanel({
           }}
         >
           {preview ? (
-            <canvas
-              ref={canvasRef}
-              width={preview.width}
-              height={preview.height}
-              aria-hidden="true"
+            <PixelCanvas
+              pixels={preview}
               className="size-full object-contain"
             />
           ) : (

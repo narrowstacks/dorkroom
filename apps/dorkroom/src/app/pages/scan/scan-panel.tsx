@@ -1,4 +1,5 @@
 import { ScanLine, X } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { ActionButton } from '../negative-inverter/controls';
 import { ScanBed } from './scan-bed';
 import { adviseDuring, describeJob, describeResolution } from './scan-copy';
@@ -9,8 +10,11 @@ interface ScanPanelProps {
   isDemo: boolean;
   /** The running scan, or null before one. */
   job: ScanJob | null;
-  onScan: () => void;
+  /** The frame on the bed, when scans belong to a roll. */
+  frame?: number;
   onCancel: () => void;
+  /** What to do before a scan. */
+  children: ReactNode;
 }
 
 /** How much of the bed the light bar has crossed. */
@@ -27,13 +31,14 @@ function cancelLabel(job: ScanJob): string {
 
 const secondary = { color: 'var(--color-text-secondary)' };
 
-/** The bed before and during a scan, with the one button that applies. */
+/** The bed before and during a scan, and what applies then. */
 export function ScanPanel({
   dpi,
   isDemo,
   job,
-  onScan,
+  frame,
   onCancel,
+  children,
 }: ScanPanelProps) {
   const info = describeResolution(dpi);
   return (
@@ -50,11 +55,14 @@ export function ScanPanel({
             className="text-xl font-bold tabular-nums sm:text-2xl"
             style={{ color: 'var(--color-text-primary)' }}
           >
-            {info.width} × {info.height} px
+            {frame === undefined
+              ? `${info.width} × ${info.height} px`
+              : `Frame ${frame}`}
           </p>
         )}
       </ScanBed>
       <p className="text-sm tabular-nums" style={secondary}>
+        {job && frame !== undefined && `Frame ${frame}. `}
         {dpi} dpi, about {info.fileSize}
       </p>
       {job ? (
@@ -72,32 +80,48 @@ export function ScanPanel({
           </ActionButton>
         </>
       ) : (
-        <>
-          <p className="text-sm" style={secondary}>
-            {isDemo
-              ? 'The demo scans one recorded frame.'
-              : 'Slide the holder in until your frame clicks into place, then scan.'}
-          </p>
-          {!isDemo && (
-            <p
-              className="text-sm font-medium"
-              style={{ color: 'var(--color-text-primary)' }}
-            >
-              This driver has not been tried on a real scanner yet. Stay beside
-              it while it scans, and keep this tab in front.
-            </p>
-          )}
-          <ActionButton
-            variant="primary"
-            icon={ScanLine}
-            onClick={onScan}
-            className="w-full"
-          >
-            Scan
-          </ActionButton>
-        </>
+        children
       )}
     </>
+  );
+}
+
+interface SingleScanProps {
+  isDemo: boolean;
+  onScan: () => void;
+}
+
+/** Before a scan that stands on its own. */
+export function SingleScan({ isDemo, onScan }: SingleScanProps) {
+  return (
+    <>
+      <p className="text-sm" style={secondary}>
+        {isDemo
+          ? 'The demo scans one recorded frame.'
+          : 'Slide the holder in until your frame clicks into place, then scan.'}
+      </p>
+      {!isDemo && <UntriedNote />}
+      <ActionButton
+        variant="primary"
+        icon={ScanLine}
+        onClick={onScan}
+        className="w-full"
+      >
+        Scan
+      </ActionButton>
+    </>
+  );
+}
+
+export function UntriedNote() {
+  return (
+    <p
+      className="text-sm font-medium"
+      style={{ color: 'var(--color-text-primary)' }}
+    >
+      This driver has not been tried on a real scanner yet. Stay beside it while
+      it scans, and keep this tab in front.
+    </p>
   );
 }
 

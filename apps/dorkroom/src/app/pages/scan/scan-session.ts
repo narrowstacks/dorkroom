@@ -78,7 +78,7 @@ const isNamed = (cause: unknown, name: string): cause is DOMException =>
   cause instanceof DOMException && cause.name === name;
 
 /** A scan that took minutes must not be lost for want of a small copy. */
-const previewOf = (image: ScanImage) =>
+export const previewOf = (image: ScanImage) =>
   buildScanProxy(image, PREVIEW_EDGE)
     .then(({ pixels }) => pixels)
     .catch(() => null);
@@ -89,7 +89,8 @@ export const isPastPicture = ({ progress: { phase }, twoPasses }: ScanJob) =>
   (phase === 'returning' || phase === 'infrared' || phase === 'cleaning');
 
 /** Keep the tab from closing under a moving carriage without a question. */
-const confirmLeaving = (event: BeforeUnloadEvent) => event.preventDefault();
+export const confirmLeaving = (event: BeforeUnloadEvent) =>
+  event.preventDefault();
 
 export interface ScanSessionDeps {
   connect: () => Promise<FilmScanner>;
@@ -168,8 +169,9 @@ export function createScanSession({ connect, demo }: ScanSessionDeps) {
 
     setCleanDust: (cleanDust: boolean) => set({ cleanDust }),
 
-    async scan() {
-      if (!state.open || state.job) return;
+    /** Scans a frame. Resolves with it, or with null when there is none. */
+    async scan(): Promise<ScanResult | null> {
+      if (!state.open || state.job) return null;
       const { scanner, source } = state.open;
       const { dpi } = state;
       const cleanDust = scanner.model.infrared && state.cleanDust;
@@ -200,28 +202,31 @@ export function createScanSession({ connect, demo }: ScanSessionDeps) {
         const needsRestart = image.dust?.problem === 'infrared-pass';
         scanCount++;
         const name = `${source === 'demo' ? 'demo-' : ''}scan-${scanCount}-${image.dpi}dpi`;
+        const result: ScanResult = {
+          document: { image, name, scannerName: scanner.model.name },
+          source,
+          preview,
+        };
         set({
           job: null,
-          result: {
-            document: { image, name, scannerName: scanner.model.name },
-            source,
-            preview,
-          },
+          result,
           problem: needsRestart ? 'dust' : null,
           outcome: 'finished',
         });
         if (needsRestart) await closeScanner();
+        return result;
       } catch (cause) {
         // Chrome also gives that name to a USB transfer that broke.
         if (controller.signal.aborted && isNamed(cause, 'AbortError')) {
           set({ job: null, outcome: 'cancelled' });
-          return;
+          return null;
         }
         const problem = cause instanceof ScannerFault ? cause.reason : 'failed';
         set({ job: null, problem });
         // The carriage may have stopped part way, so the next scan starts from
         // a scanner that was switched off and on and connected again.
         await closeScanner();
+        return null;
       } finally {
         abort = null;
         window.removeEventListener('beforeunload', confirmLeaving);
@@ -259,6 +264,9 @@ export function createScanSession({ connect, demo }: ScanSessionDeps) {
         set({ rotating: false });
       }
     },
+
+    /** Hold this scan in place of the last one. */
+    setResult: (result: ScanResult) => set({ result }),
 
     /** Let the last scan go and get ready for the next. */
     clearResult: () =>

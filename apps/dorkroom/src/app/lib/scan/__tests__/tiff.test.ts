@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { iccProfile } from '../icc-profile';
+import type { PhotoTags } from '../photo-tags';
 import { tiffHeader, tiffPixels } from '../tiff';
 
 const SIZES: ReadonlyMap<number, number> = new Map([
+  [1, 1],
   [2, 1],
   [3, 2],
   [4, 4],
@@ -11,11 +13,8 @@ const SIZES: ReadonlyMap<number, number> = new Map([
 ]);
 
 /** A small TIFF reader written from the specification, not from the encoder. */
-function readTiff(buffer: ArrayBuffer) {
-  const view = new DataView(buffer);
-  expect(view.getUint16(0)).toBe(0x49_49);
-  expect(view.getUint16(2, true)).toBe(42);
-  const directory = view.getUint32(4, true);
+function readDirectory(view: DataView, directory: number) {
+  expect(directory % 2).toBe(0);
   const count = view.getUint16(directory, true);
   const tags = new Map<number, number[]>();
   const order: number[] = [];
@@ -42,6 +41,18 @@ function readTiff(buffer: ArrayBuffer) {
   }
   expect(view.getUint32(directory + 2 + count * 12, true)).toBe(0);
   expect(order).toEqual([...order].sort((a, b) => a - b));
+  return tags;
+}
+
+function readTiff(buffer: ArrayBuffer) {
+  const view = new DataView(buffer);
+  expect(view.getUint16(0)).toBe(0x49_49);
+  expect(view.getUint16(2, true)).toBe(42);
+  const tags = readDirectory(view, view.getUint32(4, true));
+  const linked = (tag: number) => {
+    const at = tags.get(tag)?.[0];
+    return at === undefined ? null : readDirectory(view, at);
+  };
   const pixels: number[] = [];
   const counts = tags.get(279) ?? [];
   (tags.get(273) ?? []).forEach((offset, strip) => {
@@ -49,7 +60,7 @@ function readTiff(buffer: ArrayBuffer) {
       pixels.push(view.getUint16(offset + i, true));
     }
   });
-  return { tags, pixels };
+  return { tags, pixels, exif: linked(34_665), gps: linked(34_853) };
 }
 
 const WIDTH = 7;
@@ -114,6 +125,91 @@ describe('tiffHeader', () => {
     const { tags, pixels } = readTiff(file.buffer);
     expect(tags.get(270)).toEqual([97, 98, 0]);
     expect(pixels).toHaveLength(24);
+  });
+});
+
+describe('photo tags', () => {
+  const read = (tags: Partial<PhotoTags>) =>
+    readTiff(
+      tiffHeader({
+        width: 1,
+        height: 0,
+        dpi: 600,
+        curve: 'linear',
+        description: 'Scan',
+        tags: { scannedAt: { local: '2027-01-02T03:04:05' }, ...tags },
+      }).buffer
+    );
+  const text = (values: number[] | undefined) =>
+    String.fromCharCode(...(values ?? []));
+
+  it('writes camera, exposure and times where EXIF has them', () => {
+    const { tags, exif, gps } = read({
+      caption: 'Portra 400, frame 7',
+      cameraMaker: 'Voigtländer',
+      cameraModel: 'Bessa R',
+      lens: 'Nokton 50mm',
+      focalLength: 50,
+      aperture: 5.6,
+      shutterSeconds: 1 / 125,
+      iso: 400,
+      takenAt: { local: '2026-11-13T15:04:05', offset: '-08:00' },
+    });
+    expect(text(tags.get(270))).toBe('Portra 400, frame 7. Scan\0');
+    expect(text(tags.get(271))).toBe('Voigtlander\0');
+    expect(text(tags.get(272))).toBe('Bessa R\0');
+    expect(text(tags.get(306))).toBe('2027:01:02 03:04:05\0');
+    expect(exif?.get(33_434)).toEqual([1 / 125]);
+    expect(exif?.get(33_437)).toEqual([5.6]);
+    expect(exif?.get(34_855)).toEqual([400]);
+    expect(exif?.get(37_386)).toEqual([50]);
+    expect(text(exif?.get(36_867))).toBe('2026:11:13 15:04:05\0');
+    expect(text(exif?.get(36_868))).toBe('2027:01:02 03:04:05\0');
+    expect(text(exif?.get(36_881))).toBe('-08:00\0');
+    expect(text(exif?.get(42_036))).toBe('Nokton 50mm\0');
+    expect(exif?.has(37_510)).toBe(false);
+    expect(gps).toBeNull();
+  });
+
+  it('leaves out what is not known', () => {
+    const { tags, exif } = read({});
+    for (const tag of [271, 272, 315]) expect(tags.has(tag)).toBe(false);
+    for (const tag of [33_434, 33_437, 34_855, 36_867, 37_386, 42_036]) {
+      expect(exif?.has(tag)).toBe(false);
+    }
+  });
+
+  it.each([
+    [0.3, 0.3],
+    [0.0166667, 1 / 60],
+    [2.5, 2.5],
+    [150, 150],
+  ])('stores a shutter speed of %d s', (seconds, stored) => {
+    const { exif } = read({ shutterSeconds: seconds });
+    expect(exif?.get(33_434)?.[0]).toBeCloseTo(stored, 6);
+  });
+
+  it('keeps other scripts whole in the comment', () => {
+    const { tags, exif } = read({ caption: '東京' });
+    expect(text(tags.get(270))).toBe('??. Scan\0');
+    const comment = new Uint8Array(exif?.get(37_510) ?? []);
+    expect(text([...comment.subarray(0, 8)])).toBe('UNICODE\0');
+    expect(new TextDecoder('utf-16le').decode(comment.subarray(8))).toBe(
+      '東京'
+    );
+  });
+
+  it('writes a place as degrees, minutes and seconds', () => {
+    const { gps } = read({
+      location: { latitude: -33.8568, longitude: 151.2153, altitudeMeters: -2 },
+    });
+    const degrees = ([d, m, s]: number[]) => d + m / 60 + s / 3600;
+    expect(text(gps?.get(1))).toBe('S\0');
+    expect(degrees(gps?.get(2) ?? [])).toBeCloseTo(33.8568, 6);
+    expect(text(gps?.get(3))).toBe('E\0');
+    expect(degrees(gps?.get(4) ?? [])).toBeCloseTo(151.2153, 6);
+    expect(gps?.get(5)).toEqual([1]);
+    expect(gps?.get(6)).toEqual([2]);
   });
 });
 

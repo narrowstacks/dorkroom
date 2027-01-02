@@ -31,6 +31,9 @@ export const CUSTOM_RECIPES_STORAGE_KEY = 'dorkroom_custom_recipes';
 
 export const FAVORITE_RECIPES_STORAGE_KEY = 'dorkroom_favorite_recipes';
 
+/** The roll card on the Scan page: what was typed, and the next frame. */
+export const SCAN_ROLL_STORAGE_KEY = 'dorkroom_scan_roll';
+
 /**
  * Current key -> older keys it replaced; consumed by
  * `removeSupersededStorageKeys`. An entry here means the old key is deleted,

@@ -1,4 +1,5 @@
 import '@testing-library/jest-dom/vitest';
+import { SCAN_ROLL_STORAGE_KEY } from '@dorkroom/logic';
 import {
   createMemoryHistory,
   createRootRoute,
@@ -8,6 +9,7 @@ import {
 } from '@tanstack/react-router';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ScanFolder } from '../../../lib/scan/scan-folder';
 import {
   type FilmScanner,
   type ScanImage,
@@ -19,7 +21,9 @@ import {
   installFakeCanvas,
   syntheticNegative,
 } from '../../negative-inverter/__tests__/fake-canvas';
+import { downloadBlob } from '../../negative-inverter/export-positive';
 import NegativeInverterPage from '../../negative-inverter/negative-inverter-page';
+import { createRollSession } from '../roll-session';
 import ScanPage from '../scan-page';
 import { createScanSession } from '../scan-session';
 
@@ -69,6 +73,7 @@ let downloads: string[];
 beforeEach(() => {
   env = installFakeCanvas(() => syntheticNegative(1, 1));
   downloads = [];
+  localStorage.clear();
   Object.defineProperty(URL, 'createObjectURL', {
     configurable: true,
     value: () => 'blob:scan',
@@ -93,19 +98,28 @@ async function openPage({
   connect = async () => fakeScanner().scanner,
   demo = connect,
   canUseUsb = true,
+  pickFolder = null,
 }: {
   connect?: () => Promise<FilmScanner>;
   demo?: () => Promise<FilmScanner>;
   canUseUsb?: boolean;
+  pickFolder?: (() => Promise<ScanFolder | null>) | null;
 } = {}) {
   const session = createScanSession({ connect, demo });
+  const roll = createRollSession({
+    scan: session,
+    pickFolder,
+    download: downloadBlob,
+  });
   const root = createRootRoute();
   const router = createRouter({
     routeTree: root.addChildren([
       createRoute({
         getParentRoute: () => root,
         path: '/scan',
-        component: () => <ScanPage session={session} canUseUsb={canUseUsb} />,
+        component: () => (
+          <ScanPage session={session} roll={roll} canUseUsb={canUseUsb} />
+        ),
       }),
       createRoute({
         getParentRoute: () => root,
@@ -323,7 +337,7 @@ describe('ScanPage', () => {
       await screen.findByRole('button', { name: 'Scan another' })
     );
 
-    fireEvent.click(screen.getByRole('switch'));
+    fireEvent.click(screen.getByRole('switch', { name: /Remove dust/ }));
     press('Scan');
     const { request, finish } = fake.scans[1];
     expect(request.cleanDust).toBe(true);
@@ -365,7 +379,7 @@ describe('ScanPage', () => {
     const fake = fakeScanner();
     await openPage({ connect: async () => fake.scanner });
     press('Connect scanner');
-    fireEvent.click(await screen.findByRole('switch'));
+    fireEvent.click(await screen.findByRole('switch', { name: /Remove dust/ }));
     press('Scan');
     const [{ request, finish }] = fake.scans;
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled();
@@ -420,7 +434,7 @@ describe('ScanPage', () => {
     await openPage({ connect: async () => fake.scanner });
     press('Connect scanner');
     await screen.findByRole('button', { name: 'Scan' });
-    expect(screen.queryByRole('switch')).toBeNull();
+    expect(screen.queryByRole('switch', { name: /Remove dust/ })).toBeNull();
   });
 
   it('labels the demo as a recording and credits it', async () => {
@@ -466,5 +480,199 @@ describe('ScanPage', () => {
     expect(
       await screen.findByRole('figure', { name: 'Scanned negative' })
     ).toBeInTheDocument();
+  });
+});
+
+interface DiskControl {
+  fail: Error | null;
+}
+
+/** A folder in memory that fails when told to. */
+function fakeFolder(name = 'Scans') {
+  const files = new Map<string, number>();
+  const control: DiskControl = { fail: null };
+  const folder: ScanFolder = {
+    name,
+    async save(stem, header, pixels) {
+      if (control.fail) throw control.fail;
+      const fileName = files.has(stem) ? `${stem}-2.tif` : `${stem}.tif`;
+      const body = new Blob([pixels]);
+      files.set(stem, header.length + body.size);
+      return {
+        fileName,
+        bytes: header.length + body.size,
+        readPixels: async () => body,
+        rewrite: async () => {},
+        saveAs: (next, nextHeader) => folder.save(next, nextHeader, body),
+        remove: async () => {
+          files.delete(stem);
+        },
+      };
+    },
+  };
+  return { folder, files, control };
+}
+
+/** Connects, turns roll mode on and picks the folder. */
+async function startRoll() {
+  const fake = fakeScanner();
+  const disk = fakeFolder();
+  const session = await openPage({
+    connect: async () => fake.scanner,
+    pickFolder: async () => disk.folder,
+  });
+  press('Connect scanner');
+  fireEvent.click(
+    await screen.findByRole('switch', { name: 'Scan a whole roll' })
+  );
+  press('Choose a folder');
+  await screen.findByRole('button', { name: 'Scan frame 1' });
+  return { ...fake, ...disk, session };
+}
+
+const type = (label: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+describe('Scanning a roll', () => {
+  it('saves each frame, moves on and keeps focus on the next scan', async () => {
+    const { scans, files } = await startRoll();
+    type('Film', 'Portra 400');
+    type('Starting frame', '7');
+    press('Scan frame 7');
+    scans[0].finish(filmScan(3600));
+    const next = await screen.findByRole('button', { name: 'Scan frame 8' });
+    expect(next).toHaveFocus();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Frame 7 is saved as Portra-400_frame-07.tif. Next is frame 8.'
+    );
+    press('Skip frame 8');
+    press('Scan frame 9');
+    scans[1].finish(filmScan(3600));
+    await screen.findByRole('button', { name: 'Scan frame 10' });
+    expect([...files.keys()]).toEqual([
+      'Portra-400_frame-07',
+      'Portra-400_frame-09',
+    ]);
+    expect(
+      screen.getByRole('button', { name: /Frame 8 Skipped/ })
+    ).toBeInTheDocument();
+    expect(downloads).toEqual([]);
+    expect(
+      JSON.parse(localStorage.getItem(SCAN_ROLL_STORAGE_KEY) ?? '')
+    ).toMatchObject({ card: { film: 'Portra 400' }, nextFrame: 10 });
+  });
+
+  it('keeps a scan that could not be saved until it is', async () => {
+    const { scans, control, session } = await startRoll();
+    control.fail = new DOMException('full', 'QuotaExceededError');
+    press('Scan frame 1');
+    scans[0].finish(filmScan(600));
+    const again = await screen.findByRole('button', {
+      name: 'Save frame 1 again',
+    });
+    expect(again).toHaveFocus();
+    expect(screen.getByRole('status')).toHaveTextContent(/disk is full/);
+    expect(screen.queryByRole('button', { name: /^Scan frame/ })).toBeNull();
+    // Even without the scanner, the way to save stays.
+    await act(() => session.disconnect());
+    control.fail = null;
+    press('Save frame 1 again');
+    await screen.findByText(/^Frame 1 is saved as roll_frame-01.tif/);
+    expect(
+      screen.getByRole('button', { name: 'Connect scanner' })
+    ).toBeInTheDocument();
+  });
+
+  it('scans a frame again and renumbers one, but not onto another', async () => {
+    const { scans, files } = await startRoll();
+    for (const n of [1, 2]) {
+      press(`Scan frame ${n}`);
+      scans[n - 1].finish(filmScan(600));
+      await screen.findByRole('button', { name: `Scan frame ${n + 1}` });
+    }
+    fireEvent.click(screen.getByRole('button', { name: /Frame 1 Saved/ }));
+    press('Scan it again next');
+    press('Scan frame 1 again');
+    scans[2].finish(filmScan(600));
+    await screen.findByText(/^Frame 1 is saved as roll_frame-01-2.tif/);
+    expect(
+      screen.getByRole('button', { name: 'Scan frame 3' })
+    ).toBeInTheDocument();
+
+    type('Frame number', '2');
+    press('Change number');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /Another frame has that number/
+    );
+    type('Frame number', '5');
+    press('Change number');
+    await screen.findByText(/^This is now frame 5, in roll_frame-05.tif/);
+    expect([...files.keys()]).toEqual(['roll_frame-02', 'roll_frame-05']);
+  });
+
+  it('reads an older frame back for the inverter', async () => {
+    const { scans } = await startRoll();
+    for (const n of [1, 2]) {
+      press(`Scan frame ${n}`);
+      scans[n - 1].finish(filmScan(600));
+      await screen.findByRole('button', { name: `Scan frame ${n + 1}` });
+    }
+    fireEvent.click(screen.getByRole('button', { name: /Frame 1 Saved/ }));
+    press('Invert this negative');
+    await screen.findByRole('figure', { name: 'Positive preview' });
+    press('Download TIFF');
+    await screen.findByText(/^Saved at full resolution/);
+    expect(downloads).toEqual(['roll_frame-01-positive.tif']);
+  });
+
+  it('downloads each frame where folders cannot be written', async () => {
+    const fake = fakeScanner();
+    await openPage({ connect: async () => fake.scanner });
+    press('Connect scanner');
+    fireEvent.click(
+      await screen.findByRole('switch', { name: 'Scan a whole roll' })
+    );
+    press('Scan frame 1');
+    fake.scans[0].finish(filmScan(600));
+    await screen.findByText(/^Frame 1 went to your downloads/);
+    expect(downloads).toEqual(['roll_frame-01.tif']);
+    expect(
+      screen.getByRole('button', { name: 'Download again' })
+    ).toBeInTheDocument();
+  });
+
+  it('fills the card from a film log, with locations off', async () => {
+    await startRoll();
+    const log = {
+      app: 'dorkroom',
+      kind: 'film-log',
+      rolls: [
+        {
+          id: 'r',
+          cameraName: 'Nikon FM2',
+          filmStockName: 'Ilford HP5 Plus',
+          iso: 800,
+          shots: [{ frameNumber: 4, aperture: 8, place: 'Pier' }],
+        },
+      ],
+    };
+    const input = screen.getByLabelText('Choose a film log');
+    fireEvent.change(input, {
+      target: { files: [new File(['no log'], 'a.txt')] },
+    });
+    await screen.findByText(/not a film log from the Dorkroom app/);
+    fireEvent.change(input, {
+      target: { files: [new File([JSON.stringify(log)], 'log.json')] },
+    });
+    await screen.findByText('The film log is open, with 1 frame.');
+    expect(screen.getByLabelText('Film')).toHaveValue('Ilford HP5 Plus');
+    expect(screen.getByLabelText('ISO')).toHaveValue('800');
+    expect(screen.getByText(/Film log: f\/8\./)).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Scan frame 4' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('switch', { name: 'Write locations into files' })
+    ).toHaveAttribute('aria-checked', 'false');
   });
 });

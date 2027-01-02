@@ -36,6 +36,7 @@ export {
   BORDER_PRESETS_STORAGE_KEY,
   CUSTOM_RECIPES_STORAGE_KEY,
   FAVORITE_RECIPES_STORAGE_KEY,
+  SCAN_ROLL_STORAGE_KEY,
 } from './constants/storage-keys';
 // API Hooks
 export * from './hooks/api';
