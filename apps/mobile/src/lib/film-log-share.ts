@@ -19,7 +19,7 @@ import {
   getLenses,
   getRolls,
 } from '@/lib/film-log-storage';
-import { cameraDisplayName } from '@/lib/gear-display';
+import { rollCameraName } from '@/lib/gear-display';
 import type { FilmRoll } from '@/schemas/film-log.schema';
 
 /** Opens the share sheet with the full log serialized as pretty JSON. */
@@ -90,10 +90,7 @@ async function shareRollFile(
       Alert.alert('Export failed', 'That roll no longer exists.');
       return;
     }
-    const camera = getCameras().find(
-      (candidate) => candidate.id === roll.cameraId
-    );
-    const cameraName = camera ? cameraDisplayName(camera) : 'Unknown camera';
+    const cameraName = rollCameraName(roll, getCameras()) ?? 'Unknown camera';
     const lensNames = new Map(getLenses().map((lens) => [lens.id, lens.name]));
     const file = format.build(roll, {
       cameraName,

@@ -154,6 +154,10 @@ export const shotSchema = z.object({
    * `lensId` for a frame shot with it (#733), so the frame keeps its lens
    * when the camera is later edited or deleted. Tolerant. */
   fixedLensName: tolerant(z.string()),
+  /** The saved lens's name, written when that lens is deleted (#540). Only
+   * means something beside the `lensId` it was written for. Not `lensName`:
+   * the JSON export already writes a derived one. Tolerant. */
+  deletedLensName: tolerant(z.string()),
   /** Per-shot holder/back override (defaults to the roll's `back`). */
   back: z.string().optional(),
   notes: z.string().optional(),
@@ -202,6 +206,10 @@ export const filmRollSchema = z.object({
   id: z.string(),
   name: z.string().optional(),
   cameraId: z.string(),
+  /** The camera's display name, written when that camera is deleted (#540), so
+   * the roll keeps saying what it was shot with. Not `cameraName`: the JSON
+   * export already writes a derived one. Tolerant. */
+  deletedCameraName: tolerant(z.string()),
   filmStockId: z.string().optional(),
   /** Name snapshot so a later film-stock change/delete doesn't orphan the roll. */
   filmStockName: z.string().optional(),

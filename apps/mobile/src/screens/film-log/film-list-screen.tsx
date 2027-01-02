@@ -30,7 +30,7 @@ import {
   rollRowText,
 } from '@/lib/film-log-list';
 import { shareRollsAsJson } from '@/lib/film-log-share';
-import { cameraDisplayName } from '@/lib/gear-display';
+import { rollCameraName } from '@/lib/gear-display';
 import { LINK_OPENED_PARAM } from '@/lib/link-prefill';
 import type { FilmRoll } from '@/schemas/film-log.schema';
 import { usePhase } from '@/theme/phase-context';
@@ -136,20 +136,13 @@ export function FilmListScreen() {
     [counts]
   );
 
-  const cameraName = useMemo(() => {
-    const map = new Map(
-      cameras.map((camera) => [camera.id, cameraDisplayName(camera)])
-    );
-    return (id: string) => map.get(id);
-  }, [cameras]);
-
   const count = visible.length;
   const renderRoll = useCallback(
     ({ item, index }: { item: FilmRoll; index: number }) => {
       const dateLabel = rollDateLabel(item.startedAt, new Date(year, 6, 1));
       return (
         <RollRow
-          text={rollRowText(item, cameraName(item.cameraId), dateLabel)}
+          text={rollRowText(item, rollCameraName(item, cameras), dateLabel)}
           dateLabel={dateLabel}
           inCamera={item.status === 'active'}
           index={index}
@@ -158,7 +151,7 @@ export function FilmListScreen() {
         />
       );
     },
-    [cameraName, count, year]
+    [cameras, count, year]
   );
 
   const showAll = useCallback(() => setFilter('all'), []);

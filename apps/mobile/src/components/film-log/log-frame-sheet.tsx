@@ -22,7 +22,7 @@ import {
 import { photoUri } from '@/lib/film-log-photos';
 import { addShot, isFilmLogReadOnly } from '@/lib/film-log-storage';
 import { isCommitDisabled } from '@/lib/frame-location-format';
-import { cameraDisplayName } from '@/lib/gear-display';
+import { rollCameraName } from '@/lib/gear-display';
 import {
   buildLoggedShot,
   type FrameReading,
@@ -104,8 +104,7 @@ function LogFrameSheetBody({
   const lenses = lensChoices(cameraLenses, []);
   const hue = usePhaseHue();
   const placeholderColor = useDimInk('#71717a');
-  const camera = cameras.find((c) => c.id === roll.cameraId);
-  const cameraName = camera ? cameraDisplayName(camera) : undefined;
+  const cameraName = rollCameraName(roll, cameras);
   const frame = nextFrameNumber(roll.shots);
 
   const [pickedLens, setPickedLens] = useState(() =>

@@ -124,8 +124,8 @@ export interface RollRowText {
 }
 
 /**
- * A roll row's text. `cameraName` is undefined when the camera was deleted:
- * the row then leaves it out rather than say "Unknown camera".
+ * A roll row's text. `cameraName` is undefined when the camera was deleted
+ * before rolls kept its name: the row then leaves it out rather than say "Unknown camera".
  */
 export function rollRowText(
   roll: Pick<FilmRoll, 'name' | 'filmStockName' | 'iso' | 'shots' | 'status'>,

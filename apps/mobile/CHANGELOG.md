@@ -87,6 +87,8 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 
 ### Fixed
 
+- **Deleting a camera or lens no longer erases its name from your rolls.** Rolls and frames that used it keep the name on their pages, in Search, in widgets and in every export, and you can still edit them. Rolls whose camera you deleted in an earlier version still say "Unknown camera". (#540)
+
 - **The Calculate Reciprocity action in Shortcuts works.** Choose your film and the seconds you metered, and it opens Reciprocity with the corrected time worked out. Before, it only said it was coming soon. (#539)
 
 - **Recipes stay on your phone in the darkroom.** Once films, developers and recipes have loaded, they stay available offline for as long as you have the app, however many times you open it without signal and however long it has been since the last time. Before, opening the app offline could replace the recipe list with "Couldn't load recipes", empty it and the film picker at the next launch, or clear everything after a week. Dorkroom still updates the lists when it can. After installing this update, open Recipes once with a connection. (#534)

@@ -49,7 +49,10 @@
   from another tab. No status change deletes a development record.
 - Gear: `lensesForCamera` (`src/lib/camera-lenses.ts`) is the only rule for which
   lenses a frame may use; every frame lens name goes through `frameLensName`; every
-  camera name through `cameraDisplayName`. A fixed lens is not a saved `Lens`: the
+  camera name through `cameraDisplayName`, and the camera of a roll through
+  `rollCameraName`. Deleting a camera or lens first writes its name on the rolls
+  and frames that used it (`deletedCameraName`, `deletedLensName`), which those
+  two functions read when the record is gone. A fixed lens is not a saved `Lens`: the
   frame stores a `fixedLensName` snapshot (not `lensName`, because the JSON export
   already writes a derived `lensName` that an import must not read back). Brands
   are stored as display text, never ids. The gear picker's `Add "..."` writes

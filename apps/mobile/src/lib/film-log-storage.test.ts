@@ -105,6 +105,7 @@ const fullShot = {
   lensId: 'lens1',
   // Only a fixed-lens frame stores it (without lensId); here to prove it persists.
   fixedLensName: '90mm f/3.5',
+  deletedLensName: 'Planar 80mm',
   back: 'A12 #2',
   notes: 'backlit',
   place: 'Harbor',
@@ -135,6 +136,7 @@ const fullRoll = {
   id: 'r1',
   name: 'Trip',
   cameraId: 'cam1',
+  deletedCameraName: 'Hasselblad 500C/M',
   filmStockId: 'kodak-tri-x',
   filmStockName: 'Kodak Tri-X 400',
   process: 'bw',

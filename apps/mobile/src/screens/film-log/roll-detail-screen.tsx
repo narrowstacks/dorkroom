@@ -26,7 +26,7 @@ import { framePoints, locatedFrames } from '@/lib/frame-map-items';
 import { loadAppleMaps } from '@/lib/frame-map-native';
 import { thumbnailDots } from '@/lib/frame-map-thumbnail';
 import { frameRowText } from '@/lib/frame-row-text';
-import { cameraDisplayName } from '@/lib/gear-display';
+import { rollCameraName } from '@/lib/gear-display';
 import { toolHref } from '@/lib/home/destination';
 import { toHref } from '@/lib/href';
 import { openToolPath } from '@/lib/open-tool-path';
@@ -225,8 +225,7 @@ export function RollDetailScreen() {
     );
   }
 
-  const camera = cameras.find((c) => c.id === roll.cameraId);
-  const cameraName = camera ? cameraDisplayName(camera) : undefined;
+  const cameraName = rollCameraName(roll, cameras);
   const hasFrames = roll.shots.length > 0;
   const title = roll.name?.trim() ? roll.name : (roll.filmStockName ?? 'Roll');
   const action = nextLifecycleAction(roll.status);

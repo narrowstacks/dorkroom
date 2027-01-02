@@ -263,7 +263,8 @@ export function ShotFormScreen() {
     if (!roll || locating) return;
     const fields = {
       ...shotFormFields(form, {
-        showBacks,
+        // A deleted camera cannot say whether it has backs: keep the frame's.
+        showBacks: showBacks || !camera,
         source:
           existing?.source ?? (params.source === 'meter' ? 'meter' : 'manual'),
       }),
