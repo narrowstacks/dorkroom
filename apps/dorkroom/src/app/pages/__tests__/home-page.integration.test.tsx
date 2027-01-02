@@ -150,6 +150,7 @@ const LINKED_PATHS = [
   '/reciprocity',
   '/development',
   '/negative-inverter',
+  '/scan',
   '/lenses',
   '/exposure',
   '/films',
@@ -378,6 +379,14 @@ describe('HomePage', () => {
           description: 'Quick positives from phone photos',
           icon: 'contrast',
           accent: 'violet',
+        },
+        {
+          title: 'Dorkroom Scan',
+          href: '/scan',
+          category: 'Film',
+          description: 'Run a film scanner from your browser',
+          icon: 'scan-line',
+          accent: 'sky',
         },
         {
           title: 'Lens Equivalency',

@@ -6,6 +6,8 @@ import { LIGHT_TABLE_TIPS } from './light-table-tips';
 
 interface LoadPanelProps {
   loading: boolean;
+  /** What is opening, while `loading`. */
+  loadingLabel?: string;
   error: string | null;
   onFile: (file: File) => void;
 }
@@ -15,7 +17,12 @@ interface LoadPanelProps {
  * button (`capture="environment"` opens the rear camera on phones and falls
  * back to the file picker elsewhere).
  */
-export function LoadPanel({ loading, error, onFile }: LoadPanelProps) {
+export function LoadPanel({
+  loading,
+  loadingLabel = 'Opening photo…',
+  error,
+  onFile,
+}: LoadPanelProps) {
   const fileInput = useRef<HTMLInputElement>(null);
   const cameraInput = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -65,7 +72,7 @@ export function LoadPanel({ loading, error, onFile }: LoadPanelProps) {
             className="text-base font-semibold"
             style={{ color: 'var(--color-text-primary)' }}
           >
-            {loading ? 'Opening photo…' : 'Load a photo of a negative'}
+            {loading ? loadingLabel : 'Load a photo of a negative'}
           </p>
           <p
             className="text-sm"

@@ -263,7 +263,7 @@ const countOf = (groups: readonly HomeResultGroup[]) =>
 export function searchHome(
   query: string,
   data: HomeSearchData = {},
-  { temperatureUnit = 'celsius' }: HomeSearchOptions = {}
+  { temperatureUnit = 'celsius', webTools = false }: HomeSearchOptions = {}
 ): HomeSearchResult {
   const reading = readQuery(query, data);
   if (!reading.text) return EMPTY;
@@ -271,7 +271,7 @@ export function searchHome(
   if (calculator) {
     const groups = toolsGroup([
       ...RELATED_TOOLS[calculator.kind],
-      ...toolsForTokens(reading.words),
+      ...toolsForTokens(reading.words, webTools),
     ]);
     return {
       answer: calculator,
@@ -292,7 +292,7 @@ export function searchHome(
     ),
     ...toolsGroup([
       ...(answer ? RELATED_TOOLS[answer.kind] : []),
-      ...toolsForTokens(reading.words),
+      ...toolsForTokens(reading.words, webTools),
     ]),
   ];
   return {

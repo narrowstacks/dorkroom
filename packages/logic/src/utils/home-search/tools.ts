@@ -21,6 +21,7 @@ const TOOL_WORDS = {
   '/lenses': ['lens', 'lenses', 'equivalent', 'equivalency', 'crop', 'focal'],
   '/exposure': ['exposure', 'camera', 'aperture', 'shutter', 'ev', 'meter'],
   '/films': ['films', 'film', 'stock', 'stocks', 'database', 'brand'],
+  '/scan': ['scan', 'scanner', 'scanning', 'plustek', 'opticfilm', 'usb'],
   '/negative-inverter': [
     'invert',
     'inverter',
@@ -39,9 +40,18 @@ const TOOL_WORDS = {
 // widens its keys to string.
 const TOOL_ROUTES = Object.keys(TOOL_WORDS) as HomeToolRoute[];
 
+/** Tools the iOS app does not have: no browser there can reach USB. */
+const WEB_ONLY: ReadonlySet<HomeToolRoute> = new Set<HomeToolRoute>(['/scan']);
+
+const toolRoutes = (webTools: boolean) =>
+  webTools ? TOOL_ROUTES : TOOL_ROUTES.filter((route) => !WEB_ONLY.has(route));
+
 /** The tools whose words the query tokens name (prefixes of 3+ letters count). */
-export function toolsForTokens(tokens: readonly string[]): HomeToolRoute[] {
-  return TOOL_ROUTES.filter((route) =>
+export function toolsForTokens(
+  tokens: readonly string[],
+  webTools = false
+): HomeToolRoute[] {
+  return toolRoutes(webTools).filter((route) =>
     tokens.some((token) =>
       TOOL_WORDS[route].some(
         (word) =>
@@ -66,10 +76,11 @@ export const RELATED_TOOLS = {
 
 /** Tool completions for a word being typed: each matching tool and its fill word. */
 export function toolCompletions(
-  prefix: string
+  prefix: string,
+  webTools = false
 ): { route: HomeToolRoute; word: string }[] {
   if (prefix.length < 2) return [];
-  return TOOL_ROUTES.filter((route) =>
-    TOOL_WORDS[route].some((w) => w.startsWith(prefix))
-  ).map((route) => ({ route, word: TOOL_WORDS[route][0] }));
+  return toolRoutes(webTools)
+    .filter((route) => TOOL_WORDS[route].some((w) => w.startsWith(prefix)))
+    .map((route) => ({ route, word: TOOL_WORDS[route][0] }));
 }

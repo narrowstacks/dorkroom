@@ -21,6 +21,7 @@ import { Route as NegativeInverterRouteImport } from './routes/negative-inverter
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ReciprocityRouteImport } from './routes/reciprocity'
 import { Route as ResizeRouteImport } from './routes/resize'
+import { Route as ScanRouteImport } from './routes/scan'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as StopsRouteImport } from './routes/stops'
 
@@ -84,6 +85,11 @@ const ResizeRoute = ResizeRouteImport.update({
   path: '/resize',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ScanRoute = ScanRouteImport.update({
+  id: '/scan',
+  path: '/scan',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -108,6 +114,7 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/reciprocity': typeof ReciprocityRoute
   '/resize': typeof ResizeRoute
+  '/scan': typeof ScanRoute
   '/settings': typeof SettingsRoute
   '/stops': typeof StopsRoute
 }
@@ -124,6 +131,7 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/reciprocity': typeof ReciprocityRoute
   '/resize': typeof ResizeRoute
+  '/scan': typeof ScanRoute
   '/settings': typeof SettingsRoute
   '/stops': typeof StopsRoute
 }
@@ -141,6 +149,7 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/reciprocity': typeof ReciprocityRoute
   '/resize': typeof ResizeRoute
+  '/scan': typeof ScanRoute
   '/settings': typeof SettingsRoute
   '/stops': typeof StopsRoute
 }
@@ -159,6 +168,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/reciprocity'
     | '/resize'
+    | '/scan'
     | '/settings'
     | '/stops'
   fileRoutesByTo: FileRoutesByTo
@@ -175,6 +185,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/reciprocity'
     | '/resize'
+    | '/scan'
     | '/settings'
     | '/stops'
   id:
@@ -191,6 +202,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/reciprocity'
     | '/resize'
+    | '/scan'
     | '/settings'
     | '/stops'
   fileRoutesById: FileRoutesById
@@ -208,6 +220,7 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   ReciprocityRoute: typeof ReciprocityRoute
   ResizeRoute: typeof ResizeRoute
+  ScanRoute: typeof ScanRoute
   SettingsRoute: typeof SettingsRoute
   StopsRoute: typeof StopsRoute
 }
@@ -298,6 +311,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResizeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/scan': {
+      id: '/scan'
+      path: '/scan'
+      fullPath: '/scan'
+      preLoaderRoute: typeof ScanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings': {
       id: '/settings'
       path: '/settings'
@@ -328,6 +348,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   ReciprocityRoute: ReciprocityRoute,
   ResizeRoute: ResizeRoute,
+  ScanRoute: ScanRoute,
   SettingsRoute: SettingsRoute,
   StopsRoute: StopsRoute,
 }

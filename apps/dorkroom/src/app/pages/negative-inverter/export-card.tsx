@@ -18,7 +18,9 @@ import {
   exportFileName,
   type ExportFormat,
   exportPositive,
+  FORMAT_LABELS,
 } from './export-positive';
+import { exportScan } from './export-scan';
 
 interface ExportCardProps {
   negative: LoadedNegative | null;
@@ -62,13 +64,26 @@ function matchesInputs(
   );
 }
 
-const FORMAT_OPTIONS = [
-  { value: 'jpeg', label: 'JPEG' },
-  { value: 'png', label: 'PNG' },
+const PHOTO_FORMATS = [
+  { value: 'jpeg', label: FORMAT_LABELS.jpeg },
+  { value: 'png', label: FORMAT_LABELS.png },
 ] as const;
 
+const SCAN_FORMATS = [
+  { value: 'tiff', label: FORMAT_LABELS.tiff },
+  ...PHOTO_FORMATS,
+] as const;
+
+const FORMAT_NOTES = {
+  jpeg: 'JPEG at 92% quality. Choose PNG for lossless output.',
+  png: 'PNG is lossless and larger than JPEG.',
+  tiff: 'TIFF keeps all 16 bits for further editing. JPEG and PNG are rounded to 8.',
+} satisfies Record<ExportFormat, string>;
+
 export function ExportCard({ negative, crop, coefficients }: ExportCardProps) {
-  const [format, setFormat] = useState<ExportFormat>('jpeg');
+  const [format, setFormat] = useState<ExportFormat>(
+    negative?.kind === 'scan' ? 'tiff' : 'jpeg'
+  );
   const [cropOnly, setCropOnly] = useState(true);
   const [exportStatus, setStatus] = useState<ExportStatus>({ phase: 'idle' });
   const abortRef = useRef<AbortController | null>(null);
@@ -89,7 +104,12 @@ export function ExportCard({ negative, crop, coefficients }: ExportCardProps) {
       ? scaleRect(crop, negative.proxy, negative.original)
       : { x: 0, y: 0, ...negative.original }
     : null;
-  const planned = region ? planExportSize(region) : null;
+  // A TIFF is written directly, so the canvas limits do not apply.
+  const planned = region
+    ? format === 'tiff'
+      ? planExportSize(region, { maxPixels: Infinity, maxSide: Infinity })
+      : planExportSize(region)
+    : null;
   // A finished or failed export describes the options it ran with; once the
   // crop, format or adjustments change, show the plan for the next one.
   const status: ExportStatus =
@@ -98,6 +118,7 @@ export function ExportCard({ negative, crop, coefficients }: ExportCardProps) {
       ? { phase: 'idle' }
       : exportStatus;
   const working = status.phase === 'working';
+  const isScan = negative?.kind === 'scan';
 
   const onDownload = async () => {
     if (!negative || !region || !coefficients || working) return;
@@ -106,17 +127,24 @@ export function ExportCard({ negative, crop, coefficients }: ExportCardProps) {
     abortRef.current = controller;
     setStatus({ phase: 'working', progress: 0 });
     try {
-      const { blob, plan } = await exportPositive({
-        file: negative.file,
-        original: negative.original,
+      const shared = {
         region,
         coefficients,
-        format,
         signal: controller.signal,
-        onProgress: (progress) => setStatus({ phase: 'working', progress }),
-      });
+        onProgress: (progress: number) =>
+          setStatus({ phase: 'working', progress }),
+      };
+      const { blob, plan } =
+        negative.kind === 'scan'
+          ? await exportScan({ ...shared, scan: negative.scan, format })
+          : await exportPositive({
+              ...shared,
+              file: negative.file,
+              original: negative.original,
+              format: format === 'png' ? 'png' : 'jpeg',
+            });
       if (controller.signal.aborted) return;
-      downloadBlob(blob, exportFileName(negative.file.name, format));
+      downloadBlob(blob, exportFileName(negative.name, format));
       setStatus({ phase: 'done', plan, cropped, inputs });
     } catch {
       // An aborted export rejects too; the card it belonged to is gone.
@@ -130,11 +158,15 @@ export function ExportCard({ negative, crop, coefficients }: ExportCardProps) {
   return (
     <CalculatorCard
       title="Download"
-      description="Rendered from the original photo, not the preview."
+      description={
+        isScan
+          ? 'Rendered from the full 16-bit scan, not the preview.'
+          : 'Rendered from the original photo, not the preview.'
+      }
     >
       <SegmentedControl
         legend="File format"
-        options={FORMAT_OPTIONS}
+        options={isScan ? SCAN_FORMATS : PHOTO_FORMATS}
         value={format}
         onChange={setFormat}
       />
@@ -164,7 +196,7 @@ export function ExportCard({ negative, crop, coefficients }: ExportCardProps) {
       >
         {status.phase === 'working'
           ? `Exporting… ${Math.round(status.progress * 100)}%`
-          : `Download ${format === 'jpeg' ? 'JPEG' : 'PNG'}`}
+          : `Download ${FORMAT_LABELS[format]}`}
       </ActionButton>
 
       <div aria-live="polite" className="space-y-2">
@@ -191,10 +223,8 @@ export function ExportCard({ negative, crop, coefficients }: ExportCardProps) {
         </p>
       )}
       <p className="text-xs" style={{ color: 'var(--color-text-tertiary)' }}>
-        {format === 'jpeg'
-          ? 'JPEG at 92% quality. Choose PNG for lossless output.'
-          : 'PNG is lossless and larger than JPEG.'}{' '}
-        Photo metadata is not copied.
+        {FORMAT_NOTES[format]}
+        {!isScan && ' Photo metadata is not copied.'}
       </p>
     </CalculatorCard>
   );

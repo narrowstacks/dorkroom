@@ -41,9 +41,14 @@ describe('navigation utilities', () => {
     });
 
     it('has correct film items', () => {
-      expect(filmItems).toHaveLength(3);
+      expect(filmItems).toHaveLength(4);
       const labels = filmItems.map((item) => item.label);
-      expect(labels).toEqual(['Development', 'Reciprocity', 'Inverter']);
+      expect(labels).toEqual([
+        'Development',
+        'Reciprocity',
+        'Inverter',
+        'Scan',
+      ]);
     });
 
     it('has correct camera items', () => {

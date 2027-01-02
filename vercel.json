@@ -72,7 +72,7 @@
         "x-frame-options": "DENY",
         "x-content-type-options": "nosniff",
         "referrer-policy": "strict-origin",
-        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=(self)"
       },
       "continue": true
     },

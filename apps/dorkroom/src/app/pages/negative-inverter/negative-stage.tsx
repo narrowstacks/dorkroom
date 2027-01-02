@@ -11,6 +11,10 @@ import {
   useRef,
   useState,
 } from 'react';
+import {
+  downscaleLinear16,
+  type Linear16Pixels,
+} from '../../lib/scan/scan-pixels';
 import { CropOverlay } from './crop-overlay';
 import { downscaleImageData } from './decode-image';
 import {
@@ -29,6 +33,9 @@ import {
 
 interface NegativeStageProps {
   proxy: ImageData;
+  /** A film scan's own samples at the proxy's size. The positive is made from
+   *  these, because 8 bits leave dense highlights a handful of tones. */
+  samples16?: Linear16Pixels;
   crop: PixelRect;
   tool: InverterTool | null;
   view: InverterView;
@@ -89,6 +96,7 @@ function SampleMarker({ sample, width, height, label }: MarkerProps) {
  */
 export function NegativeStage({
   proxy,
+  samples16,
   crop,
   tool,
   view,
@@ -131,6 +139,7 @@ export function NegativeStage({
     let restoreTimer: ReturnType<typeof setTimeout> | undefined;
     const renderer = createInversionRenderer({
       preserveDrawingBuffer: true,
+      linear16: samples16 !== undefined,
       forceCpu: cpuOnly,
       onContextLost: () => {
         clearTimeout(restoreTimer);
@@ -142,11 +151,16 @@ export function NegativeStage({
     if (!host || !renderer) return undefined;
     renderer.canvas.className = 'block size-full';
     renderer.canvas.setAttribute('aria-hidden', 'true');
-    renderer.setSource(
-      renderer.backend === 'cpu'
-        ? downscaleImageData(proxy, CPU_PREVIEW_LONG_EDGE)
-        : proxy
-    );
+    const small = renderer.backend === 'cpu';
+    if (samples16) {
+      renderer.setSource(
+        small ? downscaleLinear16(samples16, CPU_PREVIEW_LONG_EDGE) : samples16
+      );
+    } else {
+      renderer.setSource(
+        small ? downscaleImageData(proxy, CPU_PREVIEW_LONG_EDGE) : proxy
+      );
+    }
     host.append(renderer.canvas);
     rendererRef.current = renderer;
     if (latestCoefficients.current) renderer.render(latestCoefficients.current);
@@ -156,7 +170,7 @@ export function NegativeStage({
       renderer.canvas.remove();
       renderer.dispose();
     };
-  }, [proxy, cpuOnly]);
+  }, [proxy, samples16, cpuOnly]);
 
   useEffect(() => {
     latestCoefficients.current = coefficients;

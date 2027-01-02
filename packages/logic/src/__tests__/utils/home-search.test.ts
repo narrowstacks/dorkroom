@@ -1254,6 +1254,25 @@ describe('searchHome', () => {
       );
       expect(tools?.key === 'tools' && tools.tools).toContain(route);
     });
+
+    it.each(['scan', 'film scanner', 'plustek'])(
+      'finds the scan page only for a host with web tools: %s',
+      (query) => {
+        const routes = (webTools: boolean) =>
+          searchHome(query, FIXTURE_DATA, { webTools }).groups.flatMap((g) =>
+            g.key === 'tools' ? g.tools : []
+          );
+        expect(routes(true)).toContain('/scan');
+        expect(routes(false)).not.toContain('/scan');
+      }
+    );
+
+    it('suggests the scan page only for a host with web tools', () => {
+      const tools = (webTools: boolean) =>
+        suggestHome('scann', FIXTURE_DATA, { webTools }).map((s) => s.tool);
+      expect(tools(true)).toContain('/scan');
+      expect(tools(false)).not.toContain('/scan');
+    });
   });
 
   describe('without data', () => {

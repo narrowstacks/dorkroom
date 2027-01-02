@@ -27,6 +27,8 @@ export interface HomeSearchData {
 export interface HomeSearchOptions {
   /** Recipe temperatures lead with this unit. Defaults to Celsius. */
   temperatureUnit?: TemperatureUnit;
+  /** Also find tools only the web app has. Off unless the host is the web. */
+  webTools?: boolean;
 }
 
 type LinkSearch<M> = CalculatorLinkSearch<keyof M & string>;
@@ -55,7 +57,8 @@ export type HomeLinkTarget =
   | { to: '/exposure'; search: LinkSearch<typeof CAMERA_EXPOSURE_LINK_PARAMS> }
   | { to: '/development'; search: DevelopmentLinkSearch }
   | { to: '/films'; search: { film?: string } }
-  | { to: '/negative-inverter'; search: Record<string, never> };
+  | { to: '/negative-inverter'; search: Record<string, never> }
+  | { to: '/scan'; search: Record<string, never> };
 
 /** Every route the home search can point at. */
 export type HomeToolRoute = HomeLinkTarget['to'];

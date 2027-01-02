@@ -17,6 +17,7 @@ import {
   BAYER_MEAN,
   FRAGMENT_SHADER,
   inversionUniforms,
+  LINEAR_FRAGMENT_SHADER,
   orderedDither,
   VERTEX_SHADER,
 } from '../inversion-shader';
@@ -99,6 +100,19 @@ describe('fragment shader source', () => {
     expect(VERTEX_SHADER).not.toContain('#version');
     expect(FRAGMENT_SHADER).toContain('precision highp float;');
     expect(FRAGMENT_SHADER).toContain('gl_FragColor');
+  });
+
+  it('differs for scans only in how it reads the source', () => {
+    const photo = FRAGMENT_SHADER.split('\n');
+    const scan = LINEAR_FRAGMENT_SHADER.split('\n');
+    expect(scan.filter((line, i) => line !== photo[i])).toEqual([
+      'uniform highp sampler2D u_image;',
+      '  vec3 lin = texture2D(u_image, v_uv).rgb;',
+    ]);
+    expect(FRAGMENT_SHADER).toContain('uniform sampler2D u_image;');
+    expect(FRAGMENT_SHADER).toContain(
+      'vec3 lin = srgbToLinear(texture2D(u_image, v_uv).rgb);'
+    );
   });
 
   it('declares a uniform for every coefficient it is fed', () => {

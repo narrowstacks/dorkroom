@@ -10,6 +10,7 @@ import MatCalculatorPage from '../mat-calculator/mat-calculator-page';
 import NegativeInverterPage from '../negative-inverter/negative-inverter-page';
 import ReciprocityCalculatorPage from '../reciprocity-calculator/reciprocity-calculator-page';
 import ResizeCalculatorPage from '../resize-calculator/resize-calculator-page';
+import ScanPage from '../scan/scan-page';
 
 // Pins each calculator header's accent tone as it renders today (#455), so
 // sourcing the tone from the navigation manifest can't change a page's color.
@@ -21,6 +22,7 @@ const PAGES: { route: string; Page: ComponentType; accent: string }[] = [
   { route: '/mat', Page: MatCalculatorPage, accent: 'cyan' },
   { route: '/exposure', Page: CameraExposureCalculatorPage, accent: 'teal' },
   { route: '/negative-inverter', Page: NegativeInverterPage, accent: 'violet' },
+  { route: '/scan', Page: ScanPage, accent: 'sky' },
 ];
 
 describe.each(PAGES)('$route header accent', ({ Page, accent }) => {

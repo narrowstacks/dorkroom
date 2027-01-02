@@ -16,6 +16,7 @@ Routes use TanStack Router file-based routing in `apps/dorkroom/src/routes/`.
 | `/reciprocity` | Reciprocity Calculator | Film | Implemented |
 | `/development` | Film Development Recipes | Film | Implemented |
 | `/negative-inverter` | Negative Inverter | Film | Implemented (Phase 1, web MVP) |
+| `/scan` | Dorkroom Scan | Film | In progress (first model: Plustek OpticFilm 8200i) |
 | `/lenses` | Lens Equivalency Calculator | Camera | Implemented |
 | `/exposure` | Camera Exposure Calculator | Camera | Implemented |
 | `/films` | Film Database | Reference | Implemented |
@@ -308,7 +309,7 @@ build-time prerender snapshots stay deterministic.
 ## Negative Inverter (`/negative-inverter`)
 
 **Purpose:** Turn a phone photo of a negative (ideally shot on a light table)
-into a "good enough" positive preview, for black and white or C-41 colour
+or a film scan from [`/scan`](#dorkroom-scan-scan) into a "good enough" positive preview, for black and white or C-41 colour
 film. Issue #527, Phase 1 (web MVP).
 
 **Location:** `apps/dorkroom/src/app/pages/negative-inverter/`
@@ -347,7 +348,8 @@ film. Issue #527, Phase 1 (web MVP).
 - `inversion-shader.ts` holds the WebGL fragment shader (GLSL ES 1.00, so one
   source serves WebGL 2 and WebGL 1). It mirrors `invertPixel` and adds a
   4x4 ordered dither before the 8-bit write. Without WebGL,
-  `cpu-inversion.ts` runs `invertPixel` with the same dither.
+  `cpu-inversion.ts` runs `invertPixel` with the same dither. Film scans skip
+  the 8-bit read on both paths.
 - Export (`export-positive.ts`) decodes the original again, crops and fits it
   under the iOS Safari canvas cap (16,777,216 px) in one `drawImage`, then runs
   the pixel pass in 2048 px tiles (or smaller, per `MAX_TEXTURE_SIZE` /
@@ -363,6 +365,52 @@ film. Issue #527, Phase 1 (web MVP).
 shot on a light table, with the Phase 1 outputs saved as goldens) needs real
 photos and is not in the repo yet. Phase 2 (WASM codecs, strip-wise export
 with no canvas cap) is a follow-up.
+
+---
+
+## Dorkroom Scan (`/scan`)
+
+**Purpose:** Run a USB film scanner from a browser tab. The first model is the
+original Plustek OpticFilm 8200i (USB `07b3:130d`). The driver has not been
+tried on a real scanner yet, and the page says so.
+
+**Location:** `apps/dorkroom/src/app/pages/scan/`. Drivers live in
+`apps/dorkroom/src/app/lib/scanner/` and the page knows them only through its
+`types.ts`. `apps/dorkroom/src/app/lib/scan/` holds the pixel work, the TIFF
+writer and the hand-off to the inverter.
+
+**Features:**
+
+- Connect over WebUSB (Chrome or Edge on a computer). Without WebUSB the page
+  names the browsers to use and still offers the demo. Setup notes cover each
+  system, with the Linux udev rule to copy. A closed picker, a
+  scanner held by another program, an unplugged scanner and a failed
+  calibration each get their own message. Any failed scan closes the connection,
+  because the carriage may have stopped part way.
+- Resolutions named by use, with pixel size, file size and largest sharp print
+  for a 36 x 24 mm frame
+- "Remove dust and scratches" (off by default) asks a real scanner for a second,
+  infrared pass; the result says what it did or why it was skipped. Cancel
+  after the colour pass skips only the dust removal and keeps the scan
+- Progress by phase, by pass when dust removal is on, and Cancel. The scanner always finishes sending its
+  carriage home, which the page explains while it waits.
+- Result: rotate, "Invert this negative", "Save 16-bit TIFF" (uncompressed,
+  linear light, with a linear ICC profile), "Scan another"
+- "Try it without a scanner" replays a recording of a real scan through the
+  real driver in five to six seconds, labelled and credited as a recording
+
+**How it works:**
+
+- `scan-session.ts` keeps the open scanner, the running scan and one result
+  outside React, so moving to the inverter and back keeps all three. Only one
+  full scan is held at a time: 3600 dpi is about 104 MB.
+- The hand-off passes the 16-bit samples by reference. The inverter measures,
+  picks and previews from a 16-bit linear proxy (a float texture on the GPU),
+  and `export-scan.ts` inverts the full scan at 16 bits in bands of rows. Scans
+  add a TIFF download.
+- `vercel.json` allows `usb=(self)` on every page, because a visitor who opens
+  another page first keeps that document's policy after moving to `/scan`.
+- No analytics events. Scans never leave the device.
 
 ---
 

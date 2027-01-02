@@ -15,7 +15,17 @@ import {
   type RendererOptions,
 } from './inversion-renderer';
 
-export type ExportFormat = 'jpeg' | 'png';
+/** What a canvas can encode. */
+export type CanvasFormat = 'jpeg' | 'png';
+
+/** TIFF is for scans: it alone keeps 16 bits. */
+export type ExportFormat = CanvasFormat | 'tiff';
+
+export const FORMAT_LABELS = {
+  jpeg: 'JPEG',
+  png: 'PNG',
+  tiff: 'TIFF',
+} satisfies Record<ExportFormat, string>;
 
 /** JPEG quality: high enough that re-encoding a phone photo is not obvious. */
 export const JPEG_QUALITY = 0.92;
@@ -42,7 +52,7 @@ export interface ExportRequest {
   /** Region of the original to export, in original pixels. */
   region: PixelRect;
   coefficients: InversionCoefficients;
-  format: ExportFormat;
+  format: CanvasFormat;
   limits?: ExportLimits;
   /** Called after each tile with the fraction done, 0..1. */
   onProgress?: (fraction: number) => void;
@@ -62,9 +72,15 @@ export interface ExportResult {
 const MIME = {
   jpeg: 'image/jpeg',
   png: 'image/png',
+} satisfies Record<CanvasFormat, string>;
+
+const EXTENSIONS = {
+  jpeg: 'jpg',
+  png: 'png',
+  tiff: 'tif',
 } satisfies Record<ExportFormat, string>;
 
-function checkAborted(signal: AbortSignal | undefined) {
+export function checkAborted(signal: AbortSignal | undefined) {
   if (signal?.aborted) {
     throw new DOMException('The export was cancelled.', 'AbortError');
   }
@@ -77,9 +93,9 @@ function nextTask(): Promise<void> {
   });
 }
 
-function canvasToBlob(
+export function canvasToBlob(
   canvas: HTMLCanvasElement,
-  format: ExportFormat
+  format: CanvasFormat
 ): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob(
@@ -204,7 +220,7 @@ export async function exportPositive({
 /** `negative.jpg` becomes `negative-positive.jpg`. */
 export function exportFileName(sourceName: string, format: ExportFormat) {
   const stem = sourceName.replace(/\.[^./\\]+$/, '').trim() || 'negative';
-  return `${stem}-positive.${format === 'jpeg' ? 'jpg' : 'png'}`;
+  return `${stem}-positive.${EXTENSIONS[format]}`;
 }
 
 /** Hand a blob to the browser as a download. */

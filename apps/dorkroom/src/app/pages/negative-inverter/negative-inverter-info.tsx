@@ -41,7 +41,12 @@ function TipList({ title, items }: { title: string; items: string[] }) {
   );
 }
 
-export function NegativeInverterInfo() {
+interface NegativeInverterInfoProps {
+  /** A film scan is open, so the advice on photographing film is left out. */
+  isScan: boolean;
+}
+
+export function NegativeInverterInfo({ isScan }: NegativeInverterInfoProps) {
   return (
     <CalculatorCard
       title="How the negative inverter works"
@@ -59,28 +64,32 @@ export function NegativeInverterInfo() {
           balances the three dye layers.
         </p>
 
-        <div className="space-y-3">
-          <h3
-            className="text-sm font-semibold"
-            style={{ color: 'var(--color-text-primary)' }}
-          >
-            How to use
-          </h3>
-          <ol className="ml-5 list-decimal space-y-2">
-            {HOW_TO_USE.map((item) => (
-              <li
-                key={item}
-                className="pl-1 text-sm leading-relaxed"
-                style={{ color: 'var(--color-text-secondary)' }}
+        {!isScan && (
+          <>
+            <div className="space-y-3">
+              <h3
+                className="text-sm font-semibold"
+                style={{ color: 'var(--color-text-primary)' }}
               >
-                {item}
-              </li>
-            ))}
-          </ol>
-        </div>
+                How to use
+              </h3>
+              <ol className="ml-5 list-decimal space-y-2">
+                {HOW_TO_USE.map((item) => (
+                  <li
+                    key={item}
+                    className="pl-1 text-sm leading-relaxed"
+                    style={{ color: 'var(--color-text-secondary)' }}
+                  >
+                    {item}
+                  </li>
+                ))}
+              </ol>
+            </div>
 
-        <TipList title="Light-table tips" items={LIGHT_TABLE_TIPS} />
-        <TipList title="Limits" items={LIMITS} />
+            <TipList title="Light-table tips" items={LIGHT_TABLE_TIPS} />
+            <TipList title="Limits" items={LIMITS} />
+          </>
+        )}
 
         <div className="space-y-2">
           <h3

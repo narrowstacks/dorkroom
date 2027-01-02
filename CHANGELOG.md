@@ -9,6 +9,7 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 
 ### Added
 
+- **Dorkroom Scan.** /scan runs a Plustek OpticFilm 8200i film scanner from a browser tab, in Chrome or Edge on a computer. Take a 16-bit scan straight to the Negative Inverter or save it as a TIFF. The driver has not been tried on a real scanner yet. Without one, a demo replays a recorded scan. Windows needs the WinUSB driver first, and Linux a udev rule.
 - **Your search stays put.** A search on the home page is now part of its address, so going back from a calculator, reloading, bookmarking or sending the link to a friend brings the search and its answer back. (fixes #549)
 - **Ask the search a camera exposure question.** Type "f/8 1/125 to f/2.8", "f/8 1/125 iso 400", "sunny 16 iso 400", "ev 15" or "1/60 f5.6 +2 stops" and the answer appears, with a link that opens Camera Exposure filled in with your settings. (fixes #550)
 - **A simpler way to find a development time.** /development now opens on a film and a developer picker instead of a table. Pick both, or search for something like "hp5 800 xtol", and the time appears with its temperature and mixing amounts. Switch between published speeds and temperatures with one tap. A recipe not at 20°C is flagged as high or low temperature, here and on a film's page on /films. Your saved and custom recipes appear alongside the rest, and a filter narrows to either. Picking a film also shows the recipes of its rebrands. Recipe previews no longer claim "Standard" agitation when a recipe does not say. (#679)

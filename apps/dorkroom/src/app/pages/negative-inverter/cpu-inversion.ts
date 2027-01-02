@@ -1,4 +1,5 @@
 import {
+  createLinear16Inverter,
   type DitherMatrix,
   type InversionCoefficients,
   invertImageInto,
@@ -32,4 +33,39 @@ export function invertPixelsDithered(
   ditherAmount = DITHER_AMOUNT
 ): void {
   invertImageInto(source, coeffs, out, ditherMatrix(ditherAmount));
+}
+
+/**
+ * Inverted 16-bit samples as 8-bit canvas pixels, rounded here for the first
+ * time, with the shader's dither. The preview and the export both end here.
+ *
+ * @param top Row of the picture that `rgb` starts at, to place the dither.
+ */
+export function ditherToBytes(
+  rgb: Uint16Array,
+  width: number,
+  top: number,
+  out: Uint8ClampedArray
+): void {
+  for (let p = 0; p * 3 < rgb.length; p++) {
+    const row = top + Math.floor(p / width);
+    const dither = orderedDither(p % width, row) * DITHER_AMOUNT * 255;
+    // The clamped array clamps and rounds.
+    out[p * 4] = rgb[p * 3] / 257 + dither;
+    out[p * 4 + 1] = rgb[p * 3 + 1] / 257 + dither;
+    out[p * 4 + 2] = rgb[p * 3 + 2] / 257 + dither;
+    out[p * 4 + 3] = 255;
+  }
+}
+
+/** The CPU fallback for a film scan's linear 16-bit samples. */
+export function invertLinear16Dithered(
+  rgb: Uint16Array,
+  width: number,
+  coeffs: InversionCoefficients,
+  out: Uint8ClampedArray
+): void {
+  const positive = new Uint16Array(rgb.length);
+  createLinear16Inverter(coeffs)(rgb, positive);
+  ditherToBytes(positive, width, 0, out);
 }

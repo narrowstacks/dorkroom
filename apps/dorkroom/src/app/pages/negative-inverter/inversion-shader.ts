@@ -38,11 +38,22 @@ void main() {
 }
 `;
 
-export const FRAGMENT_SHADER = `
+/** How the source is stored: a photo's sRGB bytes, or a scan's linear light in
+ *  a float texture, which a sampler must be told to read at full precision. */
+const PHOTO_SOURCE = {
+  sampler: 'uniform sampler2D u_image;',
+  read: 'srgbToLinear(texture2D(u_image, v_uv).rgb)',
+};
+const LINEAR_SOURCE = {
+  sampler: 'uniform highp sampler2D u_image;',
+  read: 'texture2D(u_image, v_uv).rgb',
+};
+
+const fragmentShader = (source: typeof PHOTO_SOURCE) => `
 precision highp float;
 
 varying vec2 v_uv;
-uniform sampler2D u_image;
+${source.sampler}
 
 // InversionCoefficients, field for field.
 uniform vec3 u_base;
@@ -109,7 +120,7 @@ float bayer4(vec2 pixel) {
 }
 
 void main() {
-  vec3 lin = srgbToLinear(texture2D(u_image, v_uv).rgb);
+  vec3 lin = ${source.read};
 
   vec3 d;
   if (u_bw > 0.5) {
@@ -139,6 +150,12 @@ void main() {
   gl_FragColor = vec4(clamp(outColor + dither, 0.0, 1.0), 1.0);
 }
 `;
+
+/** For photos: 8-bit sRGB pixels. */
+export const FRAGMENT_SHADER = fragmentShader(PHOTO_SOURCE);
+
+/** For film scans: linear samples, never rounded to 8 bits before the end. */
+export const LINEAR_FRAGMENT_SHADER = fragmentShader(LINEAR_SOURCE);
 
 function bayer2(x: number, y: number): number {
   const v = 0.5 * x + 0.75 * y * y;
