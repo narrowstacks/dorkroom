@@ -21,7 +21,6 @@ import { frameLensName } from '@/lib/camera-lenses';
 import { frameCountLabel } from '@/lib/film-log-list';
 import { deleteRoll } from '@/lib/film-log-storage';
 import { framePoints, locatedFrames } from '@/lib/frame-map-items';
-import { loadAppleMaps } from '@/lib/frame-map-native';
 import { thumbnailDots } from '@/lib/frame-map-thumbnail';
 import { frameRowText } from '@/lib/frame-row-text';
 import { cameraDisplayName } from '@/lib/gear-display';
@@ -33,6 +32,7 @@ import {
   markDevelopedCopy,
   nextLifecycleAction,
 } from '@/lib/roll-lifecycle';
+import { hasRollMap } from '@/lib/roll-map-support';
 import {
   locatedCountLabel,
   noFramesMessage,
@@ -153,7 +153,7 @@ export function RollDetailScreen() {
   // The thumbnail opens the map screen, so it shows only when this build has
   // the map; "Show map" in the menu stays (that screen explains a missing map
   // and still lists the frames).
-  const showThumbnail = located > 0 && loadAppleMaps() !== null;
+  const showThumbnail = located > 0 && hasRollMap();
   const addFrame = () => router.push(addFramePath(roll.id));
   const openMeter = offersMeterShortcut(roll.status)
     ? () => {

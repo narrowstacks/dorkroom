@@ -19,6 +19,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
+import { activateProps } from '@/components/accessibility-activate';
 import { GlassCard } from '@/components/glass-card';
 import { useSafelight } from '@/components/safelight/safelight-provider';
 import { useKeyboardHeightValue } from '@/hooks/use-keyboard-height-value';
@@ -90,7 +91,7 @@ function GrabStrip({ gesture, expanded, color, onToggle }: GrabStripProps) {
             ? 'Collapses the panel to its main controls'
             : 'Expands the panel to show every control'
         }
-        onAccessibilityTap={onToggle}
+        {...activateProps(onToggle)}
         style={{
           height: STRIP_HEIGHT,
           alignItems: 'center',

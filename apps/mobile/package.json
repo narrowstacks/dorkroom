@@ -82,8 +82,14 @@
   },
   "expo": {
     "autolinking": {
+      "ios": {
+        "exclude": [
+          "expo-system-ui"
+        ]
+      },
       "android": {
         "exclude": [
+          "expo-maps",
           "expo-notifications",
           "expo-widgets"
         ]
