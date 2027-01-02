@@ -7,11 +7,9 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { generateId } from '@/lib/id';
 import type { FilmProcess, ShotPhoto } from '@/schemas/film-log.schema';
 
-if (!FileSystem.documentDirectory) {
-  throw new Error('expo-file-system documentDirectory unavailable');
-}
-
-export const PHOTO_DIR = `${FileSystem.documentDirectory}film-log/`;
+/** Missing only if the native file system is; then photos do not show, but every
+ * screen that lists them still opens. */
+export const PHOTO_DIR = `${FileSystem.documentDirectory ?? ''}film-log/`;
 
 export function photoUri(fileName: string): string {
   return `${PHOTO_DIR}${fileName}`;
@@ -22,6 +20,9 @@ export function shouldGrayscale(process: FilmProcess): boolean {
 }
 
 export async function ensurePhotoDir(): Promise<void> {
+  if (!FileSystem.documentDirectory) {
+    throw new Error('expo-file-system documentDirectory unavailable');
+  }
   const info = await FileSystem.getInfoAsync(PHOTO_DIR);
   if (!info.exists) {
     await FileSystem.makeDirectoryAsync(PHOTO_DIR, { intermediates: true });

@@ -16,23 +16,23 @@ const { chromium } = require(process.env.PLAYWRIGHT ?? 'playwright');
 
 const source = readFileSync(join(ROOT, 'assets/brand/mark.svg'), 'utf8');
 
-/** The shapes inside one named group of mark.svg. */
-function shapes(id) {
+/** The drawing inside one named group of mark.svg. */
+function layer(id) {
   const match = new RegExp(`<g id="${id}"[^>]*>([\\s\\S]*?)</g>`).exec(source);
   if (!match) throw new Error(`mark.svg has no <g id="${id}">`);
   return match[1].trim();
 }
 
-const SHAPES = {
-  liquid: shapes('liquid'),
-  bubbles: shapes('bubbles'),
-  glass: shapes('glass'),
+const LAYERS = {
+  liquid: layer('liquid'),
+  bubbles: layer('bubbles'),
+  glass: layer('glass'),
 };
 
 /** The mark on its 24-unit grid, in the given colours. */
 const mark = ({ glass, liquid }) =>
-  `<g fill="${liquid}">${SHAPES.liquid}${SHAPES.bubbles}</g>` +
-  `<g fill="none" stroke="${glass}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${SHAPES.glass}</g>`;
+  `<g fill="${liquid}">${LAYERS.liquid}${LAYERS.bubbles}</g>` +
+  `<g fill="none" stroke="${glass}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${LAYERS.glass}</g>`;
 
 /** A square drawing with the mark centred, `scale` pixels per grid unit at 1024. */
 const square = ({ scale, colors, ground }) =>

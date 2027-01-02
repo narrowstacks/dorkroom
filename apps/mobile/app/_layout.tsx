@@ -17,6 +17,7 @@ import { Appearance } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { TimerRunEffects } from '@/components/development/timer/timer-run-effects';
+import { AppErrorBoundary, RootErrorBoundary } from '@/components/error-view';
 import { PhotoPickerGateHost } from '@/components/safelight/photo-picker-gate-host';
 import { SafelightRoot } from '@/components/safelight/safelight-overlay';
 import {
@@ -34,6 +35,13 @@ import { statusBarOptions } from '@/theme/stack-chrome';
 // text). Force dark so native surfaces — notably expo-glass-effect's GlassView —
 // render dark glass regardless of the device's system appearance.
 Appearance.setColorScheme('dark');
+
+// A render error is caught as close to it as possible: every screen in the app
+// gets its own boundary from `screenErrorBoundary`, so the header and the tab
+// bar stay usable; each stack and the tab bar have one for their own chrome;
+// this one is for the providers below.
+export { RootErrorBoundary as ErrorBoundary };
+export const unstable_settings = { screenErrorBoundary: AppErrorBoundary };
 
 function RootStack() {
   const { on } = useSafelight();

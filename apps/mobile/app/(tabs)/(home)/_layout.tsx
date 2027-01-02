@@ -6,6 +6,8 @@ import { STANDARD_TITLE } from '@/theme/stack-header-options';
 // A deep link to Settings builds Home underneath it, so Back has somewhere to go.
 export const unstable_settings = { initialRouteName: 'index' };
 
+export { AppErrorBoundary as ErrorBoundary } from '@/components/error-view';
+
 /**
  * The stack behind the Search tab: Home, with no native header (it has its own
  * search row), and the app's one Settings screen and Edit favorites pushed on

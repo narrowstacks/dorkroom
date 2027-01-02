@@ -26,6 +26,8 @@ const PHASE_SYMBOL = {
 // without this the navigator's own default would be the first of them.
 export const unstable_settings = { initialRouteName: '(home)' };
 
+export { AppErrorBoundary as ErrorBoundary } from '@/components/error-view';
+
 // The Search tab belongs to no phase, so its selected state is white rather
 // than the system tint, which would read as a fourth hue.
 const NEUTRAL_SELECTED = '#ffffff';
