@@ -1,0 +1,27 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'art.dorkroom.camera'
+version = '1.0.0'
+
+// The module reads the capture results of the camera session that
+// react-native-vision-camera opened, through CameraX classes the two must
+// share. Keep this equal to `camerax_version` in vision-camera's build.gradle
+// (src/lib/camera-exposure.test.ts fails when they differ).
+def cameraxVersion = "1.7.0-alpha02"
+
+android {
+  namespace "art.dorkroom.camera"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+dependencies {
+  implementation "androidx.camera:camera-core:${cameraxVersion}"
+  implementation "androidx.camera:camera-lifecycle:${cameraxVersion}"
+  implementation "androidx.exifinterface:exifinterface:1.4.1"
+}
