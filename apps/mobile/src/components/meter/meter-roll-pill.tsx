@@ -6,18 +6,21 @@ import { BottomSheet } from '@/components/bottom-sheet';
 import { GlassPill } from '@/components/meter/glass-pill';
 import { METER_MAX_FONT_SCALE } from '@/components/meter/over-video';
 import { NeutralButton } from '@/components/neutral-button';
+import { useLineLimit } from '@/hooks/use-line-limit';
 import { useMeterRoll } from '@/hooks/use-meter-roll';
 import {
   frameCountDisplay,
   joinFacts,
   rollLabel,
 } from '@/lib/film-log-options';
+import { TOUCH_TARGET } from '@/theme/touch-target';
 import { selectableRowStyle, useSelectionTint } from '@/theme/use-phase-accent';
 
 /** Top-of-meter pill showing which roll captures log to; tap to pick another. */
 export function MeterRollPill() {
   const { roll, activeRolls, setRoll } = useMeterRoll();
   const [open, setOpen] = useState(false);
+  const lines = useLineLimit(1);
   const tint = useSelectionTint();
   const label = roll ? rollLabel(roll) : 'No roll in the camera';
 
@@ -26,21 +29,23 @@ export function MeterRollPill() {
       <Pressable
         onPress={() => setOpen(true)}
         accessibilityRole="button"
-        accessibilityLabel={`Logging to ${label}. Tap to change roll.`}
+        accessibilityLabel={`Logging to ${label}`}
+        accessibilityHint="Changes the roll"
+        style={{ minHeight: TOUCH_TARGET }}
       >
         <GlassPill style={styles.pill}>
           <AppSymbol name="film.fill" size={15} tintColor="#ffffff" />
           <Text
             maxFontSizeMultiplier={METER_MAX_FONT_SCALE}
             style={styles.pillText}
-            numberOfLines={1}
+            numberOfLines={lines}
           >
             {label}
           </Text>
           <AppSymbol
             name="chevron.down"
             size={11}
-            tintColor="rgba(255,255,255,0.5)"
+            tintColor="rgba(255,255,255,0.7)"
           />
         </GlassPill>
       </Pressable>
@@ -76,7 +81,7 @@ export function MeterRollPill() {
                   }}
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
-                  className="rounded-xl border px-4 py-3"
+                  className="min-h-touch rounded-xl border px-4 py-3"
                   style={selectableRowStyle(tint, selected)}
                 >
                   <Text className="text-base text-white">{rollLabel(r)}</Text>

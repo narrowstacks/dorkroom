@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { readoutText as MONO } from '@/theme/tokens';
+import { TOUCH_TARGET } from '@/theme/touch-target';
 import { GlassPill } from './glass-pill';
 
 const SHADOW = {
@@ -31,10 +32,17 @@ export function MeterStepper({
         onPress={onDecrement}
         accessibilityRole="button"
         accessibilityLabel={decrementLabel}
-        hitSlop={12}
-        style={styles.button}
+        style={styles.target}
       >
-        <Text style={[MONO, SHADOW, styles.buttonText]}>−</Text>
+        <View style={styles.button}>
+          <Text
+            // A sign in a fixed 30pt disc, spoken by the button's label.
+            allowFontScaling={false}
+            style={[MONO, SHADOW, styles.buttonText]}
+          >
+            −
+          </Text>
+        </View>
       </Pressable>
       <Text
         style={[MONO, SHADOW, styles.label]}
@@ -46,10 +54,17 @@ export function MeterStepper({
         onPress={onIncrement}
         accessibilityRole="button"
         accessibilityLabel={incrementLabel}
-        hitSlop={12}
-        style={styles.button}
+        style={styles.target}
       >
-        <Text style={[MONO, SHADOW, styles.buttonText]}>＋</Text>
+        <View style={styles.button}>
+          <Text
+            // A sign in a fixed 30pt disc, spoken by the button's label.
+            allowFontScaling={false}
+            style={[MONO, SHADOW, styles.buttonText]}
+          >
+            ＋
+          </Text>
+        </View>
       </Pressable>
     </GlassPill>
   );
@@ -57,10 +72,16 @@ export function MeterStepper({
 
 const styles = StyleSheet.create({
   container: {
-    gap: 8,
-    minHeight: 42,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
+    gap: 0,
+    minHeight: TOUCH_TARGET,
+    paddingHorizontal: 2,
+    paddingVertical: 0,
+  },
+  target: {
+    width: TOUCH_TARGET,
+    height: TOUCH_TARGET,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   button: {
     width: 30,

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { GlassCard } from '@/components/glass-card';
 import type { LiveFocus } from '@/hooks/use-live-inverter';
+import { TOUCH_TARGET } from '@/theme/touch-target';
 import { EditorButton } from './editor-button';
 import { CHROME_TEXT_SCALE, FOCUS_COLOR } from './editor-layout';
 
@@ -42,7 +43,7 @@ export function FocusPanel({
     <GlassCard compact style={{ flexGrow: 1 }} className="flex-1 gap-1">
       <View className="flex-row items-center gap-2">
         <Slider
-          style={{ flex: 1, height: 44 }}
+          style={{ flex: 1, height: TOUCH_TARGET }}
           minimumValue={0}
           maximumValue={1}
           step={0.005}

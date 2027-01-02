@@ -1,7 +1,8 @@
-import { Text, View } from 'react-native';
+import { Text, useWindowDimensions, View } from 'react-native';
 import { BottomSheet } from '@/components/bottom-sheet';
 import { MeterStepper } from '@/components/meter/meter-stepper';
 import { ToggleRow } from '@/components/toggle-row';
+import { isLargeTextScale } from '@/lib/dynamic-type';
 import { useLinkFilmLog } from '@/lib/meter-film-log-link';
 
 const CALIBRATION_STEP = 0.1;
@@ -25,6 +26,7 @@ export function MeterSettingsSheet({
   onCalibrationChange,
 }: MeterSettingsSheetProps) {
   const [linkFilmLog, setLinkFilmLog] = useLinkFilmLog();
+  const stacked = isLargeTextScale(useWindowDimensions().fontScale);
   const calLabel = `${calibrationOffset > 0 ? '+' : ''}${calibrationOffset.toFixed(1)} EV`;
   return (
     <BottomSheet visible={visible} title="Meter settings" onClose={onClose}>
@@ -42,8 +44,14 @@ export function MeterSettingsSheet({
           </Text>
         </View>
 
-        <View className="flex-row items-center justify-between rounded-xl border-hw border-line bg-surface-dim px-4 py-3">
-          <View className="flex-1 pr-3">
+        <View
+          className={`rounded-xl border-hw border-line bg-surface-dim px-4 py-3 ${
+            stacked
+              ? 'items-start gap-3'
+              : 'flex-row items-center justify-between'
+          }`}
+        >
+          <View className={stacked ? undefined : 'flex-1 pr-3'}>
             <Text className="text-base text-white">Calibration</Text>
             <Text className="text-xs text-ink-50">
               Offset every reading to match a reference meter.

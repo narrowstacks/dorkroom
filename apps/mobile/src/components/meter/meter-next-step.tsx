@@ -2,9 +2,8 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import { AppSymbol } from '@/components/app-symbol';
 import { GlassPill } from '@/components/meter/glass-pill';
 import { METER_MAX_FONT_SCALE } from '@/components/meter/over-video';
-
-/** The Meter's other small pills (gear, roll) are 44 or more. */
-const NEXT_STEP_MIN_HEIGHT = 44;
+import { useLineLimit } from '@/hooks/use-line-limit';
+import { TOUCH_TARGET } from '@/theme/touch-target';
 
 interface MeterNextStepProps {
   /** Visible text; the trusted part first, so truncation cuts the generic word. */
@@ -28,6 +27,7 @@ export function MeterNextStep({
   onPress,
   maxWidth,
 }: MeterNextStepProps) {
+  const lines = useLineLimit(1);
   return (
     <Pressable
       onPress={onPress}
@@ -35,13 +35,12 @@ export function MeterNextStep({
       accessibilityLabel={accessibilityLabel}
       accessibilityHint="Opens Reciprocity with this shutter time"
       style={{ maxWidth }}
-      hitSlop={4}
     >
       <GlassPill style={styles.pill}>
         <AppSymbol name="hourglass" size={16} tintColor="#ffffff" />
         <Text
           maxFontSizeMultiplier={METER_MAX_FONT_SCALE}
-          numberOfLines={1}
+          numberOfLines={lines}
           ellipsizeMode="tail"
           style={styles.label}
         >
@@ -55,7 +54,7 @@ export function MeterNextStep({
 const styles = StyleSheet.create({
   pill: {
     gap: 8,
-    minHeight: NEXT_STEP_MIN_HEIGHT,
+    minHeight: TOUCH_TARGET,
     paddingVertical: 0,
     paddingHorizontal: 14,
   },

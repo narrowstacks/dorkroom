@@ -57,9 +57,11 @@ export function EditorButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
+      accessibilityShowsLargeContentViewer
+      accessibilityLargeContentTitle={label}
       accessibilityState={{ disabled: inactive, busy, selected }}
       hitSlop={4}
-      className={`min-h-11 min-w-11 flex-row items-center justify-center gap-1.5 rounded-full ${
+      className={`min-h-touch min-w-touch flex-row items-center justify-center gap-1.5 rounded-full ${
         showLabel ? 'px-3.5' : ''
       } ${fill} active:opacity-70 ${className}`}
       style={primary ? commit.fill : undefined}

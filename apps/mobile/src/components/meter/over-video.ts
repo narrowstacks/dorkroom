@@ -19,6 +19,12 @@ export const INACTIVE_ON_PILL = 'rgba(255,255,255,0.8)';
  * scene. The sign beside it carries the meaning. */
 export const UNDER_ON_PANEL = '#93c5fd';
 
-/** The Meter's text stops growing here: past it the readout would run into the
- * shutter button above it. */
-export const METER_MAX_FONT_SCALE = 1.2;
+/** The Meter's text stops growing here, the same cap as the calculators'
+ * results: it lies over the viewfinder, and past this it would hide the scene
+ * being metered. The readout makes the room for it (`meter-layout.ts`). */
+export const METER_MAX_FONT_SCALE = 1.6;
+
+/** The scrub ruler's numbers stop sooner: each has one fixed-width column, which
+ * is also the distance a finger drags per stop. The readout under it shows the
+ * same value larger. */
+export const RULER_MAX_FONT_SCALE = 1.2;

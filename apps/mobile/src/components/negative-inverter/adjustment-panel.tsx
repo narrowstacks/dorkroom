@@ -36,7 +36,6 @@ export interface AdjustmentPanelProps {
   className?: string;
 }
 
-const CHIP_SLOP = { top: 4, bottom: 4, left: 0, right: 0 };
 const SELECTED = { selected: true };
 const UNSELECTED = { selected: false };
 
@@ -74,8 +73,9 @@ const AdjustmentChip = memo(function AdjustmentChip({
       accessibilityRole="tab"
       accessibilityLabel={`${spec.label}, ${readout}`}
       accessibilityState={selected ? SELECTED : UNSELECTED}
-      hitSlop={CHIP_SLOP}
-      className={`min-h-9 flex-row items-center gap-1.5 rounded-full px-3 ${
+      accessibilityShowsLargeContentViewer
+      accessibilityLargeContentTitle={`${spec.label}, ${readout}`}
+      className={`min-h-touch flex-row items-center gap-1.5 rounded-full px-3 ${
         selected
           ? 'border-hw border-edge-strong bg-selected'
           : 'border-hw border-line bg-surface'

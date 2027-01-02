@@ -389,6 +389,7 @@ function InverterStageView({
         onLayout={onLayout}
         style={{ height }}
         className="overflow-hidden rounded-xl bg-black"
+        accessible
         accessibilityRole="image"
         accessibilityLabel={
           positive ? 'Positive of your negative' : 'Your negative'

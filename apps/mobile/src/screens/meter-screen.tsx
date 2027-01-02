@@ -13,11 +13,13 @@ import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { CameraPhotoOutput } from 'react-native-vision-camera';
 import { Camera, usePhotoOutput } from 'react-native-vision-camera';
+import { activateProps } from '@/components/accessibility-activate';
 import { AppSymbol } from '@/components/app-symbol';
 import { BlurPanel } from '@/components/meter/blur-panel';
 import { CustomIsoSheet } from '@/components/meter/custom-iso-sheet';
 import { GlassPill } from '@/components/meter/glass-pill';
 import { MeterCaptureControls } from '@/components/meter/meter-capture-controls';
+import { shutterClearance } from '@/components/meter/meter-layout';
 import { MeterNextStep } from '@/components/meter/meter-next-step';
 import {
   MeterReadout,
@@ -58,13 +60,11 @@ import { meterStatusText } from '@/lib/meter-reading';
 import { getMeterSettings, setMeterSettings } from '@/lib/meter-settings';
 import { meterShutterForLink, reciprocityStep } from '@/lib/next-step';
 import { openToolPath } from '@/lib/open-tool-path';
+import { TOUCH_TARGET } from '@/theme/touch-target';
 
 // Clearance for the translucent native tab bar so bottom controls stay tappable
 // while the readout still sits snug above it (no dead gap).
 const TAB_BAR_CLEARANCE = 24;
-// Clears the readout at its tallest: the largest text it allows
-// (`METER_MAX_FONT_SCALE`) with the out-of-range line showing.
-const SHUTTER_ABOVE_READOUT = 160;
 
 type MeteringMode = 'matrix' | 'spot';
 const MODE_OPTIONS = [
@@ -129,7 +129,6 @@ function MeterTopControls({
           onPress={onOpenSettings}
           accessibilityRole="button"
           accessibilityLabel="Meter settings"
-          hitSlop={8}
         >
           <GlassPill style={styles.settingsButton}>
             <AppSymbol name="gearshape" size={18} tintColor="#ffffff" />
@@ -258,6 +257,53 @@ function MeterBottomControls({
   );
 }
 
+interface MeterPreviewProps {
+  meter: ReturnType<typeof useCameraMeter>;
+  device: NonNullable<CameraAccess['device']>;
+  photoOutput: CameraPhotoOutput;
+  onSpot: (point: { x: number; y: number }) => void;
+  /** Meters the middle of the picture, for input that has no place on it. */
+  onCentre: () => void;
+}
+
+/** The full-screen viewfinder. A tap meters the spot under it. */
+function MeterPreview({
+  meter,
+  device,
+  photoOutput,
+  onSpot,
+  onCentre,
+}: MeterPreviewProps) {
+  return (
+    <Pressable
+      style={StyleSheet.absoluteFill}
+      onPress={(e) => {
+        const { locationX: x, locationY: y } = e.nativeEvent;
+        // A key press has no place on the screen.
+        if (Number.isFinite(x) && Number.isFinite(y)) onSpot({ x, y });
+        else onCentre();
+      }}
+      accessibilityRole="button"
+      accessibilityLabel="Camera preview"
+      accessibilityHint="Meters the spot in the middle of the picture"
+      // A screen reader cannot aim a tap, so it always gets the centre.
+      {...activateProps(onCentre)}
+    >
+      <Camera
+        ref={meter.cameraRef}
+        style={StyleSheet.absoluteFill}
+        device={device}
+        // Android only: the default draws on its own surface, which the
+        // Safelight overlay cannot turn red.
+        implementationMode="compatible"
+        isActive={meter.isActive}
+        onPreviewStarted={meter.onPreviewStarted}
+        outputs={[photoOutput]}
+      />
+    </Pressable>
+  );
+}
+
 /** In place of the viewfinder while there is no camera to show. */
 function MeterUnavailable({ access }: { access: CameraAccess }) {
   // First, so a phone without a back camera is not asked for access to one.
@@ -292,6 +338,7 @@ function measuredValue(
 
 export function MeterScreen() {
   const insets = useSafeAreaInsets();
+  const { fontScale } = useWindowDimensions();
   // The viewfinder is full-bleed under a transparent native header (Back,
   // title), so the top controls start below the header, not the status bar.
   const topControlsTop = useHeaderClearance(10);
@@ -472,24 +519,13 @@ export function MeterScreen() {
 
   return (
     <View style={styles.container} onLayout={onLayout}>
-      <Pressable
-        style={StyleSheet.absoluteFill}
-        onPress={(e) => {
-          enterSpot({ x: e.nativeEvent.locationX, y: e.nativeEvent.locationY });
-        }}
-      >
-        <Camera
-          ref={meter.cameraRef}
-          style={StyleSheet.absoluteFill}
-          device={access.device}
-          // Android only: the default draws on its own surface, which the
-          // Safelight overlay cannot turn red.
-          implementationMode="compatible"
-          isActive={meter.isActive}
-          onPreviewStarted={meter.onPreviewStarted}
-          outputs={[photoOutput]}
-        />
-      </Pressable>
+      <MeterPreview
+        meter={meter}
+        device={access.device}
+        photoOutput={photoOutput}
+        onSpot={enterSpot}
+        onCentre={() => handleModeChange('spot')}
+      />
 
       <LinearGradient
         pointerEvents="none"
@@ -552,7 +588,7 @@ export function MeterScreen() {
         aperture={measuredValue(fields.aperture, meter.ev)}
         shutterSpeed={measuredValue(fields.shutter, meter.ev)}
         iso={solver.iso}
-        bottom={insets.bottom + TAB_BAR_CLEARANCE + SHUTTER_ABOVE_READOUT}
+        bottom={insets.bottom + TAB_BAR_CLEARANCE + shutterClearance(fontScale)}
         showShutter={!scrub && linkFilmLog}
         onShutter={triggerFlash}
       />
@@ -620,12 +656,17 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   settingsButton: {
-    width: 44,
-    minHeight: 44,
+    width: TOUCH_TARGET,
+    minHeight: TOUCH_TARGET,
     paddingHorizontal: 0,
     justifyContent: 'center',
   },
-  isoPill: { gap: 6, minHeight: 42, paddingHorizontal: 16, paddingVertical: 8 },
+  isoPill: {
+    gap: 6,
+    minHeight: TOUCH_TARGET,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
   logButtonText: { color: '#ffffff', fontSize: 16, fontWeight: '600' },
   logButtonTextLocked: { color: '#facc15' },
   bottomStack: {

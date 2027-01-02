@@ -4,6 +4,7 @@ import {
   Modal,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   type TextInput,
@@ -13,6 +14,7 @@ import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
 import { Button } from '@/components/button';
 import { CommitButton } from '@/components/commit-button';
 import { LabeledTextField } from '@/components/labeled-text-field';
+import { ResponsiveRow } from '@/components/responsive-row';
 import {
   SafelightOverlay,
   SafelightRoot,
@@ -66,15 +68,23 @@ export function CustomIsoSheet({
             style={[StyleSheet.absoluteFill, styles.scrim]}
           />
           <KeyboardPad>
-            <Pressable
-              className="flex-1 items-center justify-center px-6"
-              onPress={onClose}
-              accessibilityRole="button"
-            >
-              {/* Claim the responder so taps inside the card don't dismiss it. */}
-              <View
-                onStartShouldSetResponder={() => true}
+            <View className="flex-1 items-center justify-center px-6">
+              <Pressable
+                style={StyleSheet.absoluteFill}
+                onPress={onClose}
+                accessibilityRole="button"
+                accessibilityLabel="Dismiss Custom ISO"
+              />
+              {/* Scrolls only when large text makes the card taller than the
+                  room the keyboard leaves. */}
+              <ScrollView
+                // Beside the scrim, so a modal here leaves the scrim out too.
+                accessibilityViewIsModal
+                onAccessibilityEscape={onClose}
                 className="w-full max-w-[340px]"
+                style={{ flexGrow: 0, maxHeight: '100%' }}
+                alwaysBounceVertical={false}
+                keyboardShouldPersistTaps="handled"
               >
                 <Animated.View
                   entering={ZoomIn.duration(160)}
@@ -86,7 +96,10 @@ export function CustomIsoSheet({
                       : undefined
                   }
                 >
-                  <Text className="text-center text-lg font-semibold text-white">
+                  <Text
+                    accessibilityRole="header"
+                    className="text-center text-lg font-semibold text-white"
+                  >
                     Custom ISO
                   </Text>
                   <LabeledTextField
@@ -100,23 +113,15 @@ export function CustomIsoSheet({
                     inputRef={input}
                     onSubmitEditing={submit}
                   />
-                  <View className="flex-row gap-3">
-                    <Button
-                      label="Cancel"
-                      onPress={onClose}
-                      className="flex-1"
-                    />
-                    <CommitButton
-                      onPress={submit}
-                      label="Set ISO"
-                      className="flex-1"
-                    />
-                  </View>
+                  <ResponsiveRow>
+                    <Button label="Cancel" onPress={onClose} />
+                    <CommitButton onPress={submit} label="Set ISO" />
+                  </ResponsiveRow>
                   {/* The dialog window is transparent, so the overlay lives on the card. */}
                   <SafelightOverlay />
                 </Animated.View>
-              </View>
-            </Pressable>
+              </ScrollView>
+            </View>
           </KeyboardPad>
         </SafelightRoot>
       </ModalRoot>

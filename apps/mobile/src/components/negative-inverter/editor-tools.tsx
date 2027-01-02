@@ -1,6 +1,7 @@
 import type { NegativeFilmType } from '@dorkroom/logic';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
+import { ResponsiveRow } from '@/components/responsive-row';
 import { Screen } from '@/components/screen';
 import { SectionLabel } from '@/components/section-label';
 import { Surface } from '@/components/surface';
@@ -178,7 +179,7 @@ export function InverterEmpty({
             Photograph a negative on a light table, then convert it to a
             positive. Everything happens on your phone.
           </Text>
-          <View className="flex-row gap-3">
+          <ResponsiveRow>
             <InverterButton
               label="Choose Photo"
               primary
@@ -190,7 +191,7 @@ export function InverterEmpty({
               onPress={onLive}
               disabled={locked}
             />
-          </View>
+          </ResponsiveRow>
           {loading ? (
             <View className="flex-row items-center gap-2">
               <ActivityIndicator color="#ffffff" />
@@ -198,7 +199,7 @@ export function InverterEmpty({
             </View>
           ) : null}
           {error ? (
-            <Text className="text-sm text-rose-400">{`Error: ${error}`}</Text>
+            <Text className="text-sm text-danger">{`Error: ${error}`}</Text>
           ) : null}
         </Surface>
         <Surface className="gap-2">

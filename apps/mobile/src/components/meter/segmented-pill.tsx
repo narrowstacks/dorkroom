@@ -2,6 +2,7 @@ import { BlurView } from 'expo-blur';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { readoutText as MONO } from '@/theme/tokens';
+import { TOUCH_TARGET } from '@/theme/touch-target';
 import {
   INACTIVE_ON_PILL,
   METER_MAX_FONT_SCALE,
@@ -103,7 +104,7 @@ const styles = StyleSheet.create({
   option: {
     // Snug around the metering icons (text labels, when used, still wrap fine).
     minWidth: 54,
-    minHeight: 38,
+    minHeight: TOUCH_TARGET,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 999,
