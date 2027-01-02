@@ -1,4 +1,5 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text } from 'react-native';
+import { ResponsiveRow } from '@/components/responsive-row';
 
 interface ToggleButtonProps {
   label: string;
@@ -12,7 +13,7 @@ function ToggleButton({ label, active, onPress }: ToggleButtonProps) {
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
-      className={`flex-1 items-center min-h-11 justify-center rounded-xl ${active ? 'border-hw border-edge-strong bg-surface-strong' : 'border-hw border-line bg-surface'}`}
+      className={`min-h-touch items-center justify-center rounded-xl ${active ? 'border-hw border-edge-strong bg-surface-strong' : 'border-hw border-line bg-surface'}`}
     >
       <Text className={active ? 'font-semibold text-white' : 'text-ink-70'}>
         {label}
@@ -36,7 +37,7 @@ export function PreviewToggles({
   onReadings,
 }: PreviewTogglesProps) {
   return (
-    <View className="flex-row gap-3">
+    <ResponsiveRow>
       <ToggleButton
         label={showBlades ? 'Hide blades' : 'Show blades'}
         active={showBlades}
@@ -47,6 +48,6 @@ export function PreviewToggles({
         active={showBladeReadings}
         onPress={() => onReadings(!showBladeReadings)}
       />
-    </View>
+    </ResponsiveRow>
   );
 }

@@ -17,7 +17,7 @@ const TryChip = memo(function TryChip({
       onPress={handlePress}
       accessibilityRole="button"
       accessibilityLabel={`Try ${query}`}
-      className="rounded-full border-hw border-line bg-surface px-3 py-1.5 active:opacity-60"
+      className="min-h-touch justify-center rounded-full border-hw border-line bg-surface px-3 py-1.5 active:opacity-60"
     >
       <Text className="text-xs text-ink-80">{query}</Text>
     </Pressable>

@@ -1,5 +1,6 @@
 import { useSafelight } from '@/components/safelight/safelight-provider';
-import { SAFELIGHT } from '@/theme/safelight';
+import { INK } from '@/theme/ink';
+import { parseColor, SAFELIGHT } from '@/theme/safelight';
 
 export interface ChartLineProps {
   stroke: string;
@@ -14,13 +15,16 @@ export interface ChartTickProps {
 export interface ChartInk {
   /** A white line at `alpha`; under safelight a red line stepped by weight. */
   line: (alpha: number) => ChartLineProps;
-  /** Axis tick text: white at `alpha`; under safelight tertiary red or better. */
-  tick: (alpha: number) => ChartTickProps;
+  /** Axis tick text: the level of `text-ink-40`, tertiary red under safelight. */
+  tick: () => ChartTickProps;
 }
+
+/** SVG takes a colour and an opacity apart, so the alpha is read off the ink. */
+const TICK_ALPHA = parseColor(INK.hint)?.[3] ?? 1;
 
 const NORMAL: ChartInk = {
   line: (alpha) => ({ stroke: '#ffffff', strokeOpacity: alpha }),
-  tick: (alpha) => ({ fill: '#ffffff', opacity: alpha }),
+  tick: () => ({ fill: '#ffffff', opacity: TICK_ALPHA }),
 };
 
 const SAFELIGHT_INK: ChartInk = {

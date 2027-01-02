@@ -1,7 +1,9 @@
 import type { BorderDiagram, HomeAnswer } from '@dorkroom/logic';
 import { ArrowRight } from 'lucide-react-native';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { Surface } from '@/components/surface';
+import { isLargeTextScale } from '@/lib/dynamic-type';
+import { useAccentColor } from '@/theme/use-phase-accent';
 import { diagramSize } from './diagram';
 
 interface AnswerCardProps {
@@ -48,6 +50,9 @@ function EaselDiagram({ diagram }: { diagram: BorderDiagram }) {
 
 /** One answer from the Home search: the number, how it was read, and where to go next. */
 export function AnswerCard({ answer, example, onOpen }: AnswerCardProps) {
+  // One column once the text is large: a fact in 46% would break its words.
+  const stacked = isLargeTextScale(useWindowDimensions().fontScale);
+  const linkColor = useAccentColor('rose');
   const diagram = answer.kind === 'border' ? answer.diagram : null;
   return (
     <Surface className="gap-4">
@@ -55,8 +60,17 @@ export function AnswerCard({ answer, example, onOpen }: AnswerCardProps) {
         <Text className="text-xs text-ink-50">Try typing “{example}”</Text>
       ) : null}
 
-      <View className="flex-row items-start justify-between gap-3">
-        <Text className="flex-1 text-base font-semibold text-white">
+      <View
+        className={
+          stacked
+            ? 'items-start gap-2'
+            : 'flex-row items-start justify-between gap-3'
+        }
+      >
+        <Text
+          accessibilityRole="header"
+          className={`text-base font-semibold text-white ${stacked ? '' : 'flex-1'}`}
+        >
           {answer.title}
         </Text>
         <View className="rounded-lg border-hw border-line bg-surface-strong px-2 py-0.5">
@@ -89,9 +103,13 @@ export function AnswerCard({ answer, example, onOpen }: AnswerCardProps) {
       ) : null}
 
       {answer.figure || diagram ? (
-        <View className="flex-row items-center justify-between gap-4">
+        <View
+          className={
+            stacked ? 'gap-4' : 'flex-row items-center justify-between gap-4'
+          }
+        >
           {answer.figure ? (
-            <View className="min-w-0 flex-1 gap-1">
+            <View className={stacked ? 'gap-1' : 'min-w-0 flex-1 gap-1'}>
               <Text
                 className={`${figureSize(`${answer.figure.value} ${answer.figure.unit ?? ''}`.trim())} font-semibold text-white`}
                 accessibilityLabel={`${answer.figure.value} ${answer.figure.unit ?? ''}`.trim()}
@@ -117,7 +135,7 @@ export function AnswerCard({ answer, example, onOpen }: AnswerCardProps) {
           {answer.facts.map((fact) => (
             <View
               key={fact.label}
-              className="w-[46%] gap-0.5 border-t border-edge pt-2"
+              className={`${stacked ? 'w-full' : 'w-[46%]'} gap-0.5 border-t border-edge pt-2`}
             >
               <Text className="text-xs text-ink-40">{fact.label}</Text>
               <Text
@@ -146,12 +164,12 @@ export function AnswerCard({ answer, example, onOpen }: AnswerCardProps) {
           onPress={onOpen}
           accessibilityRole="button"
           accessibilityLabel={`${answer.link.label}: ${answer.title}`}
-          className="flex-row items-center gap-1.5 self-start rounded-full border-hw border-line bg-surface px-4 py-2.5 active:opacity-60"
+          className="min-h-touch flex-row items-center gap-1.5 self-start rounded-full border-hw border-line bg-surface px-4 py-2.5 active:opacity-60"
         >
-          <Text className="text-sm font-medium text-rose-400">
+          <Text className="text-sm font-medium text-danger">
             {answer.link.label}
           </Text>
-          <ArrowRight size={14} color="#fb7185" />
+          <ArrowRight size={14} color={linkColor} />
         </Pressable>
         {answer.footnote ? (
           <Text className="text-xs text-ink-40">{answer.footnote}</Text>

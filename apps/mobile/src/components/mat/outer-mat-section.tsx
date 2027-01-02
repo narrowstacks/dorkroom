@@ -7,6 +7,7 @@ import {
 import { View } from 'react-native';
 import { LabeledTextField } from '@/components/labeled-text-field';
 import { PresetChipRow } from '@/components/preset-chip-row';
+import { ResponsiveRow } from '@/components/responsive-row';
 import { SectionLabel } from '@/components/section-label';
 import { FlipButton } from './flip-button';
 
@@ -18,31 +19,30 @@ interface OuterMatSectionProps {
 /** The outer mat's width and height, with a button that swaps them. */
 export function OuterMatFields({ values, set }: OuterMatSectionProps) {
   return (
-    <View className="flex-row items-end gap-3">
-      <View className="flex-1">
-        <LabeledTextField
-          label="Width (in)"
-          value={values.outerW}
-          onChangeText={(value) => set('outerW', value)}
-          keyboardType="numbers-and-punctuation"
+    <ResponsiveRow
+      trailing={
+        <FlipButton
+          accessibilityLabel="Flip outer mat orientation"
+          onPress={() => {
+            set('outerW', values.outerH);
+            set('outerH', values.outerW);
+          }}
         />
-      </View>
-      <View className="flex-1">
-        <LabeledTextField
-          label="Height (in)"
-          value={values.outerH}
-          onChangeText={(value) => set('outerH', value)}
-          keyboardType="numbers-and-punctuation"
-        />
-      </View>
-      <FlipButton
-        accessibilityLabel="Flip outer mat orientation"
-        onPress={() => {
-          set('outerW', values.outerH);
-          set('outerH', values.outerW);
-        }}
+      }
+    >
+      <LabeledTextField
+        label="Width (in)"
+        value={values.outerW}
+        onChangeText={(value) => set('outerW', value)}
+        keyboardType="numbers-and-punctuation"
       />
-    </View>
+      <LabeledTextField
+        label="Height (in)"
+        value={values.outerH}
+        onChangeText={(value) => set('outerH', value)}
+        keyboardType="numbers-and-punctuation"
+      />
+    </ResponsiveRow>
   );
 }
 

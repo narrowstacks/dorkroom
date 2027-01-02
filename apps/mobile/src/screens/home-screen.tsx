@@ -18,7 +18,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { Text, type TextInput, View } from 'react-native';
+import { Pressable, Text, type TextInput, View } from 'react-native';
 import { SearchBar } from '@/components/development/search-bar';
 import { AnswerCard } from '@/components/home/answer-card';
 import { FavoritesBar } from '@/components/home/favorites-bar';
@@ -236,6 +236,7 @@ export function HomeScreen() {
               onChangeText={setQuery}
               onFocus={() => setFocused(true)}
               placeholder="Ask: hp5 at 800 in dd-x"
+              accessibilityLabel="Search, or ask a question"
             />
           </View>
           <HomeSettingsButton
@@ -258,7 +259,10 @@ export function HomeScreen() {
 
         {cameraLink ? (
           <Surface className="gap-2">
-            <Text className="text-base font-semibold text-white">
+            <Text
+              accessibilityRole="header"
+              className="text-base font-semibold text-white"
+            >
               {cameraLink.title}
             </Text>
             {cameraLink.notes.map((note) => (
@@ -266,13 +270,15 @@ export function HomeScreen() {
                 {note}
               </Text>
             ))}
-            <Text
+            <Pressable
               onPress={() => openTarget(cameraLink.link.target)}
               accessibilityRole="button"
-              className="pt-1 text-sm font-medium text-rose-400"
+              className="min-h-touch justify-center self-start active:opacity-60"
             >
-              {cameraLink.link.label}
-            </Text>
+              <Text className="text-sm font-medium text-danger">
+                {cameraLink.link.label}
+              </Text>
+            </Pressable>
           </Surface>
         ) : null}
 

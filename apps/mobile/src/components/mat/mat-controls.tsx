@@ -67,7 +67,7 @@ export function MatExpandedControls({ calc, warnings }: MatExpandedProps) {
         onPress={resetToDefaults}
         accessibilityRole="button"
         accessibilityLabel="Reset mat calculator to defaults"
-        className="items-center rounded-full border border-edge-15 py-3 active:opacity-60"
+        className="min-h-touch items-center justify-center rounded-full border border-edge-15 py-3 active:opacity-60"
       >
         <Text className="font-semibold text-ink-80">Reset to defaults</Text>
       </Pressable>

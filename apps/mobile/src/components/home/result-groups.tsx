@@ -1,10 +1,11 @@
 import type { HomeLinkTarget, HomeResultGroup } from '@dorkroom/logic';
-import { ChevronRight } from 'lucide-react-native';
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { StatusPill } from '@/components/film-log/roll-row';
+import { RowChevron } from '@/components/row-chevron';
 import { SectionLabel } from '@/components/section-label';
 import { Surface } from '@/components/surface';
 import { ToolIcon } from '@/components/tool-icon';
+import { useLineLimit } from '@/hooks/use-line-limit';
 import { stacksRollRow } from '@/lib/film-log-list';
 import { spokenText } from '@/lib/film-log-options';
 import type { FilmLogMatches } from '@/lib/home/film-log-matches';
@@ -22,8 +23,6 @@ interface ResultGroupsProps {
   onOpenGear: () => void;
 }
 
-const chevron = <ChevronRight size={18} color="rgba(255,255,255,0.4)" />;
-
 function ResultRow({
   title,
   detail,
@@ -39,6 +38,7 @@ function ResultRow({
   onPress: () => void;
 }) {
   const { fontScale } = useWindowDimensions();
+  const lines = useLineLimit(1);
   // As in the Film Log's rows, the pill drops under the text at the
   // accessibility sizes so the title keeps the width.
   const stacked = status !== undefined && stacksRollRow(fontScale);
@@ -54,10 +54,10 @@ function ResultRow({
       ]
         .filter(Boolean)
         .join(', ')}
-      className="flex-row items-center justify-between gap-3 px-4 py-3 active:opacity-60"
+      className="min-h-touch flex-row items-center justify-between gap-3 px-4 py-3 active:opacity-60"
     >
       <View className="min-w-0 flex-1 gap-0.5">
-        <Text className="text-base text-white" numberOfLines={1}>
+        <Text className="text-base text-white" numberOfLines={lines}>
           {title}
         </Text>
         {detail ? (
@@ -66,7 +66,7 @@ function ResultRow({
             // A roll's detail ends in its frame count: two lines beside the
             // pill, all of it once the pill drops below, so the count is
             // never truncated away.
-            numberOfLines={status ? (stacked ? undefined : 2) : 1}
+            numberOfLines={status ? (stacked ? undefined : 2) : lines}
           >
             {detail}
           </Text>
@@ -83,7 +83,7 @@ function ResultRow({
           <StatusPill label={status.label} tinted={status.tinted} />
         </View>
       ) : null}
-      {chevron}
+      <RowChevron />
     </Pressable>
   );
 }
@@ -144,13 +144,15 @@ function ToolRows({
               onPress={() => onOpenTool(id)}
               accessibilityRole="button"
               accessibilityLabel={tool.label}
-              className="flex-row items-center justify-between px-4 py-3 active:opacity-60"
+              className="min-h-touch flex-row items-center justify-between gap-3 px-4 py-3 active:opacity-60"
             >
-              <View className="flex-row items-center gap-3">
+              <View className="min-w-0 flex-1 flex-row items-center gap-3">
                 <ToolIcon name={tool.icon} />
-                <Text className="text-base text-white">{tool.label}</Text>
+                <Text className="shrink text-base text-white">
+                  {tool.label}
+                </Text>
               </View>
-              {chevron}
+              <RowChevron />
             </Pressable>
           );
         })}
