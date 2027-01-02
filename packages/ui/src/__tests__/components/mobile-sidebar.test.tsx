@@ -290,6 +290,7 @@ describe('MobileSidebar', () => {
         'Development',
         'Reciprocity',
         'Inverter',
+        'Scan',
         'Camera',
         'Lenses',
         'Exposure',

@@ -161,12 +161,12 @@ function SearchPanelBody({
   const settledQuery = useDeferredValue(query);
   const { unit: temperatureUnit } = useTemperature();
   const result = useMemo(
-    () => searchHome(settledQuery, data, { temperatureUnit }),
+    () => searchHome(settledQuery, data, { temperatureUnit, webTools: true }),
     [settledQuery, data, temperatureUnit]
   );
   // From the same query as the result, so the options never mix two queries.
   const suggestions = useMemo(
-    () => suggestHome(settledQuery, data),
+    () => suggestHome(settledQuery, data, { webTools: true }),
     [settledQuery, data]
   );
   useSiteSearchAnalytics(

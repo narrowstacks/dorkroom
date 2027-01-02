@@ -385,6 +385,14 @@ export function getRouteIcon(route: string): React.JSX.Element[] | null {
         <circle key="1" cx={12} cy={12} r={10} />,
         <path key="2" d="M12 18a6 6 0 0 0 0-12v12z" />,
       ];
+    case '/scan': // ScanLine
+      return [
+        <path key="1" d="M3 7V5a2 2 0 0 1 2-2h2" />,
+        <path key="2" d="M17 3h2a2 2 0 0 1 2 2v2" />,
+        <path key="3" d="M21 17v2a2 2 0 0 1-2 2h-2" />,
+        <path key="4" d="M7 21H5a2 2 0 0 1-2-2v-2" />,
+        <path key="5" d="M7 12h10" />,
+      ];
     case '/reciprocity': // Timer
       return [
         <line key="1" x1={10} x2={14} y1={2} y2={2} />,

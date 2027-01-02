@@ -15,6 +15,7 @@ import {
   Newspaper,
   Printer,
   Ruler,
+  ScanLine,
   Settings,
   Timer,
 } from 'lucide-react';
@@ -173,6 +174,19 @@ const TOOL_LIST = [
     },
   },
   {
+    to: '/scan',
+    label: 'Scan',
+    summary: 'Run a USB film scanner from this browser tab.',
+    icon: ScanLine,
+    category: 'film',
+    accent: 'sky',
+    card: {
+      title: 'Dorkroom Scan',
+      description: 'Run a film scanner from your browser',
+      order: 8,
+    },
+  },
+  {
     to: '/lenses',
     label: 'Lenses',
     summary: 'Equivalent focal lengths across formats.',
@@ -182,7 +196,7 @@ const TOOL_LIST = [
     card: {
       title: 'Lens Equivalency',
       description: 'Compare format lens differences',
-      order: 8,
+      order: 9,
     },
   },
   {
@@ -195,7 +209,7 @@ const TOOL_LIST = [
     card: {
       title: 'Camera Exposure',
       description: 'Equivalent exposure calculator',
-      order: 9,
+      order: 10,
       icon: Camera,
     },
   },
@@ -209,7 +223,7 @@ const TOOL_LIST = [
     card: {
       title: 'Film Database',
       description: 'Browse film stocks by brand & ISO',
-      order: 10,
+      order: 11,
     },
   },
   {
@@ -368,6 +382,7 @@ export const ROUTE_TITLES: RouteTextByPath = {
   '/stops': 'Stops Calculator',
   '/mat': 'Mat Cut Calculator',
   '/negative-inverter': 'Negative Inverter',
+  '/scan': 'Dorkroom Scan',
   '/exposure': 'Exposure Calculator',
   '/lenses': 'Lens Equivalency Calculator',
   '/development': 'Development Recipes',
@@ -391,6 +406,8 @@ export const ROUTE_DESCRIPTIONS: RouteTextByPath = {
     'Plan single-window mats with independent borders. Get exact window openings and mat cutter guide-bar settings, with best-fit borders for your artwork.',
   '/negative-inverter':
     'Turn a phone photo of a black and white or C-41 negative into a positive preview. Pick the film base, crop out the light table, and download. Photos never leave your device.',
+  '/scan':
+    'Run a Plustek OpticFilm 8200i film scanner from a browser tab. Scan at full 16-bit quality, then invert the negative or save a TIFF. Scans never leave your device.',
   '/exposure':
     'Balance aperture, shutter speed, and ISO for correct exposure. Calculate equivalent exposures across different settings.',
   '/lenses':

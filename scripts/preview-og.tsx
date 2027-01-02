@@ -20,6 +20,7 @@ const previews = [
   { name: 'stops-calculator', params: { route: '/stops' } },
   { name: 'mat-calculator', params: { route: '/mat' } },
   { name: 'negative-inverter', params: { route: '/negative-inverter' } },
+  { name: 'scan', params: { route: '/scan' } },
   { name: 'exposure-calculator', params: { route: '/exposure' } },
   { name: 'lens-equivalency', params: { route: '/lenses' } },
   { name: 'development-recipes', params: { route: '/development' } },

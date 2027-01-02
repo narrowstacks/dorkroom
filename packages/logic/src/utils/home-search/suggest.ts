@@ -16,7 +16,12 @@ import { isNegativeNotation } from './printing';
 import { areaSqIn, findDims } from './query';
 import { calculatorAnswer, type QueryReading, readQuery } from './search';
 import { toolCompletions } from './tools';
-import type { HomeSearchData, HomeSuggestion, HomeToolRoute } from './types';
+import type {
+  HomeSearchData,
+  HomeSearchOptions,
+  HomeSuggestion,
+  HomeToolRoute,
+} from './types';
 
 /** How many suggestions the list shows at most. */
 const MAX_SUGGESTIONS = 6;
@@ -82,7 +87,8 @@ function matFor(short: number, long: number): string | undefined {
  */
 export function suggestHome(
   query: string,
-  data: HomeSearchData = {}
+  data: HomeSearchData = {},
+  { webTools = false }: Pick<HomeSearchOptions, 'webTools'> = {}
 ): HomeSuggestion[] {
   const reading = readQuery(query, data);
   const { text, catalog, match } = reading;
@@ -158,7 +164,7 @@ export function suggestHome(
   }
 
   for (const f of numbered) add(f.name, 'film', f.film.name);
-  completions(reading, calculator, add);
+  completions(reading, calculator, webTools, add);
   return out.slice(0, MAX_SUGGESTIONS);
 }
 
@@ -252,6 +258,7 @@ function filmTemplates(
 function completions(
   { text, catalog, tokens, match }: QueryReading,
   toolsOnly: boolean,
+  webTools: boolean,
   add: Add
 ) {
   const words = text.split(' ');
@@ -286,7 +293,7 @@ function completions(
     add(d.name, 'developer', fill(d.developer.name));
   }
   if (!head) {
-    for (const { route, word } of toolCompletions(prefix)) {
+    for (const { route, word } of toolCompletions(prefix, webTools)) {
       add(word.charAt(0).toUpperCase() + word.slice(1), 'tool', word, route);
     }
   }

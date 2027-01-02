@@ -22,6 +22,8 @@ export const TOOL_ID_BY_HOME_ROUTE = {
   '/reciprocity': 'reciprocity',
   '/exposure': 'camera-exposure',
   '/negative-inverter': 'negative-inverter',
+  // Web only: the search finds it only when the host asks for web tools.
+  '/scan': 'negative-inverter',
   '/development': 'recipes',
   '/films': 'recipes',
 } as const satisfies Record<HomeRoute, string>;
