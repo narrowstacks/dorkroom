@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { removeDust } from '../dust-removal';
 import type { ScanImage } from '../types';
 
@@ -26,6 +26,13 @@ interface Scene {
   /** Rows the infrared pass is late by. */
   late?: number;
   flat?: boolean;
+  /** Light through the film, when it is not {@link filmLight}. */
+  light?: (x: number, y: number) => number;
+  /** Infrared noise, as a share of its level. */
+  noise?: number;
+  /** How much of the light a shadow of the holder takes, in both passes. */
+  shadow?: (x: number, y: number) => number;
+  seed?: number;
 }
 
 /** Light through the film alone: a dark half, a light half, and bars. */
@@ -34,18 +41,26 @@ function filmLight(x: number, y: number): number {
   return x > 300 && x < 380 && Math.floor(y / 12) % 2 === 0 ? 0.2 : 0.4;
 }
 
-function scan({ dust = () => 1, leak = 0.035, late = 1, flat = false }: Scene) {
+function scan({
+  dust = () => 1,
+  leak = 0.035,
+  late = 1,
+  flat = false,
+  light = flat ? () => 0.3 : filmLight,
+  noise: infraredNoise = 0.008,
+  shadow = () => 1,
+  seed = 7,
+}: Scene) {
   const colour = new Uint16Array(WIDTH * HEIGHT * 3);
   const truth = new Uint16Array(WIDTH * HEIGHT * 3);
   const infrared = new Uint16Array(WIDTH * HEIGHT * 3);
-  const noise = noiseSource(7);
-  const light = flat ? () => 0.3 : filmLight;
+  const noise = noiseSource(seed);
   for (let y = 0; y < HEIGHT; y++) {
     for (let x = 0; x < WIDTH; x++) {
       const holder = x < HOLDER;
       const o = (y * WIDTH + x) * 3;
-      const film = holder ? 0.02 : light(x, y);
-      const seen = holder ? 0.15 : light(x, y - late) ** leak;
+      const film = holder ? 0.02 : light(x, y) * shadow(x, y);
+      const seen = holder ? 0.15 : light(x, y - late) ** leak * shadow(x, y);
       for (let c = 0; c < 3; c++) {
         const grain = 1 + 0.06 * noise();
         const clean = (film * grain * 65_535) / (c + 1);
@@ -55,7 +70,7 @@ function scan({ dust = () => 1, leak = 0.035, late = 1, flat = false }: Scene) {
           seen *
           (holder ? 1 : dust(x, y - late)) *
           63_500 *
-          (1 + 0.008 * noise());
+          (1 + infraredNoise * noise());
       }
     }
   }
@@ -125,6 +140,72 @@ describe('removeDust', () => {
     expect(result.repaired).toBe(0);
     expect(result.skipped).toBe(false);
     expect(sameSamples(result.image.rgb, before)).toBe(true);
+  });
+
+  it('leaves clean frames alone beside hard edges, whatever the noise', async () => {
+    // Infrared two rows late and half a step off leaves leak along every edge.
+    const light = (x: number, y: number) =>
+      (x > 200 && y > 40 && (x + y) % 90 < 30) || x < 120 ? 0.04 : 0.45;
+    for (const seed of [1, 2, 3]) {
+      for (const noise of [0.004, 0.016]) {
+        const { colour, infrared } = scan({
+          light,
+          noise,
+          seed,
+          leak: 0.07,
+          late: 1.5,
+        });
+        const { image } = await removeDust(colour, infrared);
+        expect(sameSamples(image.rgb, colour.rgb)).toBe(true);
+      }
+    }
+  });
+
+  it('leaves the rim of the holder alone, and still takes a hair there', async () => {
+    // A slanted rim, nowhere 0.6 mm wide, at the right edge of the frame.
+    const inRim = (x: number, y: number) =>
+      y > 112 && y < 148 && x >= WIDTH - 9 + Math.abs(y - 130) / 5;
+    const hair = (x: number, y: number) =>
+      x > WIDTH - 40 && Math.abs(y - 230) < 2;
+    const { colour, truth, infrared } = scan({
+      shadow: (x, y) => (inRim(x, y) ? 0.1 : 1),
+      dust: (x, y) => (hair(x, y) ? 0.1 : 1),
+    });
+    const { image } = await removeDust(colour, infrared);
+    expect(difference(image, colour, (_, y) => y > 80 && y < 180)).toBe(0);
+    expect(difference(colour, truth, hair)).toBeGreaterThan(2);
+    expect(difference(image, truth, hair)).toBeLessThan(0.2);
+  });
+
+  it('does not take large dust on the densest tone for leak', async () => {
+    // Lumps that fill whole blocks are all there is darker than the sky.
+    const lump = (x: number, y: number) =>
+      Math.hypot((x % 130) - 100, (y % 160) - 80) < 10;
+    const speck = (x: number, y: number) =>
+      Math.hypot((x % 130) - 60, (y % 80) - 40) < 2.5;
+    const { colour, truth, infrared } = scan({
+      light: (x) => (x < 260 ? 0.1 : 0.4),
+      dust: (x, y) => (lump(x, y) ? 0.05 : speck(x, y) ? 0.4 : 1),
+    });
+    const { image, skipped } = await removeDust(colour, infrared);
+    expect(skipped).toBe(false);
+    expect(difference(colour, truth, speck)).toBeGreaterThan(0.8);
+    expect(difference(image, truth, speck)).toBeLessThan(0.2);
+    expect(difference(image, truth, lump)).toBeLessThan(0.3);
+  });
+
+  it('keeps thin strokes that run under specks', async () => {
+    const stroke = (x: number) => x > 200 && x % 30 >= 12 && x % 30 < 17;
+    const speck = (x: number, y: number) =>
+      Math.hypot((x % 30) - 14, (y % 80) - 40) < 4;
+    const { colour, truth, infrared } = scan({
+      light: (x) => (stroke(x) ? 0.1 : 0.4),
+      dust: (x, y) => (speck(x, y) ? 0.4 : 1),
+    });
+    const { image } = await removeDust(colour, infrared);
+    const under = (x: number, y: number) => stroke(x) && speck(x, y);
+    expect(difference(colour, truth, under)).toBeGreaterThan(0.8);
+    expect(difference(image, truth, under)).toBeLessThan(0.25);
   });
 
   it('clears specks, a blob and a hair', async () => {
@@ -201,18 +282,37 @@ describe('removeDust', () => {
     expect(result.image).toBe(colour);
   });
 
-  it('leaves the frame alone when too much of it looks like dust', async () => {
+  it('leaves film alone that blocks a little infrared, such as part silver', async () => {
+    const { colour, infrared } = scan({ leak: 0.15 });
+    expect(await removeDust(colour, infrared)).toMatchObject({
+      repaired: 0,
+      skipped: true,
+    });
+  });
+
+  it('calls a frame too dusty, not skipped, when much of it looks like dust', async () => {
     const { colour, infrared } = scan({
       dust: (x, y) => (x % 12 < 3 && y % 10 < 6 ? 0.6 : 1),
     });
     const result = await removeDust(colour, infrared);
-    expect(result).toMatchObject({ repaired: 0, skipped: true });
+    expect(result).toMatchObject({
+      repaired: 0,
+      skipped: false,
+      tooDusty: true,
+    });
   });
 
-  it('reports progress and stops when asked', async () => {
+  it('reports progress that only grows, and stops when asked', async () => {
     const { colour, infrared } = scan({ dust: dirt });
     const seen: number[] = [];
+    // A slow clock, so that every step reports.
+    let time = 0;
+    const clock = vi
+      .spyOn(performance, 'now')
+      .mockImplementation(() => (time += 31));
     await removeDust(colour, infrared, { onProgress: (f) => seen.push(f) });
+    clock.mockRestore();
+    expect(seen.length).toBeGreaterThan(100);
     expect(seen.at(-1)).toBe(1);
     expect(seen).toEqual(seen.toSorted((a, b) => a - b));
 

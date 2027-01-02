@@ -158,6 +158,8 @@ const DUST_PROBLEMS = {
   cleaning:
     'The scan is good, but dust could not be removed, most likely for lack of memory. Close other tabs or try a lower resolution.',
   stopped: 'You skipped dust removal, so this is the scan without it.',
+  'too-dusty':
+    'Dust was not removed. There is so much on this film that repairing it would cover too much of the picture. Clean the film and scan it again.',
 } satisfies Record<NonNullable<DustReport['problem']>, string>;
 
 /** What dust removal did to a scan. */
