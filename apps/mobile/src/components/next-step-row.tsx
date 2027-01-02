@@ -1,9 +1,10 @@
-import { SymbolView } from 'expo-symbols';
 import type { ComponentProps } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { AppSymbol } from '@/components/app-symbol';
+import type { AppSymbolName } from '@/theme/symbols';
 import { useDimInk, usePhaseHue } from '@/theme/use-phase-accent';
 
-type SymbolName = ComponentProps<typeof SymbolView>['name'];
+type SymbolName = AppSymbolName;
 
 const ROW_CLASS =
   'min-h-11 flex-row items-center gap-3 rounded-xl border-hw border-line bg-surface px-4';
@@ -21,7 +22,7 @@ function RowContent({ symbol, label, detail, chevron }: RowContentProps) {
   const chevronInk = useDimInk('rgba(255,255,255,0.4)');
   return (
     <>
-      <SymbolView name={symbol} size={20} tintColor={hue} />
+      <AppSymbol name={symbol} size={20} tintColor={hue} />
       <Text
         numberOfLines={detail === undefined ? 1 : undefined}
         className={`text-base text-white ${detail === undefined ? 'flex-1' : ''}`}
@@ -37,7 +38,7 @@ function RowContent({ symbol, label, detail, chevron }: RowContentProps) {
         </Text>
       )}
       {chevron ? (
-        <SymbolView name="chevron.right" size={13} tintColor={chevronInk} />
+        <AppSymbol name="chevron.right" size={13} tintColor={chevronInk} />
       ) : null}
     </>
   );

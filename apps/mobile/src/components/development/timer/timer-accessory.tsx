@@ -1,9 +1,9 @@
 import * as Haptics from 'expo-haptics';
 import { router, usePathname } from 'expo-router';
 import { NativeTabs } from 'expo-router/unstable-native-tabs';
-import { SymbolView } from 'expo-symbols';
 import { useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppSymbol } from '@/components/app-symbol';
 import { toHref } from '@/lib/href';
 import {
   accessoryOpenHint,
@@ -61,7 +61,7 @@ function PauseButton({ paused }: { paused: boolean }) {
       className="items-center justify-center active:opacity-60"
       style={styles.button}
     >
-      <SymbolView
+      <AppSymbol
         name={paused ? 'play.fill' : 'pause.fill'}
         size={20}
         tintColor={ink}
@@ -92,7 +92,7 @@ function AccessoryRow({
         className="active:opacity-70"
         style={styles.body}
       >
-        <SymbolView name="timer" size={inline ? 15 : 17} tintColor={hue} />
+        <AppSymbol name="timer" size={inline ? 15 : 17} tintColor={hue} />
         {inline ? null : (
           <Text
             numberOfLines={1}

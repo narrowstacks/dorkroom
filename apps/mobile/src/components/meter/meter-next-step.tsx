@@ -1,5 +1,5 @@
-import { SymbolView } from 'expo-symbols';
 import { Pressable, StyleSheet, Text } from 'react-native';
+import { AppSymbol } from '@/components/app-symbol';
 import { GlassPill } from '@/components/meter/glass-pill';
 import { METER_MAX_FONT_SCALE } from '@/components/meter/over-video';
 
@@ -38,7 +38,7 @@ export function MeterNextStep({
       hitSlop={4}
     >
       <GlassPill style={styles.pill}>
-        <SymbolView name="hourglass" size={16} tintColor="#ffffff" />
+        <AppSymbol name="hourglass" size={16} tintColor="#ffffff" />
         <Text
           maxFontSizeMultiplier={METER_MAX_FONT_SCALE}
           numberOfLines={1}

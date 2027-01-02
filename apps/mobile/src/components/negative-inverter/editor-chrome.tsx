@@ -1,9 +1,10 @@
 import type { NegativeFilmType } from '@dorkroom/logic';
 import * as Haptics from 'expo-haptics';
-import { type SFSymbol, SymbolView } from 'expo-symbols';
 import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { AppSymbol } from '@/components/app-symbol';
 import { GlassCard } from '@/components/glass-card';
+import type { AppSymbolName } from '@/theme/symbols';
 import { useSelectedInk } from '@/theme/use-phase-accent';
 import { EditorButton } from './editor-button';
 import { CHROME_TEXT_SCALE } from './editor-layout';
@@ -47,7 +48,7 @@ export function FilmTypeToggle({
       >
         {c41 ? 'C-41' : 'B&W'}
       </Text>
-      <SymbolView
+      <AppSymbol
         name="arrow.left.arrow.right"
         size={12}
         tintColor="rgba(255,255,255,0.6)"
@@ -121,7 +122,7 @@ export function HoldButton({
       accessibilityState={{ disabled }}
       className={`h-11 w-11 items-center justify-center rounded-full bg-black/70 active:bg-white ${className}`}
     >
-      <SymbolView
+      <AppSymbol
         name="circle.lefthalf.filled"
         size={20}
         tintColor={disabled ? 'rgba(255,255,255,0.35)' : '#ffffff'}
@@ -132,7 +133,7 @@ export function HoldButton({
 
 export interface ToolButtonProps {
   label: string;
-  icon: SFSymbol;
+  icon: AppSymbolName;
   selected: boolean;
   onPress: () => void;
   className?: string;
@@ -163,7 +164,7 @@ export function ToolButton({
           : 'border-hw border-line bg-surface'
       } ${className}`}
     >
-      <SymbolView
+      <AppSymbol
         name={icon}
         size={16}
         tintColor={selected ? selectedInk : '#ffffff'}

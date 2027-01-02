@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { type Href, Link, router } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { AppSymbol } from '@/components/app-symbol';
 import { groupRowClassName } from '@/components/surface-style';
 import { photoUri } from '@/lib/film-log-photos';
 import {
@@ -103,10 +103,10 @@ export function FrameRow({
     text.located || text.fromMeter ? (
       <View className="flex-row items-center gap-2">
         {text.located ? (
-          <SymbolView name="mappin" size={14} tintColor={glyph} />
+          <AppSymbol name="mappin" size={14} tintColor={glyph} />
         ) : null}
         {text.fromMeter ? (
-          <SymbolView
+          <AppSymbol
             name="camera.metering.center.weighted"
             size={14}
             tintColor={glyph}

@@ -1,4 +1,3 @@
-import { SymbolView } from 'expo-symbols';
 import { useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
@@ -7,6 +6,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { AppSymbol } from '@/components/app-symbol';
 import { Button } from '@/components/button';
 import { requestFrameLocation } from '@/lib/frame-location';
 import {
@@ -105,7 +105,7 @@ export function FrameLocationField({
     const spoken = accuracy ? `${text}, ${accuracy}` : text;
     return (
       <View className="min-h-11 flex-row items-center gap-3 rounded-xl border-hw border-line bg-surface px-4">
-        <SymbolView name="location.fill" size={20} tintColor={hue} />
+        <AppSymbol name="location.fill" size={20} tintColor={hue} />
         <Text
           accessibilityLabel={`Location: ${spoken}`}
           className="flex-1 text-base text-white"
@@ -137,7 +137,7 @@ export function FrameLocationField({
         accessibilityState={{ busy: finding }}
         className="min-h-11 flex-row items-center gap-3 rounded-xl border-hw border-line bg-surface px-4 active:opacity-80"
       >
-        <SymbolView name="location" size={20} tintColor={hue} />
+        <AppSymbol name="location" size={20} tintColor={hue} />
         <Text className="flex-1 text-base text-white">
           {finding ? 'Finding location…' : 'Add location'}
         </Text>

@@ -1,7 +1,7 @@
 import Slider from '@react-native-community/slider';
-import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { AppSymbol } from '@/components/app-symbol';
 import { usePhaseHue } from '@/theme/use-phase-accent';
 import {
   type AdjustmentSpec,
@@ -86,7 +86,7 @@ export function AdjustmentSlider({
           accessibilityState={{ disabled: atDefault }}
           className="min-h-11 min-w-11 items-center justify-center rounded-full border-hw border-line bg-surface active:opacity-70"
         >
-          <SymbolView
+          <AppSymbol
             name="arrow.uturn.backward"
             size={16}
             tintColor={atDefault ? 'rgba(255,255,255,0.3)' : '#ffffff'}

@@ -1,6 +1,6 @@
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { Fragment } from 'react';
 import { Text, useWindowDimensions, View } from 'react-native';
+import { AppSymbol } from '@/components/app-symbol';
 import { Button } from '@/components/button';
 import { FrameMapThumbnail } from '@/components/film-log/frame-map-thumbnail';
 import { Surface } from '@/components/surface';
@@ -17,6 +17,7 @@ import {
   stacksSummary,
 } from '@/lib/roll-summary';
 import type { RollStatus } from '@/schemas/film-log.schema';
+import type { AppSymbolName } from '@/theme/symbols';
 import { useDimInk, usePhaseHue } from '@/theme/use-phase-accent';
 
 // A glyph per state, so the track never rests on colour alone (under
@@ -25,7 +26,7 @@ const STEP_SYMBOL = {
   done: 'checkmark.circle.fill',
   current: 'circle.inset.filled',
   upcoming: 'circle',
-} satisfies Record<LifecycleStepState, SymbolViewProps['name']>;
+} satisfies Record<LifecycleStepState, AppSymbolName>;
 
 /** In camera, Shot, Developed, with the roll's step marked. One VoiceOver
  * element; a column at the accessibility text sizes. */
@@ -56,7 +57,7 @@ function LifecycleTrack({
               <View className="h-px min-w-2 flex-1 bg-edge" />
             ) : null}
             <View className="shrink flex-row items-center gap-2">
-              <SymbolView
+              <AppSymbol
                 name={STEP_SYMBOL[step.state]}
                 size={lifecycleGlyphSize(fontScale)}
                 tintColor={ink}

@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppSymbol } from '@/components/app-symbol';
 import { BottomSheet } from '@/components/bottom-sheet';
 import { GlassPill } from '@/components/meter/glass-pill';
 import { METER_MAX_FONT_SCALE } from '@/components/meter/over-video';
@@ -29,7 +29,7 @@ export function MeterRollPill() {
         accessibilityLabel={`Logging to ${label}. Tap to change roll.`}
       >
         <GlassPill style={styles.pill}>
-          <SymbolView name="film.fill" size={15} tintColor="#ffffff" />
+          <AppSymbol name="film.fill" size={15} tintColor="#ffffff" />
           <Text
             maxFontSizeMultiplier={METER_MAX_FONT_SCALE}
             style={styles.pillText}
@@ -37,7 +37,7 @@ export function MeterRollPill() {
           >
             {label}
           </Text>
-          <SymbolView
+          <AppSymbol
             name="chevron.down"
             size={11}
             tintColor="rgba(255,255,255,0.5)"
