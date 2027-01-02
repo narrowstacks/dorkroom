@@ -737,8 +737,15 @@ async function runPass(
     onFraction: (fraction) => report('scanning', fraction),
   });
   report('returning');
-  // The next scan checks this again, so it cannot spoil a finished one.
-  await run.waitForHome().catch(() => false);
+  // A finished picture is kept either way, and the next scan checks again.
+  const home = await run.waitForHome().catch(() => false);
+  if (!raw && !home) {
+    await run.halt();
+    throw new ScannerFault(
+      'not-home',
+      'The scan was stopped, but the film carriage did not get home.'
+    );
+  }
   if (!raw) throw new DOMException('The scan was stopped.', 'AbortError');
   return raw;
 }
