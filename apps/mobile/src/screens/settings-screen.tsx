@@ -11,6 +11,13 @@ import { useSaveMeterPhotosToLibrary } from '@/lib/photo-settings';
 import { useCuesInSilentMode } from '@/lib/timer/timer-settings';
 import { PhaseProvider } from '@/theme/phase-context';
 
+const REPO_URL = 'https://github.com/narrowstacks/dorkroom';
+const PRIVACY_URL = 'https://dorkroom.art/privacy';
+// Questions go to GitHub Discussions, the channel CONTRIBUTING.md names.
+const SUPPORT_URL = `${REPO_URL}/discussions`;
+// The repo's AGPLv3 license text. Dependencies carry their own licenses.
+const LICENSES_URL = `${REPO_URL}/blob/main/LICENSE`;
+
 export function SettingsScreen() {
   const version = Constants.expoConfig?.version;
   const [savePhotos, setSavePhotos] = useSaveMeterPhotosToLibrary();
@@ -78,13 +85,32 @@ export function SettingsScreen() {
           footer={version ? `Dorkroom v${version}` : undefined}
         >
           <ToolListRow
+            key="privacy"
+            label="Privacy Policy"
+            accessoryText="›"
+            external
+            onPress={() => Linking.openURL(PRIVACY_URL)}
+          />
+          <ToolListRow
+            key="support"
+            label="Support"
+            accessoryText="›"
+            external
+            onPress={() => Linking.openURL(SUPPORT_URL)}
+          />
+          <ToolListRow
+            key="licenses"
+            label="Open-source licenses"
+            accessoryText="›"
+            external
+            onPress={() => Linking.openURL(LICENSES_URL)}
+          />
+          <ToolListRow
             key="github"
             label="GitHub"
             accessoryText="›"
             external
-            onPress={() =>
-              Linking.openURL('https://github.com/narrowstacks/dorkroom')
-            }
+            onPress={() => Linking.openURL(REPO_URL)}
           />
           <ToolListRow
             key="newsletter"

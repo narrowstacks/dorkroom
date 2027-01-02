@@ -9,6 +9,8 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 
 ### Added
 
+- **Privacy Policy, Support and Open-source licenses in Settings.** Three new rows under About open the privacy policy (now covering this app), the support discussions page and the license text. (refs #537)
+
 - **Ask Search a camera exposure question.** Type "f/8 1/125 to f/2.8", "f/8 1/125 iso 400", "sunny 16 iso 400", "ev 15" or "1/60 f5.6 +2 stops" and the answer appears, with a link that opens Camera Exposure filled in with your settings. (#550)
 
 - **Favorite tools, under your thumb and on the Home Screen.** Long press a tool on the Shoot, Develop or Print screen and choose "Add to favorites"; a favorite shows a small star. Your favorites sit in a row at the bottom of Search, just above the tabs, so the tools you use every session are one tap away while you scroll; with none yet, the row offers "Add favorites". Edit favorites, from that row, puts them in order and adds or removes any tool, Film Log, Recipes and the Process Timer included, up to eight. A new Favorites widget shows four of them on the small size and all eight on the medium size, in your order, and opens the tool you tap. The widget needs the latest app build. (#734)
