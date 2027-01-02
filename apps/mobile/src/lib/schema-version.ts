@@ -54,6 +54,16 @@ function readVersion(raw: string | undefined): number | 'unknown' {
   return /^\d+$/.test(raw) ? Number(raw) : 'unknown';
 }
 
+/** The version of the records in the store, for a file made from them. Text
+ * when a newer build wrote something this one cannot read as a number. */
+export function storedSchemaVersion(
+  store: Pick<StringStore, 'getString'>
+): number | string {
+  const raw = store.getString(SCHEMA_VERSION_KEY);
+  const version = readVersion(raw);
+  return Number.isSafeInteger(version) ? version : (raw ?? 0);
+}
+
 /** Whether a newer build wrote the store, or a version this one cannot read.
  * `openVersionedStore` then leaves it alone; so must anything run before it. */
 export function isFromNewerBuild(store: StringStore): boolean {

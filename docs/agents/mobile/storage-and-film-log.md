@@ -74,6 +74,15 @@
     writes all new values under `pendingCommit` first, and `openFilmLog` finishes
     that write at the next launch before anything reads the log. Never read or
     write a collection before `openFilmLog`, and never drop that key.
+  - A commit that throws has changed nothing, unless `hasPendingCommit` is then
+    true: on a full disk it could neither finish nor go back, and the next launch
+    finishes it. Until then keep everything it needs (photos, safety copy, the
+    `restore-in-progress.json` note); the store is read-only, and
+    `isRestoreUnfinished()` tells that apart from a newer version's log.
+    `cleanUpInterruptedRestore` then does the steps after the commit.
+  - Merging two versions of a roll takes its fields from the later `updatedAt` and
+    the frames of both, by id. Entries of `shots` the app cannot read stay in
+    place: map over `roll.shots`, and use `shotsOf` only to count or look up.
   - Before the write, the old log goes to `film-log-safety/` in documents, and
     photos only it uses stay on disk until Undo, the next restore, or 30 days.
     So a photo file no frame uses is not always an orphan: a cleanup must keep

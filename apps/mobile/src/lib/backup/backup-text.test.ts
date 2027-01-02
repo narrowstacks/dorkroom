@@ -9,6 +9,7 @@ import {
   planWarnings,
   progressText,
   resultText,
+  runFailureText,
   undoQuestion,
 } from './backup-text';
 import { type ImportMode, planImport } from './import-plan';
@@ -124,4 +125,32 @@ it('counts photos from one', () => {
   expect(progressText('backup', 0, 40)).toBe('Adding photo 1 of 40');
   expect(progressText('restore', 40, 40)).toBe('Copying photo 40 of 40');
   expect(progressText('restore', 0, 0)).toBe('Restoring');
+});
+
+it('says when a merge can bring a deleted frame back', () => {
+  const { opened, plan } = example('merge');
+  const { summary } = plan;
+  const combined = { joined: 2, mayReturn: 1 };
+  const changed = { ...plan, summary: { ...summary, combined } };
+  expect(planWarnings(opened, changed)).toContain(
+    '1 frame is only in the older copy of its roll. Merging keeps it, so a frame you deleted may come back.'
+  );
+  expect(planRows(changed)[1]?.detail).toBe(
+    '2 in the backup, 2 in new rolls, 2 new in rolls already here'
+  );
+  expect(
+    resultText({ plan: changed, damagedPhotos: 0, extrasFailed: false })
+  ).toBe('1 roll restored. 2 frames added to rolls that were already here.');
+});
+
+it('never says the log is unchanged when a restore has yet to finish', () => {
+  for (const failure of [
+    'restore-unfinished',
+    'undo-unfinished',
+    'waiting',
+  ] as const) {
+    const text = runFailureText(failure);
+    expect(text).toContain('will finish the next time Dorkroom opens');
+    expect(text).not.toContain('unchanged');
+  }
 });

@@ -11,7 +11,8 @@
 //     first (`photos`), and the counts for the summary screen.
 //   commitLog(store, next)
 //     Writes `next` to the film log store, all of it or none (`journal.ts`).
-//     Throws on a read-only store and when it cannot write.
+//     Throws on a read-only store and when it cannot write; if
+//     `hasPendingCommit` is then true, it finishes at the next start.
 //
 // Rules:
 // - Merge never removes a record. One that is only in the backup is added at
@@ -19,6 +20,12 @@
 //   same content is left alone. The same id with different content keeps the
 //   newer `updatedAt`; records without one (cameras, lenses, your own films,
 //   brands and mounts) keep the phone's.
+// - Two versions of one roll are merged frame by frame (`combineRolls`): the
+//   roll's own fields from the later version, and every frame of both. So a
+//   frame deleted on one side can come back; `combined.mayReturn` counts them.
+//   Frame numbers stay as logged, as everywhere: two frames may share one.
+// - Records on the phone that share an id are told apart as `parseBackup` does
+//   it, so a phone's own backup matches them one by one.
 // - Replace makes the log what the backup holds. Timer presets and favorites
 //   are merged in both modes.
 // - Any number of rolls can be "in camera" at once, in one camera too: that is
@@ -55,7 +62,10 @@ import {
   type ParsedBackup,
   photoNames,
   photoOf,
+  readableShotId,
   shotsOf,
+  uniqueIds,
+  withUniqueShots,
 } from './backup-format';
 import { crc32 } from './crc32';
 import { commitTogether, type JournaledStore } from './journal';
@@ -101,6 +111,14 @@ export interface ImportSummary {
     inBackup: number;
     /** In rolls that will be added. */
     added: number;
+  };
+  /** Merge only: frames of rolls that are on both sides. */
+  combined: {
+    /** Added to the phone's roll. */
+    joined: number;
+    /** Only in the older version of their roll, and kept. They may have been
+     * deleted from the newer one. */
+    mayReturn: number;
   };
   photos: {
     /** Frames in the backup that have a photo. */
@@ -193,6 +211,7 @@ function samePhoto(a: JsonObject, b: JsonObject): boolean {
 class PhotoAssigner {
   readonly copies: PhotoCopy[] = [];
   missing = 0;
+  private readonly planned = new Set<string>();
   private readonly taken: Set<string>;
   private readonly onPhone: ReadonlyMap<string, number>;
   private readonly inArchive: ReadonlyMap<string, number>;
@@ -227,56 +246,71 @@ class PhotoAssigner {
 
   /** Plans the copy when the archive has the file; counts it missing if not. */
   private copy(from: string, to: string): void {
+    // Two frames can share a file, which is copied once.
+    if (this.planned.has(to)) return;
     const size = this.inArchive.get(from);
-    if (size === undefined) this.missing += 1;
-    else this.copies.push({ from, to, size });
+    if (size === undefined) {
+      this.missing += 1;
+      return;
+    }
+    this.planned.add(to);
+    this.copies.push({ from, to, size });
   }
 
   /** The backup's roll as it will be stored: every photo on a name of its
    * own. Frames whose photo the phone has already keep the phone's file. */
   place(roll: JsonObject, phoneRoll: JsonObject | undefined): JsonObject {
-    const shots = shotsOf(roll);
-    if (!shots.some(photoOf)) return roll;
+    const { shots } = roll;
+    if (!Array.isArray(shots) || !shotsOf(roll).some(photoOf)) return roll;
+    const mine = new Map(
+      (phoneRoll ? shotsOf(phoneRoll) : []).map((shot) => [shot.id, shot])
+    );
     return {
       ...roll,
-      shots: shots.map((shot) => {
-        const photo = photoOf(shot);
-        if (!photo) return shot;
-        const from = String(photo.fileName);
-        const mine = phonePhoto(phoneRoll, shot.id, photo);
-        if (mine !== undefined && isSafePhotoName(mine)) {
-          if (!this.onPhone.has(mine)) this.copy(from, mine);
-          return { ...shot, photo: { ...photo, fileName: mine } };
-        }
-        const to = this.freeName(from, `${String(roll.id)}/${String(shot.id)}`);
-        this.copy(from, to);
-        return { ...shot, photo: { ...photo, fileName: to } };
-      }),
+      shots: shots.map((shot) =>
+        isJsonObject(shot)
+          ? this.placeShot(shot, mine.get(shot.id), String(roll.id))
+          : shot
+      ),
     };
   }
 
-  /** For a roll that stays as the phone has it: brings back files the phone
-   * has lost (the log was restored earlier without its photos). */
-  heal(roll: JsonObject, phoneRoll: JsonObject): void {
-    for (const shot of shotsOf(roll)) {
-      const photo = photoOf(shot);
-      if (!photo) continue;
-      const mine = phonePhoto(phoneRoll, shot.id, photo);
-      if (mine === undefined || !isSafePhotoName(mine)) continue;
-      if (!this.onPhone.has(mine)) this.copy(String(photo.fileName), mine);
+  /** One frame of the backup as it will be stored, as `place` does it. */
+  placeShot(
+    shot: JsonObject,
+    phoneShot: JsonObject | undefined,
+    rollId: string
+  ): JsonObject {
+    const photo = photoOf(shot);
+    if (!photo) return shot;
+    const from = String(photo.fileName);
+    const mine = phonePhoto(phoneShot, photo);
+    if (mine !== undefined && isSafePhotoName(mine)) {
+      if (!this.onPhone.has(mine)) this.copy(from, mine);
+      return { ...shot, photo: { ...photo, fileName: mine } };
     }
+    const to = this.freeName(from, `${rollId}/${String(shot.id)}`);
+    this.copy(from, to);
+    return { ...shot, photo: { ...photo, fileName: to } };
+  }
+
+  /** For a frame that stays as the phone has it: brings back a file the phone
+   * has lost (the log was restored earlier without its photos). */
+  heal(shot: JsonObject, phoneShot: JsonObject): void {
+    const photo = photoOf(shot);
+    if (!photo) return;
+    const mine = phonePhoto(phoneShot, photo);
+    if (mine === undefined || !isSafePhotoName(mine)) return;
+    if (!this.onPhone.has(mine)) this.copy(String(photo.fileName), mine);
   }
 }
 
 /** The file name the phone's copy of this frame gives the same photo. */
 function phonePhoto(
-  phoneRoll: JsonObject | undefined,
-  shotId: JsonValue | undefined,
+  phoneShot: JsonObject | undefined,
   photo: JsonObject
 ): string | undefined {
-  if (!phoneRoll) return undefined;
-  const shot = shotsOf(phoneRoll).find((other) => other.id === shotId);
-  const mine = shot && photoOf(shot);
+  const mine = phoneShot && photoOf(phoneShot);
   return mine && samePhoto(mine, photo) && isJsonText(mine.fileName)
     ? mine.fileName
     : undefined;
@@ -284,11 +318,32 @@ function phonePhoto(
 
 // --- Merging -----------------------------------------------------------------
 
+interface PhoneRecord {
+  /** As stored. */
+  raw: JsonObject;
+  /** The same under the id it is known by, when an earlier one has its id. */
+  known: JsonObject;
+}
+
+/** The phone's records under ids of their own, as the log reads them. */
+function phoneRecords(
+  records: readonly JsonObject[],
+  prepare = (record: JsonObject) => record
+): PhoneRecord[] {
+  const ids = uniqueIds(records);
+  return records.flatMap((raw, index) => {
+    const id = ids[index];
+    if (id === undefined) return [];
+    return [{ raw, known: prepare(id === raw.id ? raw : { ...raw, id }) }];
+  });
+}
+
 interface MergeHooks {
-  /** The backup's record as it will be stored. */
-  place?: (record: JsonObject, mine: JsonObject | undefined) => JsonObject;
-  /** The phone's record stays. */
-  keep?: (record: JsonObject, mine: JsonObject) => void;
+  /** A record only the backup has, as it will be stored. */
+  place?: (record: JsonObject) => JsonObject;
+  /** What to store for a record both have; the phone's own object when nothing
+   * changes. By default the later of the two. */
+  combine?: (record: JsonObject, mine: JsonObject) => JsonObject;
   /** Already here under another id. */
   isHere?: (record: JsonObject) => boolean;
 }
@@ -299,12 +354,20 @@ interface Merged {
   counts: CollectionCounts;
 }
 
+const isLater = (record: JsonObject, than: JsonObject): boolean =>
+  changedAt(record) > changedAt(than);
+
 function mergeRecords(
   theirs: readonly JsonObject[],
   mine: readonly JsonObject[],
+  phone: readonly PhoneRecord[],
   schema: RecordSchema,
   damaged: number,
-  { place = (record) => record, keep, isHere }: MergeHooks = {}
+  {
+    place = (record) => record,
+    combine = (record, known) => (isLater(record, known) ? record : known),
+    isHere,
+  }: MergeHooks = {}
 ): Merged {
   const counts: CollectionCounts = {
     inBackup: theirs.length,
@@ -314,31 +377,26 @@ function mergeRecords(
     keptPhone: 0,
     damaged,
   };
-  const byId = new Map<JsonValue | undefined, JsonObject>();
-  for (const record of mine) {
-    if (!byId.has(record.id)) byId.set(record.id, record);
-  }
+  const byId = new Map(phone.map((record) => [record.known.id, record]));
   const replaced = new Map<JsonObject, JsonObject>();
   const added: JsonObject[] = [];
   for (const record of theirs) {
-    const phone = byId.get(record.id);
-    if (!phone) {
+    const match = byId.get(record.id);
+    if (!match) {
       if (isHere?.(record)) {
         counts.same += 1;
         continue;
       }
       counts.added += 1;
-      added.push(place(record, undefined));
-    } else if (meaning(schema, record) === meaning(schema, phone)) {
-      counts.same += 1;
-      keep?.(record, phone);
-    } else if (changedAt(record) > changedAt(phone)) {
-      counts.updated += 1;
-      replaced.set(phone, place(record, phone));
-    } else {
-      counts.keptPhone += 1;
-      keep?.(record, phone);
+      added.push(place(record));
+      continue;
     }
+    const { raw, known } = match;
+    if (meaning(schema, record) === meaning(schema, known)) counts.same += 1;
+    else if (isLater(record, known)) counts.updated += 1;
+    else counts.keptPhone += 1;
+    const next = combine(record, known);
+    if (next !== known) replaced.set(raw, next);
   }
   return {
     records: [
@@ -349,6 +407,161 @@ function mergeRecords(
     counts,
   };
 }
+
+// --- Merging two versions of a roll ------------------------------------------
+
+const isReadable = (shot: JsonValue): boolean =>
+  readableShotId(shot) !== undefined;
+
+/** What makes an entry of `shots` the same one on both sides: a frame's id, or
+ * for what cannot be read, everything it says but its photo's file name. */
+function shotKey(shot: JsonValue): string {
+  const id = readableShotId(shot);
+  if (id !== undefined) return `id ${id}`;
+  if (!isJsonObject(shot)) return `raw ${canonical(shot)}`;
+  const photo = photoOf(shot);
+  return `raw ${canonical(photo ? { ...shot, photo: { ...photo, fileName: null } } : shot)}`;
+}
+
+/** Which version of a frame to keep. Frames have no change date today; one
+ * that carries `updatedAt` on both sides is judged by it, any other by its
+ * roll. */
+function laterShot(
+  ofLaterRoll: JsonValue,
+  ofOther: JsonValue | undefined
+): JsonValue {
+  return isJsonObject(ofLaterRoll) &&
+    isJsonObject(ofOther) &&
+    Number.isFinite(changedAt(ofLaterRoll)) &&
+    isLater(ofOther, ofLaterRoll)
+    ? ofOther
+    : ofLaterRoll;
+}
+
+interface CombinedRolls {
+  /** The phone's own object when nothing changes. */
+  roll: JsonObject;
+  /** Frames the phone did not have. */
+  joined: number;
+  /** Frames the later version does not have. */
+  mayReturn: number;
+}
+
+/** Merges the backup's version of a roll into the phone's. The roll's fields
+ * come from the later version, and so does the order of the frames; a frame
+ * only the other has goes after the one it followed there. */
+function combineRolls(
+  theirs: JsonObject,
+  mine: JsonObject,
+  photos: PhotoAssigner
+): CombinedRolls {
+  const entries = (roll: JsonObject): { key: string; shot: JsonValue }[] =>
+    (Array.isArray(roll.shots) ? roll.shots : []).map((shot) => ({
+      key: shotKey(shot),
+      shot,
+    }));
+  const backupLater = isLater(theirs, mine);
+  const ofMine = entries(mine);
+  const ofTheirs = entries(theirs);
+  const [later, other] = backupLater ? [ofTheirs, ofMine] : [ofMine, ofTheirs];
+  const mineByKey = new Map(ofMine.map(({ key, shot }) => [key, shot]));
+  const theirsByKey = new Map(ofTheirs.map(({ key, shot }) => [key, shot]));
+  const otherByKey = backupLater ? mineByKey : theirsByKey;
+  const laterKeys = new Set(later.map(({ key }) => key));
+
+  /** The entry as it will be stored, with its photo's file accounted for. */
+  const store = (key: string, shot: JsonValue): JsonValue => {
+    const phoneShot = mineByKey.get(key);
+    const backupShot = theirsByKey.get(key);
+    const phoneObject = isJsonObject(phoneShot) ? phoneShot : undefined;
+    // The backup's, unless the phone's is the one to keep. What neither side can
+    // read is the same but for its photo's file name, so the phone's stays.
+    if (phoneShot === undefined || (shot === backupShot && isReadable(shot))) {
+      return isJsonObject(shot)
+        ? photos.placeShot(shot, phoneObject, String(theirs.id))
+        : shot;
+    }
+    if (phoneObject && isJsonObject(backupShot)) {
+      photos.heal(backupShot, phoneObject);
+    }
+    return shot === backupShot ? phoneShot : shot;
+  };
+
+  const start = '';
+  const following = new Map<string, JsonValue[]>();
+  let after = start;
+  let mayReturn = 0;
+  for (const { key, shot } of other) {
+    if (laterKeys.has(key)) {
+      after = key;
+      continue;
+    }
+    if (isReadable(shot)) mayReturn += 1;
+    const list = following.get(after) ?? [];
+    list.push(store(key, shot));
+    following.set(after, list);
+  }
+  const takeFollowing = (key: string): JsonValue[] => {
+    const list = following.get(key) ?? [];
+    following.delete(key);
+    return list;
+  };
+  const shots = takeFollowing(start);
+  for (const { key, shot } of later) {
+    shots.push(store(key, laterShot(shot, otherByKey.get(key))));
+    shots.push(...takeFollowing(key));
+  }
+  const unchanged =
+    !backupLater &&
+    shots.length === ofMine.length &&
+    shots.every((shot, index) => shot === ofMine[index]?.shot);
+  return {
+    roll: unchanged ? mine : { ...(backupLater ? theirs : mine), shots },
+    joined: ofTheirs.filter(
+      ({ key, shot }) => !mineByKey.has(key) && isReadable(shot)
+    ).length,
+    mayReturn,
+  };
+}
+
+interface MergedPresets {
+  presets: RawCollection;
+  counts: CollectionCounts;
+}
+
+/** Adds the timer presets in `theirs` to `mine`, as a restore does. */
+function mergePresets(
+  theirs: RawCollection,
+  mine: RawCollection,
+  damaged = 0
+): MergedPresets {
+  const { records, counts } = mergeRecords(
+    theirs.records,
+    mine.records,
+    phoneRecords(mine.records),
+    timerPresetSchema,
+    damaged
+  );
+  return {
+    presets: { records, quarantine: union(mine.quarantine, theirs.quarantine) },
+    counts,
+  };
+}
+
+const mergeFavorites = (
+  theirs: readonly string[],
+  mine: readonly string[]
+): string[] =>
+  theirs.reduce<string[]>((list, id) => addFavorite(list, id), [...mine]);
+
+export type Extras = Pick<PhoneState, 'timerPresets' | 'favoriteToolIds'>;
+
+/** Timer presets and favorites with a restore's added: for one that finishes
+ * later, when the phone's own may have changed. Adding twice changes nothing. */
+export const mergeExtras = (theirs: Extras, mine: Extras) => ({
+  timerPresets: mergePresets(theirs.timerPresets, mine.timerPresets).presets,
+  favoriteToolIds: mergeFavorites(theirs.favoriteToolIds, mine.favoriteToolIds),
+});
 
 const nameOf = (record: JsonObject): string =>
   isJsonText(record.name) ? record.name : '';
@@ -414,10 +627,20 @@ export function planImport({
     const id = mountIds.get(record.mountId);
     return id === undefined ? record : { ...record, mountId: id };
   };
+  const known = perCollection((key) =>
+    phoneRecords(mine[key], key === 'rolls' ? withUniqueShots : undefined)
+  );
+  let joined = 0;
+  let mayReturn = 0;
   const hooks: Partial<PerCollection<MergeHooks>> = {
     rolls: {
-      place: (roll, phoneRoll) => assigner.place(roll, phoneRoll),
-      keep: (roll, phoneRoll) => assigner.heal(roll, phoneRoll),
+      place: (roll) => assigner.place(roll, undefined),
+      combine: (roll, phoneRoll) => {
+        const combined = combineRolls(roll, phoneRoll, assigner);
+        joined += combined.joined;
+        mayReturn += combined.mayReturn;
+        return combined.roll;
+      },
     },
     customMounts: { isHere: (mount) => mountIds.has(mount.id) },
     // A camera stores its brand as text, so a brand here under the same name
@@ -440,6 +663,7 @@ export function planImport({
     mergeRecords(
       theirs[key],
       mode === 'merge' ? mine[key] : [],
+      mode === 'merge' ? known[key] : [],
       SCHEMAS[key],
       backup.damaged[key].length,
       mode === 'merge'
@@ -449,7 +673,7 @@ export function planImport({
               place: (roll) =>
                 assigner.place(
                   roll,
-                  mine.rolls.find((other) => other.id === roll.id)
+                  known.rolls.find((other) => other.known.id === roll.id)?.known
                 ),
             }
           : undefined
@@ -464,26 +688,23 @@ export function planImport({
     ),
   }));
 
-  const presets = mergeRecords(
-    backup.timerPresets.records,
-    phone.timerPresets.records,
-    timerPresetSchema,
+  const { presets: timerPresets, counts: presetCounts } = mergePresets(
+    backup.timerPresets,
+    phone.timerPresets,
     backup.damagedPresets
   );
-  const timerPresets: RawCollection = {
-    records: presets.records,
-    quarantine: union(
-      phone.timerPresets.quarantine,
-      backup.timerPresets.quarantine
-    ),
-  };
-  const favoriteToolIds = backup.favoriteToolIds.reduce<string[]>(
-    (list, id) => addFavorite(list, id),
-    [...phone.favoriteToolIds]
+  const favoriteToolIds = mergeFavorites(
+    backup.favoriteToolIds,
+    phone.favoriteToolIds
   );
 
   const nextIds = new Set(next.rolls.records.map((roll) => roll.id));
-  const removed = mine.rolls.filter((roll) => !nextIds.has(roll.id));
+  const removed =
+    mode === 'merge'
+      ? []
+      : known.rolls.flatMap((roll) =>
+          nextIds.has(roll.known.id) ? [] : [roll.raw]
+        );
   const sharedBefore = sharedCameraIds(mine.rolls);
   const stillUsed = new Set(photoNames(next.rolls.records));
   const bytes = assigner.copies.reduce((sum, photo) => sum + photo.size, 0);
@@ -496,12 +717,13 @@ export function planImport({
     favoriteToolIds,
     summary: {
       collections: perCollection((key) => merged[key].counts),
-      timerPresets: presets.counts,
+      timerPresets: presetCounts,
       favoritesAdded: favoriteToolIds.length - phone.favoriteToolIds.length,
       frames: {
         inBackup: frameCount(backup.records.rolls),
         added: frameCount(merged.rolls.added),
       },
+      combined: { joined, mayReturn },
       photos: {
         inBackup: photoNames(backup.records.rolls).length,
         toCopy: assigner.copies.length,

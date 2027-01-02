@@ -374,3 +374,197 @@ it('commitLog stores what a snapshot then reads back', () => {
   expect(snapshotLog(store)).toEqual(plan.next);
   expect(store.getString('schemaVersion')).toBe('1');
 });
+
+describe('two versions of one roll', () => {
+  const merge = (
+    phoneRolls: JsonObject[],
+    backupRolls: JsonObject[],
+    files: { phone?: string[]; archive?: string[] } = {}
+  ) => {
+    const input = {
+      backup: backupOf({ rolls: backupRolls }),
+      archivePhotos: sizes(...(files.archive ?? [])),
+      mode: 'merge',
+    } as const;
+    const plan = planImport({
+      ...input,
+      phone: phoneWith(
+        { rolls: phoneRolls },
+        { photoFiles: sizes(...(files.phone ?? [])) }
+      ),
+    });
+    const again = planImport({
+      ...input,
+      phone: {
+        ...phoneWith(),
+        log: plan.next,
+        photoFiles: sizes(
+          ...(files.phone ?? []),
+          ...plan.photos.map((copy) => copy.to)
+        ),
+      },
+    });
+    // Whatever the two versions are, a second merge has nothing to do.
+    expect(again.hasChanges).toBe(false);
+    expect(again.next).toEqual(plan.next);
+    return plan;
+  };
+  const framesOf = (plan: ReturnType<typeof merge>) =>
+    plan.next.rolls.records[0]?.shots;
+
+  const common = shot('a');
+  const early = roll('r', {
+    notes: 'early',
+    shots: [common, shot('b', { frameNumber: 2, notes: 'early' })],
+  });
+  const late = roll('r', {
+    notes: 'late',
+    updatedAt: later,
+    shots: [common, shot('c', { frameNumber: 2, notes: 'late' })],
+  });
+
+  it.each([
+    ['the backup', early, late],
+    ['the phone', late, early],
+  ])('keep the frames of both when %s is later', (_, mine, theirs) => {
+    const plan = merge([mine], [theirs]);
+    const merged = plan.next.rolls.records[0];
+    expect(merged).toMatchObject({ notes: 'late', updatedAt: later });
+    // Two frames may share a number, as when they are logged by hand.
+    expect(merged?.shots).toEqual([
+      common,
+      shot('b', { frameNumber: 2, notes: 'early' }),
+      shot('c', { frameNumber: 2, notes: 'late' }),
+    ]);
+    expect(plan.summary.combined).toEqual({ joined: 1, mayReturn: 1 });
+  });
+
+  it('take a frame both have from the later roll, or by its own date', () => {
+    const plan = merge(
+      [
+        roll('r', {
+          shots: [
+            shot('x', { notes: 'early' }),
+            shot('y', { notes: 'edited last', updatedAt: later }),
+          ],
+        }),
+      ],
+      [
+        roll('r', {
+          updatedAt: later,
+          shots: [
+            shot('x', { notes: 'late' }),
+            shot('y', { notes: 'older', updatedAt: '2026-05-02T00:00:00Z' }),
+          ],
+        }),
+      ]
+    );
+    expect(framesOf(plan)).toEqual([
+      shot('x', { notes: 'late' }),
+      shot('y', { notes: 'edited last', updatedAt: later }),
+    ]);
+    expect(plan.summary.combined).toEqual({ joined: 0, mayReturn: 0 });
+  });
+
+  it('put a frame back where it was', () => {
+    const [one, two, three] = ['1', '2', '3'].map((id) => shot(id));
+    const plan = merge(
+      [roll('r', { updatedAt: later, shots: [one ?? null, three ?? null] })],
+      [roll('r', { shots: [one ?? null, two ?? null, three ?? null] })]
+    );
+    expect(framesOf(plan)).toEqual([one, two, three]);
+  });
+
+  it.each([true, false])(
+    'keep the photos of kept frames (backup later: %s)',
+    (backupLater) => {
+      const mine = shot('m', { photo: photo('same.jpg') });
+      const theirs = shot('t', { photo: photo('same.jpg', later) });
+      const plan = merge(
+        [roll('r', { shots: [mine], updatedAt: backupLater ? '' : later })],
+        [roll('r', { shots: [theirs], updatedAt: backupLater ? later : '' })],
+        { phone: ['same.jpg'], archive: ['same.jpg'] }
+      );
+      const names = photoNames(plan.next.rolls.records);
+      expect(new Set(names).size).toBe(2);
+      expect(names).toContain('same.jpg');
+      expect(plan.photos).toHaveLength(1);
+      expect(names).toContain(plan.photos[0]?.to);
+      expect(plan.droppedPhotos).toEqual([]);
+    }
+  );
+
+  it.each([true, false])(
+    'lose nothing that is not a frame (backup later: %s)',
+    (backupLater) => {
+      const damaged = { id: 1, photo: { fileName: 'x.jpg' } };
+      const plan = merge(
+        [
+          roll('r', {
+            shots: [null, shot('a'), 'mine'],
+            updatedAt: backupLater ? '' : later,
+          }),
+        ],
+        [
+          roll('r', {
+            shots: [null, shot('a', { photo: photo('y.jpg') }), damaged, 7],
+            updatedAt: backupLater ? later : '',
+          }),
+        ],
+        { phone: ['x.jpg'], archive: ['x.jpg', 'y.jpg'] }
+      );
+      const shots = framesOf(plan);
+      expect(shots).toHaveLength(5);
+      expect(shots).toEqual(expect.arrayContaining([null, 'mine', 7]));
+    }
+  );
+
+  it('keep what is not a frame in a roll with photos that is new here', () => {
+    const shots = [null, shot('a', { photo: photo('a.jpg') }), 7];
+    const plan = merge([], [roll('r', { shots })], { archive: ['a.jpg'] });
+    expect(framesOf(plan)).toEqual(shots);
+  });
+});
+
+describe('a phone\u2019s own backup', () => {
+  it('changes nothing, whatever ids its records share', () => {
+    const at = '2026-05-01T10:00:00.000Z';
+    const log = {
+      rolls: [
+        roll('r', { notes: 'A' }),
+        roll('r', { notes: 'A' }),
+        roll('r', {
+          notes: 'B',
+          updatedAt: later,
+          shots: [
+            shot('s', { photo: photo('one.jpg') }),
+            shot('s', { photo: photo('two.jpg') }),
+            shot('s', { photo: photo('two.jpg') }),
+            null,
+            null,
+          ],
+        }),
+        roll('r-2'),
+      ],
+      cameras: [camera('c'), camera('c', { name: 'B' })],
+      customMounts: [
+        { id: 'm', name: 'One', createdAt: at },
+        { id: 'm', name: 'Two', createdAt: at },
+      ],
+    };
+    const presets = [timerPreset, { ...timerPreset, name: 'Other' }];
+    const plan = planImport({
+      backup: backupOf(log, { timerPresets: presets }),
+      phone: phoneWith(log, {
+        photoFiles: sizes('one.jpg', 'two.jpg'),
+        timerPresets: { records: presets, quarantine: [] },
+      }),
+      archivePhotos: sizes('one.jpg', 'two.jpg'),
+      mode: 'merge',
+    });
+    expect(plan.hasChanges).toBe(false);
+    expect(plan.next).toEqual(phoneWith(log).log);
+    expect(plan.photos).toEqual([]);
+    expect(plan.summary.collections.rolls).toMatchObject({ added: 0 });
+  });
+});

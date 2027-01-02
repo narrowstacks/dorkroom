@@ -8,14 +8,19 @@
 //   2. Save the log as it is to the safety file, in the backup's own format.
 //   3. Write the new log in one step (`journal.ts`).
 //   4. Merge timer presets and favorites, and tidy up.
+// On a full disk step 3 can stop half way with no room to go back either. The
+// journal then finishes it at the next start, so everything it needs stays (the
+// photos, the safety file, the note) and `cleanUpInterruptedRestore` does step 4.
 // Undo puts the safety file's log back. Photos only the old log used are kept
 // until then, or until the next restore, or for `UNDO_DAYS`.
 import { strToU8 } from 'fflate';
 import { COLLECTION_KEYS, perCollection } from '@/lib/film-log-collections';
+import { storedSchemaVersion } from '@/lib/schema-version';
 import {
   isJsonObject,
   isJsonText,
   isReadOnly,
+  type JsonObject,
   type JsonValue,
   type RawCollection,
 } from '@/lib/stored-collection';
@@ -38,10 +43,12 @@ import {
   commitLog,
   type ImportMode,
   type ImportPlan,
+  mergeExtras,
   type PhoneState,
   planImport,
 } from './import-plan';
 import { inTurn } from './in-turn';
+import { hasPendingCommit, settledReader } from './journal';
 import type { BackupDevice, FileFolder, OpenSource } from './ports';
 import {
   createZipWriter,
@@ -71,7 +78,12 @@ export type RunFailure =
   | 'no-space'
   /** The log changed while the photos were being copied. */
   | 'log-changed'
-  | 'no-undo';
+  | 'no-undo'
+  /** Saved, but not finished: it finishes the next time the app opens. */
+  | 'restore-unfinished'
+  | 'undo-unfinished'
+  /** An earlier restore or undo is still in that state. */
+  | 'waiting';
 
 export class BackupRunError extends Error {
   readonly failure: RunFailure;
@@ -95,9 +107,15 @@ export interface RunProgress {
 
 // --- Backing up ----------------------------------------------------------------
 
+/** Throws when the log cannot be written to, saying which reason it is. */
+function assertWritable(log: BackupDevice['log']): void {
+  if (!isReadOnly(log)) return;
+  throw new BackupRunError(hasPendingCommit(log) ? 'waiting' : 'read-only');
+}
+
 export function readPhone(device: BackupDevice): PhoneState {
   return {
-    log: snapshotLog(device.log),
+    log: snapshotLog(settledReader(device.log)),
     timerPresets: device.timerPresets.read(),
     favoriteToolIds: device.favorites.read(),
     photoFiles: device.photos.list(),
@@ -112,6 +130,7 @@ function build(
   return buildBackup({
     ...phone,
     includePhotos,
+    schemaVersion: storedSchemaVersion(settledReader(device.log)),
     appVersion: device.appVersion,
     createdAt: device.now().toISOString(),
   });
@@ -378,8 +397,12 @@ export interface RestoreResult {
   extrasFailed: boolean;
 }
 
+const logChecksum = (log: LogSnapshot): number =>
+  crc32(strToU8(JSON.stringify(log)));
+
 /** Restores an opened backup. Throws with the log untouched: a
- * `BackupRunError`, an abort, or a file or storage error. */
+ * `BackupRunError`, an abort, or a file or storage error. The exception is the
+ * failure `restore-unfinished`: the next start completes that restore. */
 export async function runRestore(
   opened: OpenedBackup,
   file: OpenSource,
@@ -388,7 +411,7 @@ export async function runRestore(
   { signal, pause, onProgress }: RunOptions = {}
 ): Promise<RestoreResult> {
   const { log, photos, safety } = device;
-  if (isReadOnly(log)) throw new BackupRunError('read-only');
+  assertWritable(log);
   await cleanUpInterruptedRestore(device);
   const phone = readPhone(device);
   const plan = planRestore(opened, mode, phone);
@@ -409,7 +432,19 @@ export async function runRestore(
       throw new BackupRunError('log-changed');
     }
   };
-  await safety.writeText(PENDING_FILE, JSON.stringify({ created, before }));
+  await safety.writeText(
+    PENDING_FILE,
+    JSON.stringify({
+      created,
+      before,
+      // For a restore that the next start has to finish.
+      logBefore: logChecksum(phone.log),
+      logAfter: logChecksum(plan.next),
+      timerPresets: plan.timerPresets.records,
+      timerPresetsQuarantine: plan.timerPresets.quarantine,
+      favoriteToolIds: plan.favoriteToolIds,
+    })
+  );
   try {
     damagedPhotos = await copyPhotos(opened, file, plan, photos, {
       signal,
@@ -440,6 +475,9 @@ export async function runRestore(
     assertUnchanged();
     commitLog(log, plan.next);
   } catch (error) {
+    if (hasPendingCommit(log)) {
+      throw new BackupRunError('restore-unfinished');
+    }
     for (const name of created) photos.remove(name);
     if (safetyWritten) {
       if (earlier) {
@@ -613,36 +651,66 @@ export async function getUndo(
   };
 }
 
-/** Puts the log back as it was before the last restore. Throws with the log
- * untouched. */
-export async function undoRestore(device: BackupDevice): Promise<void> {
-  const { log, photos, safety } = device;
-  if (isReadOnly(log)) throw new BackupRunError('read-only');
-  const copy = await readSafety(safety);
-  if (!copy) throw new BackupRunError('no-undo');
-  const { state, undo } = copy;
-  const now = snapshotLog(log);
-  const previous: LogSnapshot = perCollection((key) => ({
-    records: state.log[key].records,
+/** The log Undo leaves: the one from before the restore. */
+const logBefore = (copy: SafetyCopy, now: LogSnapshot): LogSnapshot =>
+  perCollection((key) => ({
+    records: copy.state.log[key].records,
     // Unreadable records are only ever added to, here as everywhere.
     quarantine: [
-      ...new Set([...state.log[key].quarantine, ...now[key].quarantine]),
+      ...new Set([...copy.state.log[key].quarantine, ...now[key].quarantine]),
     ],
   }));
-  commitLog(log, previous);
+
+/** Puts the log back as it was before the last restore. Throws with the log
+ * untouched, except for the failure `undo-unfinished`: the next start completes
+ * that undo. */
+export async function undoRestore(device: BackupDevice): Promise<void> {
+  const { log, safety } = device;
+  assertWritable(log);
+  const copy = await readSafety(safety);
+  if (!copy) throw new BackupRunError('no-undo');
+  // For an undo that the next start has to finish.
+  const photosNow = photoNames(snapshotLog(log).rolls.records);
+  await safety.writeText(
+    PENDING_FILE,
+    JSON.stringify({ undo: true, photos: photosNow })
+  );
+  const now = snapshotLog(log);
+  try {
+    commitLog(log, logBefore(copy, now));
+  } catch (error) {
+    if (hasPendingCommit(log)) {
+      throw new BackupRunError('undo-unfinished');
+    }
+    safety.remove(PENDING_FILE);
+    throw error;
+  }
+  finishUndo(device, copy, photoNames(now.rolls.records));
+}
+
+/** What is left to undo once the log itself is back. */
+function finishUndo(
+  device: BackupDevice,
+  { state, undo }: SafetyCopy,
+  photosInLog: readonly string[]
+): void {
+  const { safety } = device;
   device.timerPresets.write(state.timerPresets);
   device.favorites.write([...state.favoriteToolIds]);
   // The restored photos go, and so do those of frames added since.
   removeUnused(
-    photos,
-    [...undo.created, ...photoNames(now.rolls.records)],
-    previous
+    device.photos,
+    [...undo.created, ...photosInLog],
+    snapshotLog(device.log)
   );
   safety.remove(SAFETY_FILE);
+  safety.remove(PENDING_FILE);
 }
 
-/** Clears up after a restore the app was closed in. Cheap when there is
- * nothing to do; runs at app start and before a restore. */
+/** Finishes or clears up after a restore or an undo the app was closed in, or
+ * that had no room to finish. Cheap when there is nothing to do; runs at app
+ * start and before a restore. Throws, to be tried again at the next start, when
+ * the timer presets or favorites cannot be written. */
 export async function cleanUpInterruptedRestore(
   device: BackupDevice
 ): Promise<void> {
@@ -655,16 +723,46 @@ export async function cleanUpInterruptedRestore(
     // Unreadable: it was being written, so no photo had been copied yet.
   }
   if (isJsonObject(pending)) {
-    const state = readState(device);
-    removeUnused(photos, textsIn(pending.created), state.log);
-    // The log is as it was before that restore, so there is nothing to undo.
     const copy = await readSafety(safety);
-    if (copy && copy.undo.before === checksum(state)) {
-      removeUnused(photos, copy.undo.dropped, state.log);
-      safety.remove(SAFETY_FILE);
+    const state = readState(device);
+    if (pending.undo === true) {
+      const undone =
+        copy !== undefined &&
+        JSON.stringify(logBefore(copy, state.log)) ===
+          JSON.stringify(state.log);
+      if (undone) finishUndo(device, copy, textsIn(pending.photos));
+    } else {
+      removeUnused(photos, textsIn(pending.created), state.log);
+      if (copy && copy.undo.before === checksum(state)) {
+        // The log is as it was before that restore, so there is nothing to undo.
+        removeUnused(photos, copy.undo.dropped, state.log);
+        safety.remove(SAFETY_FILE);
+      } else if (
+        pending.logAfter !== pending.logBefore &&
+        pending.logAfter === logChecksum(state.log)
+      ) {
+        finishExtras(device, pending);
+      }
     }
   }
   safety.remove(PENDING_FILE);
+}
+
+/** Adds the timer presets and favorites of a restore that the last run of the
+ * app did not get to. */
+function finishExtras(device: BackupDevice, pending: JsonObject): void {
+  const extras = mergeExtras(
+    {
+      timerPresets: collectionFrom(
+        pending.timerPresets,
+        pending.timerPresetsQuarantine
+      ),
+      favoriteToolIds: textsIn(pending.favoriteToolIds),
+    },
+    readState(device)
+  );
+  device.timerPresets.write(extras.timerPresets);
+  device.favorites.write(extras.favoriteToolIds);
 }
 
 /** Whether there is anything worth backing up. */
