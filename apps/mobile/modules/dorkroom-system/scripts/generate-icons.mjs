@@ -74,7 +74,7 @@ async function iconNodes(icon) {
     .default;
 }
 
-async function shapes(icon, color, indent) {
+async function strokePaths(icon, color, indent) {
   const nodes = await iconNodes(icon);
   return nodes
     .map((node) =>
@@ -111,7 +111,7 @@ for (const [name, icon] of Object.entries(ICONS)) {
   android:height="24dp"
   android:viewportWidth="24"
   android:viewportHeight="24">
-${await shapes(icon, '#ffffffff', '  ')}
+${await strokePaths(icon, '#ffffffff', '  ')}
 </vector>
 `
   );
@@ -129,7 +129,7 @@ for (const [name, [icon, color]] of Object.entries(SHORTCUTS)) {
     android:scaleY="1.5"
     android:translateX="36"
     android:translateY="36">
-${await shapes(icon, `@color/${color}`, '    ')}
+${await strokePaths(icon, `@color/${color}`, '    ')}
   </group>
 </vector>
 `;

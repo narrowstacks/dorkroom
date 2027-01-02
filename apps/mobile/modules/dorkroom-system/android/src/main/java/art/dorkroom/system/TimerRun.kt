@@ -101,6 +101,10 @@ internal data class TimerRun(
     return copy(startedAtMs = nowMs - target, positionMs = target, handledMs = target)
   }
 
+  /** Ended now, unless it had already run out. */
+  fun finish(nowMs: Long): TimerRun =
+    if (status == RunStatus.COMPLETED) this else complete(nowMs)
+
   private fun complete(atMs: Long): TimerRun = copy(
     status = RunStatus.COMPLETED,
     positionMs = durationMs,

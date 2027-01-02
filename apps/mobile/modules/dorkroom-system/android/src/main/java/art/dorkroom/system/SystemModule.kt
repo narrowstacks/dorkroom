@@ -46,6 +46,10 @@ class SystemModule : Module() {
       TimerRunner.push(context, plan, baseRev.toLong())
     }
 
+    Function("finishTimer") { baseRev: Double ->
+      TimerRunner.finish(context, baseRev.toLong())
+    }
+
     Function("clearTimer") { baseRev: Double ->
       TimerRunner.clear(context, baseRev.toLong())
     }

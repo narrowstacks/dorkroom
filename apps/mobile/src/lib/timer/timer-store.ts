@@ -28,6 +28,11 @@ export interface TimerStore {
   /** Catch the countdown up to the wall clock. Cheap; call as often as needed. */
   sync: () => void;
   dispatch: (action: TimerAction) => void;
+  /**
+   * Take over a run kept outside the app (Android's, see
+   * `android-run-controller.ts`), as it was at `atMs`.
+   */
+  adopt: (timer: TimerState, atMs: number, presetId: string) => void;
   setSelectedPresetId: (id: string) => void;
   setAlertsDenied: (denied: boolean) => void;
 }
@@ -76,6 +81,11 @@ export function createTimerStore(
       if (next !== snapshot.timer) {
         commit({ ...snapshot, timer: next, anchorMs });
       }
+    },
+    adopt: (timer, atMs, presetId) => {
+      anchorMs = atMs;
+      commit({ ...snapshot, timer, selectedPresetId: presetId, anchorMs });
+      sync();
     },
     setSelectedPresetId: (id) => {
       if (id !== snapshot.selectedPresetId) {

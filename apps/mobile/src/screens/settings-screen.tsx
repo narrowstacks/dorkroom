@@ -9,6 +9,10 @@ import { ToolListRow } from '@/components/tool-list-row';
 import { useMeasurementUnit } from '@/hooks/use-measurement-unit';
 import { useSaveMeterPhotosToLibrary } from '@/lib/photo-settings';
 import { useCuesInSilentMode } from '@/lib/timer/timer-settings';
+import {
+  HAS_SILENT_MODE_SETTING,
+  TIMER_SOUND_FOOTER,
+} from '@/lib/timer/timer-sound-copy';
 import { PhaseProvider } from '@/theme/phase-context';
 
 const REPO_URL = 'https://github.com/narrowstacks/dorkroom';
@@ -47,10 +51,7 @@ export function SettingsScreen() {
           </View>
         </LabeledGroup>
 
-        <LabeledGroup
-          title="Camera and timer"
-          footer="Timer sounds are off in silent mode by default, so the silent switch mutes the beeps. Alerts while Dorkroom is in the background always follow the switch."
-        >
+        <LabeledGroup title="Camera and timer" footer={TIMER_SOUND_FOOTER}>
           <ToggleRow
             key="photos"
             grouped
@@ -58,13 +59,15 @@ export function SettingsScreen() {
             value={savePhotos}
             onChange={setSavePhotos}
           />
-          <ToggleRow
-            key="cues"
-            grouped
-            label="Timer sounds in silent mode"
-            value={cuesInSilent}
-            onChange={setCuesInSilent}
-          />
+          {HAS_SILENT_MODE_SETTING ? (
+            <ToggleRow
+              key="cues"
+              grouped
+              label="Timer sounds in silent mode"
+              value={cuesInSilent}
+              onChange={setCuesInSilent}
+            />
+          ) : null}
         </LabeledGroup>
 
         <LabeledGroup

@@ -107,3 +107,11 @@ describe('Control Center controls', () => {
     expect(Number(config.expo.ios.deploymentTarget)).toBeGreaterThanOrEqual(18);
   });
 });
+
+describe('Android permissions', () => {
+  it('lists with-android-permissions before expo-audio, so it runs after it', () => {
+    const trim = at('./plugins/with-android-permissions');
+    expect(trim).toBeGreaterThanOrEqual(0);
+    expect(at('expo-audio')).toBeGreaterThan(trim);
+  });
+});

@@ -89,7 +89,23 @@ internal object TimerRunner {
     return reply(next, true)
   }
 
-  /** The app has no run (reset, or it finished in front of the user). */
+  /**
+   * The run ended in the app: the last stage was skipped, or the time ran out in
+   * front of the user. It stays stored, so the widget can say "Done".
+   */
+  @Synchronized
+  fun finish(context: Context, baseRev: Long): String {
+    val state = load(context)
+    if (state.rev != baseRev) return reply(state, false)
+    val run = state.run ?: return reply(state, true)
+    val now = System.currentTimeMillis()
+    val next = State(state.rev + 1, run.advance(now).first.finish(now))
+    save(context, next)
+    apply(context, next.run)
+    return reply(next, true)
+  }
+
+  /** The app has no run: it was reset. */
   @Synchronized
   fun clear(context: Context, baseRev: Long): String {
     val state = load(context)

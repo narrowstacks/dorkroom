@@ -77,6 +77,14 @@
     "vitest": "5.0.5"
   },
   "expo": {
+    "autolinking": {
+      "android": {
+        "exclude": [
+          "expo-notifications",
+          "expo-widgets"
+        ]
+      }
+    },
     "doctor": {
       "reactNativeDirectoryCheck": {
         "exclude": [
