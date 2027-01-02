@@ -4,15 +4,14 @@
 // vitest; its geometry is in components/negative-inverter/live-geometry.ts.
 //
 // Per frame: the camera buffer (a CVPixelBuffer, or an AHardwareBuffer on
-// Android) is wrapped as a Skia GPU
-// texture without a copy, drawn upright and scaled down into an offscreen
+// Android) is wrapped as a Skia GPU texture without a copy, drawn upright and scaled down into an offscreen
 // surface, and copied to the CPU, because GPU objects belong to the thread's
 // GPU context and the stage draws on the UI thread. That copy goes to
 // React, which shows it through the same inversion shader as the editor. When
 // React asks, a smaller copy's pixels go along for statistics.
 //
 // GPU ownership: the frame output runs on a serial dispatch queue, which is
-// not pinned to one OS thread, and RN Skia's Metal context is thread-local.
+// not pinned to one OS thread, and RN Skia's GPU context is thread-local.
 // So every GPU object (texture, surfaces, GPU snapshots) is made and freed
 // within one call here and never cached across frames: a cached surface could
 // meet the next frame's texture on another thread's context. That costs one
