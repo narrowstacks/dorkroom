@@ -13,7 +13,7 @@ import { ACCENT, PHASE_ACCENT } from '@/theme/accents';
 import { RED_LEVEL } from '@/theme/safelight';
 import { agitationSummary } from './agitation';
 import { computeStageSchedule, totalRemainingSeconds } from './engine';
-import type { TimerState } from './types';
+import type { TimerStage, TimerState } from './types';
 
 /** The canonical deep link a tap on the activity opens (the Process Timer). */
 export const LIVE_ACTIVITY_URL = 'dorkroom://develop/recipes/timer';
@@ -120,9 +120,8 @@ export function activityPalette(safelight: boolean): ActivityPalette {
   };
 }
 
-/** What the current stage asks of the user, as short static text. */
-function stageNote(timer: TimerState): string | null {
-  const stage = timer.stages[timer.currentStageIndex];
+/** What a stage asks of the user, as short static text. */
+export function stageNote(stage: TimerStage | undefined): string | null {
   if (!stage) return null;
   if (stage.agitationPattern) {
     const text = agitationSummary(stage.agitationPattern);
@@ -201,7 +200,7 @@ export function buildActivityProps(
     rows,
     hiddenAfter: schedule.length - windowEnd,
     currentRow: index - windowStart,
-    note: completed ? null : stageNote(timer),
+    note: completed ? null : stageNote(timer.stages[timer.currentStageIndex]),
     startMs: Math.round(runStartMs),
     endMs: Math.round(endMs),
     frozenTotalSeconds: status === 'paused' ? Math.round(remainingTotal) : 0,

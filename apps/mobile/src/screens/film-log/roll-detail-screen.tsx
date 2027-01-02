@@ -1,5 +1,5 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { memo, useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Alert, FlatList, Text, View } from 'react-native';
 import { Button } from '@/components/button';
 import {
@@ -9,26 +9,23 @@ import {
 import { developedDateText } from '@/components/film-log/developed-date';
 import { FrameRow } from '@/components/film-log/frame-row';
 import { PhotoViewer } from '@/components/film-log/photo-viewer';
+import { RollHeaderItems } from '@/components/film-log/roll-header-items';
+import { addFramePath, rollMapPath } from '@/components/film-log/roll-paths';
 import { RollSummary } from '@/components/film-log/roll-summary';
-import { useBackdropStyle } from '@/components/gradient-background';
-import { offersSafelightButton } from '@/components/safelight/offer';
-import { SafelightButton } from '@/components/safelight/safelight-button';
-import { useSafelight } from '@/components/safelight/safelight-provider';
 import { SectionLabel } from '@/components/section-label';
 import { TabBarScrollView } from '@/components/tab-bar-scroll-view';
 import { useCameras, useLenses, useRoll } from '@/hooks/use-film-log';
 import { useMeterRoll } from '@/hooks/use-meter-roll';
+import { useScrollBackdrop } from '@/hooks/use-scroll-backdrop';
 import { frameLensName } from '@/lib/camera-lenses';
 import { frameCountLabel } from '@/lib/film-log-list';
 import { rollLabel } from '@/lib/film-log-options';
 import { blockedByNewerFilmLog } from '@/lib/film-log-read-only';
-import { shareRollAsCsv, shareRollAsGpx } from '@/lib/film-log-share';
 import { deleteRoll } from '@/lib/film-log-storage';
 import { framePoints, locatedFrames } from '@/lib/frame-map-items';
-import { loadAppleMaps } from '@/lib/frame-map-native';
 import { thumbnailDots } from '@/lib/frame-map-thumbnail';
 import { frameRowText } from '@/lib/frame-row-text';
-import { cameraDisplayName } from '@/lib/gear-display';
+import { rollCameraName } from '@/lib/gear-display';
 import { toolHref } from '@/lib/home/destination';
 import { toHref } from '@/lib/href';
 import { openToolPath } from '@/lib/open-tool-path';
@@ -37,6 +34,7 @@ import {
   markDevelopedCopy,
   nextLifecycleAction,
 } from '@/lib/roll-lifecycle';
+import { hasRollMap } from '@/lib/roll-map-support';
 import {
   locatedCountLabel,
   noFramesMessage,
@@ -45,96 +43,6 @@ import {
   rollSetupLine,
 } from '@/lib/roll-summary';
 import type { FilmRoll, Shot } from '@/schemas/film-log.schema';
-import { usePhase } from '@/theme/phase-context';
-
-const addFramePath = (rollId: string) =>
-  toHref(`/shoot/film-log/shot?rollId=${encodeURIComponent(rollId)}`);
-const rollMapPath = (rollId: string) =>
-  toHref(`/shoot/film-log/roll-map?rollId=${encodeURIComponent(rollId)}`);
-
-interface RollHeaderItemsProps {
-  rollId: string;
-  hasFrames: boolean;
-  located: boolean;
-  onDelete: () => void;
-}
-
-/**
- * The header's right side: `+` (Add frame) and a More menu, native bar items.
- * They replace the stack's `headerRight`, so the safelight switch the phase
- * stack would put there is added back here while the stack offers it.
- */
-// Memoized: its props change rarely, so a re-render of the page does not
-// re-register the bar items. Its own hooks (phase, safelight) still re-render it.
-const RollHeaderItems = memo(function RollHeaderItems({
-  rollId,
-  hasFrames,
-  located,
-  onDelete,
-}: RollHeaderItemsProps) {
-  const phase = usePhase();
-  const { on } = useSafelight();
-  return (
-    <Stack.Toolbar placement="right">
-      <Stack.Toolbar.Button
-        icon="plus"
-        accessibilityLabel="Add frame"
-        onPress={() => router.push(addFramePath(rollId))}
-      />
-      <Stack.Toolbar.Menu icon="ellipsis" accessibilityLabel="More">
-        <Stack.Toolbar.MenuAction
-          icon="pencil"
-          onPress={() =>
-            router.push(
-              toHref(
-                `/shoot/film-log/roll-form?rollId=${encodeURIComponent(rollId)}`
-              )
-            )
-          }
-        >
-          Edit roll
-        </Stack.Toolbar.MenuAction>
-        {located ? (
-          <Stack.Toolbar.MenuAction
-            icon="map"
-            onPress={() => router.push(rollMapPath(rollId))}
-          >
-            Show map
-          </Stack.Toolbar.MenuAction>
-        ) : null}
-        <Stack.Toolbar.Menu icon="square.and.arrow.up" title="Share">
-          <Stack.Toolbar.MenuAction
-            icon="tablecells"
-            disabled={!hasFrames}
-            subtitle={hasFrames ? undefined : 'Log a frame to export.'}
-            onPress={() => void shareRollAsCsv(rollId)}
-          >
-            Export CSV
-          </Stack.Toolbar.MenuAction>
-          <Stack.Toolbar.MenuAction
-            icon="mappin"
-            disabled={!located}
-            subtitle={
-              located ? undefined : 'Add a location to a frame to export GPX.'
-            }
-            onPress={() => void shareRollAsGpx(rollId)}
-          >
-            Export GPX
-          </Stack.Toolbar.MenuAction>
-        </Stack.Toolbar.Menu>
-        {/* An inline section, so Delete sits apart below a separator. */}
-        <Stack.Toolbar.Menu inline>
-          <Stack.Toolbar.MenuAction icon="trash" destructive onPress={onDelete}>
-            Delete roll
-          </Stack.Toolbar.MenuAction>
-        </Stack.Toolbar.Menu>
-      </Stack.Toolbar.Menu>
-      <Stack.Toolbar.View hidden={!offersSafelightButton(phase, on)}>
-        <SafelightButton />
-      </Stack.Toolbar.View>
-    </Stack.Toolbar>
-  );
-});
 
 /** A roll with no frames: one sentence and the page's one commit. */
 function NoFramesEmptyState({
@@ -155,7 +63,7 @@ function NoFramesEmptyState({
 }
 
 export function RollDetailScreen() {
-  const backdrop = useBackdropStyle();
+  const backdrop = useScrollBackdrop();
   const { rollId } = useLocalSearchParams<{ rollId: string }>();
   const roll = useRoll(rollId);
   const cameras = useCameras();
@@ -227,8 +135,7 @@ export function RollDetailScreen() {
     );
   }
 
-  const camera = cameras.find((c) => c.id === roll.cameraId);
-  const cameraName = camera ? cameraDisplayName(camera) : undefined;
+  const cameraName = rollCameraName(roll, cameras);
   const hasFrames = roll.shots.length > 0;
   const title = rollLabel(roll);
   const action = nextLifecycleAction(roll.status);
@@ -247,7 +154,7 @@ export function RollDetailScreen() {
   // The thumbnail opens the map screen, so it shows only when this build has
   // the map; "Show map" in the menu stays (that screen explains a missing map
   // and still lists the frames).
-  const showThumbnail = located > 0 && loadAppleMaps() !== null;
+  const showThumbnail = located > 0 && hasRollMap();
   const addFrame = () => router.push(addFramePath(roll.id));
   const openMeter = offersMeterShortcut(roll.status)
     ? () => {

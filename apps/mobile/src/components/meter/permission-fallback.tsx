@@ -1,8 +1,8 @@
 import { Linking, Text, View } from 'react-native';
 import { NeutralButton } from '@/components/neutral-button';
 
-/** Shown when camera permission is missing. iOS asks only once, so after a
- * denial the one button that can help opens Settings. */
+/** Shown when camera permission is missing. iOS asks only once and Android
+ * twice, so after that the one button that can help opens Settings. */
 export function PermissionFallback({
   canRequest,
   onRequest,

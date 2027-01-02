@@ -22,7 +22,7 @@ import {
 import { photoUri } from '@/lib/film-log-photos';
 import { addShot, isFilmLogReadOnly } from '@/lib/film-log-storage';
 import { isCommitDisabled } from '@/lib/frame-location-format';
-import { cameraDisplayName } from '@/lib/gear-display';
+import { rollCameraName } from '@/lib/gear-display';
 import {
   buildLoggedShot,
   type FrameReading,
@@ -39,6 +39,7 @@ import type {
   ShotLocationFields,
   ShotPhoto,
 } from '@/schemas/film-log.schema';
+import { SINGLE_LINE_INPUT } from '@/theme/single-line-input';
 import { readoutText } from '@/theme/tokens';
 import { useDimInk, usePhaseHue } from '@/theme/use-phase-accent';
 
@@ -104,8 +105,7 @@ function LogFrameSheetBody({
   const lenses = lensChoices(cameraLenses, []);
   const hue = usePhaseHue();
   const placeholderColor = useDimInk('#71717a');
-  const camera = cameras.find((c) => c.id === roll.cameraId);
-  const cameraName = camera ? cameraDisplayName(camera) : undefined;
+  const cameraName = rollCameraName(roll, cameras);
   const frame = nextFrameNumber(roll.shots);
 
   const [pickedLens, setPickedLens] = useState(() =>
@@ -362,7 +362,7 @@ function LogFrameSheetBody({
             }
             // `text-base` also sets a line height, which draws a one-line
             // input's text below the label's baseline on iOS; 0 unsets it.
-            style={{ lineHeight: 0 }}
+            style={SINGLE_LINE_INPUT}
             className="min-h-11 flex-1 text-base text-white"
           />
         </Pressable>

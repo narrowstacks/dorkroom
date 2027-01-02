@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { Button } from '@/components/button';
+import { ScalingText } from '@/components/scaling-text';
 import { Surface } from '@/components/surface';
 import { useRolls } from '@/hooks/use-film-log';
 import { useMeterRoll } from '@/hooks/use-meter-roll';
@@ -38,7 +39,9 @@ export function HubEmptyState({
   return (
     <Surface compact>
       <View className="flex-row flex-wrap items-center justify-between gap-x-3">
-        <Text className="shrink py-2 text-sm text-ink-60">{state.message}</Text>
+        <ScalingText className="shrink py-2 text-sm text-ink-60">
+          {state.message}
+        </ScalingText>
         {action ? (
           <Button
             variant="plain"

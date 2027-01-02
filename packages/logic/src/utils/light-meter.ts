@@ -40,6 +40,45 @@ export const evFromCameraReading = (
   return ev + calibrationOffset;
 };
 
+/** One frame's exposure as Android's camera2 capture result reports it. A value
+ * the camera left out is null. */
+export interface SensorExposure {
+  /** SENSOR_EXPOSURE_TIME, in nanoseconds. */
+  exposureTimeNs: number | null;
+  /** SENSOR_SENSITIVITY, an ISO value. */
+  sensitivity: number | null;
+  /** CONTROL_POST_RAW_SENSITIVITY_BOOST, in percent: 100 is no boost. */
+  postRawBoost: number | null;
+  /** LENS_APERTURE, an f-number. */
+  aperture: number | null;
+}
+
+/**
+ * Computes scene EV at ISO 100 from a camera2 capture result:
+ * EV = log2(N^2 / t) - log2(ISO / 100), with t in seconds and the ISO being the
+ * sensor's sensitivity times the digital boost the phone added after it.
+ *
+ * Never fills in a value: without an exposure time, a sensitivity and an
+ * aperture the answer is NaN. Only the boost may be missing, because camera2
+ * leaves it out on phones that apply none.
+ */
+export const evFromSensorExposure = ({
+  exposureTimeNs,
+  sensitivity,
+  postRawBoost,
+  aperture,
+}: SensorExposure): number => {
+  if (exposureTimeNs === null || sensitivity === null || aperture === null) {
+    return Number.NaN;
+  }
+  return evFromCameraReading(
+    exposureTimeNs / 1e9,
+    (sensitivity * (postRawBoost ?? 100)) / 100,
+    aperture,
+    0
+  );
+};
+
 /**
  * Returns the median of recent EV samples to damp auto-exposure jitter.
  * Non-finite samples are ignored; returns NaN when no finite samples remain.

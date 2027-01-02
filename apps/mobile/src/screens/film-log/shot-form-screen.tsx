@@ -256,7 +256,8 @@ export function ShotFormScreen() {
     if (!roll || locating || blockedByNewerFilmLog()) return;
     const fields = {
       ...shotFormFields(form, {
-        showBacks,
+        // A deleted camera cannot say whether it has backs.
+        showBacks: showBacks || !camera,
         storedBack: existing?.back,
         source:
           existing?.source ?? (params.source === 'meter' ? 'meter' : 'manual'),

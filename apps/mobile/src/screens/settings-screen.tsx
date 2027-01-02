@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { router } from 'expo-router';
 import { Linking, View } from 'react-native';
 import { UnreadableRecordsGroup } from '@/components/film-log/unreadable-records-group';
 import { LabeledGroup } from '@/components/labeled-group';
@@ -9,7 +10,13 @@ import { ToggleRow } from '@/components/toggle-row';
 import { ToolListRow } from '@/components/tool-list-row';
 import { useMeasurementUnit } from '@/hooks/use-measurement-unit';
 import { useSaveMeterPhotosToLibrary } from '@/lib/photo-settings';
+import { SAFELIGHT_FOOTER } from '@/lib/platform-copy';
+import { LIBRARY_NAME } from '@/lib/save-to-library';
 import { useCuesInSilentMode } from '@/lib/timer/timer-settings';
+import {
+  HAS_SILENT_MODE_SETTING,
+  TIMER_SOUND_FOOTER,
+} from '@/lib/timer/timer-sound-copy';
 import { PhaseProvider } from '@/theme/phase-context';
 
 const REPO_URL = 'https://github.com/narrowstacks/dorkroom';
@@ -33,7 +40,7 @@ export function SettingsScreen() {
       <Screen>
         <LabeledGroup
           title="Units"
-          footer="Applies to Border and Resize. Mat stays in inches for now."
+          footer="Applies to Border, Resize and Mat Cut."
         >
           <View key="unit" className="p-3">
             <SegmentedControl
@@ -43,41 +50,55 @@ export function SettingsScreen() {
               ]}
               value={unit}
               onChange={setUnit}
-              accessibilityHint="Units for lengths in Border and Resize"
+              accessibilityHint="Units for lengths in Border, Resize and Mat Cut"
             />
           </View>
         </LabeledGroup>
 
-        <LabeledGroup
-          title="Camera and timer"
-          footer="Timer sounds are off in silent mode by default, so the silent switch mutes the beeps. Alerts while Dorkroom is in the background always follow the switch."
-        >
+        <LabeledGroup title="Camera and timer" footer={TIMER_SOUND_FOOTER}>
           <ToggleRow
             key="photos"
             grouped
-            label="Also save meter photos to Photos"
+            label={`Also save meter photos to ${LIBRARY_NAME}`}
             value={savePhotos}
             onChange={setSavePhotos}
           />
-          <ToggleRow
-            key="cues"
-            grouped
-            label="Timer sounds in silent mode"
-            value={cuesInSilent}
-            onChange={setCuesInSilent}
-          />
+          {HAS_SILENT_MODE_SETTING ? (
+            <ToggleRow
+              key="cues"
+              grouped
+              label="Timer sounds in silent mode"
+              value={cuesInSilent}
+              onChange={setCuesInSilent}
+            />
+          ) : null}
         </LabeledGroup>
 
-        <LabeledGroup
-          title="Safelight"
-          footer="Turns the app deep red on black and hides the status bar. The keyboard, photo picker, system alerts and sheets stay bright, and camera and photo previews show as bright red images. Not tested as safe for photographic paper. Red light is not safe for film or color paper."
-        >
+        <LabeledGroup title="Safelight" footer={SAFELIGHT_FOOTER}>
           <ToggleRow
             key="safelight"
             grouped
             label="Safelight mode"
             value={safelight.on}
             onChange={safelight.setOn}
+          />
+        </LabeledGroup>
+
+        <LabeledGroup
+          title="Film log"
+          footer="Your film log is only on this phone. A backup is one file you can keep elsewhere and restore on a new phone."
+        >
+          <ToolListRow
+            key="backup"
+            label="Back up film log"
+            accessoryText="›"
+            onPress={() => router.push('/film-log-backup')}
+          />
+          <ToolListRow
+            key="restore"
+            label="Restore film log"
+            accessoryText="›"
+            onPress={() => router.push('/film-log-restore')}
           />
         </LabeledGroup>
 

@@ -107,3 +107,13 @@ describe('Control Center controls', () => {
     expect(Number(config.expo.ios.deploymentTarget)).toBeGreaterThanOrEqual(18);
   });
 });
+
+describe('background audio', () => {
+  it('stays off: beeps play only while the app is open', () => {
+    // On iOS it is a background mode Apple asks about; on Android a service.
+    const audio = config.expo.plugins.find(
+      (p) => Array.isArray(p) && nameOf(p) === 'expo-audio'
+    );
+    expect(JSON.stringify(audio)).toContain('"enableBackgroundPlayback":false');
+  });
+});

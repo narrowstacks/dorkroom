@@ -22,7 +22,7 @@ import {
 } from '@/lib/film-log-options';
 import { blockedByNewerFilmLog } from '@/lib/film-log-read-only';
 import { addRoll, updateRoll } from '@/lib/film-log-storage';
-import { cameraDisplayName } from '@/lib/gear-display';
+import { rollCameraOptions } from '@/lib/gear-display';
 import { rollFormStatusPatch } from '@/lib/roll-lifecycle';
 import type { FilmStock } from '@/schemas/film-log.schema';
 import { usePhaseHue } from '@/theme/use-phase-accent';
@@ -60,8 +60,8 @@ export function RollFormScreen() {
     films.find((f) => f.id === id);
 
   const cameraOptions = useMemo(
-    () => cameras.map((c) => ({ label: cameraDisplayName(c), value: c.id })),
-    [cameras]
+    () => rollCameraOptions(cameras, existing),
+    [cameras, existing]
   );
   const backOptions = useMemo(
     () => (camera?.backs ?? []).map((b) => ({ label: b, value: b })),
@@ -122,7 +122,7 @@ export function RollFormScreen() {
     router.back();
   };
 
-  if (cameras.length === 0) {
+  if (cameras.length === 0 && !existing) {
     return (
       <Screen>
         <Surface className="gap-3">

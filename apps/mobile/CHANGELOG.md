@@ -1,6 +1,6 @@
-# Changelog — Dorkroom Mobile (iOS)
+# Changelog Dorkroom Mobile
 
-All notable changes to the `@dorkroom/mobile` iOS app are documented here.
+All notable changes to the `@dorkroom/mobile` app (iOS and Android) are documented here.
 Web app changes live in the [root CHANGELOG](../../CHANGELOG.md).
 
 This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.DD`.
@@ -8,6 +8,26 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 ## [Unreleased]
 
 ### Added
+
+- **One broken screen no longer takes the app down.** If a screen fails, it says so and offers Try again, and the rest of the app keeps working. Report on GitHub opens a report in your browser with the error and app version filled in; nothing from your film log goes with it, and you can read it before sending. A link to a page the app does not have now offers to open it on dorkroom.art. (#538, #536)
+
+- **An app icon and a dark launch screen.** Dorkroom has its own icon, with dark and tinted versions, and opens on black instead of a white flash, so it is safe to launch in a dim room. (#531)
+
+- **Dorkroom on Android.** The calculators, recipes, Film Log, Process Timer screens and settings now lay out for Android, with Material icons, a tab bar that always shows its labels, and the running timer above it on every tab.
+
+- **Menus and long presses on Android.** The More menu, adding a favorite and every action on a logged frame open as a sheet from the bottom. Back closes the sheet and leaves you on the same screen.
+
+- **A roll's map on Android, drawn on your phone.** Frames with a location show to scale with the same list underneath, and nothing is fetched or sent to draw it. "Open in Maps" hands one place to your map app, and only when you tap it.
+
+- **Process Timer alerts on Android, with the phone locked.** A running timer keeps telling you when a stage is done and when to agitate, with sound and vibration, while the phone is locked or Dorkroom is in the background. A notification shows the current stage counting down and what comes next, with Pause, Resume and Skip. The run comes back if Android closes the app, and its alerts are set again after a restart. Dorkroom asks to send notifications the first time you start a timer; if they are off, the timer screen says so and has a button to turn them on.
+
+- **Home screen widgets on Android.** Add Roll in the camera, Last answers, Process timer and Favorites from your launcher's widget list. They show your roll, your last results, the timer counting down and the tools you picked, and open the matching screen when you tap them. They never show notes, places or photos.
+
+- **App shortcuts and Quick Settings tiles on Android.** Touch and hold the Dorkroom icon for Meter, Border, Exposure and Reciprocity. Quick Settings gains tiles for the light meter, Safelight mode, logging a frame and starting your last timer.
+- **The light meter reads real exposure values on Android.** It takes the exposure time, ISO and aperture your phone's camera used for each frame and works out the light from those. If a camera does not report them, the Meter says so instead of showing a number it cannot stand behind. Calibration is kept for each phone model.
+
+- **The negative inverter on Android.** Pick a photo, including HEIC, or use the live camera, then save the positive to your gallery or share it. Very large photos are opened at a smaller size on phones with less memory, and the export sheet tells you when that happened. Saving to the gallery needs Android 10 or later and live mode Android 9 or later; sharing works on every phone.
+- **Back up your film log, and restore it on any phone.** Back up puts your rolls, frames, cameras, lenses, timer presets, favorites and, if you like, the photos on your frames into one file to keep somewhere safe. Restore reads that file on this phone or a new one, shows what is in it before anything changes, then merges it with your log or replaces it, and you can undo the last restore for 30 days. Find both in Settings, in the Film Log's More menu (Back up takes the place of Export all data), and Restore on an empty Film Log. Text you saved from Export all data can be restored too. (#533)
 
 - **Privacy Policy, Support and Open-source licenses in Settings.** Three new rows under About open the privacy policy (now covering this app), the support discussions page and the license text. (refs #537)
 
@@ -59,6 +79,12 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 
 ### Changed
 
+- **Mat Cut follows your metric setting.** With Metric chosen in Settings, sizes, borders, the drawing and the cutter settings read in centimeters, you type centimeters, and dragging a border moves in millimeters. Fractions of an inch work as before in Imperial. (#541)
+
+- **The Meter tells you why there is no reading.** A line under the values says whether it is still reading the light, the camera does not report its exposure, or nothing is coming from the camera. If a camera cannot meter a single spot, the Meter says so and goes back to the whole scene.
+
+- **Exporting the whole film log shares a file.** You now get `dorkroom-film-log.json` in the share sheet instead of a long piece of text.
+
 - **Settings shows the real app version.** It read a hand-kept number that had fallen months behind (2026.7.3); it now follows the app's release version.
 - **Search keeps to the film maker you name.** "foma xtol" or "ilford xtol 1600" now lists that maker's films to choose from, with only their recipes, instead of picking one film or showing every maker's. If just one of its films has a recipe, you get that time, marked as a guess at the film. If none do, Search says so and still lists the developer's recipes for other makers' films. (#696)
 - **"Frame" on the app's screens, and big text holds together.** Adding or editing a frame, deleting a roll and the Film Log tile now say "frame" instead of "shot". A count stays with its unit ("2 frames" no longer splits across lines), frame rows stack at the largest text sizes so their text keeps the full width, the roll page's progress marks grow with the text, and the Settings links and the holder field read properly in VoiceOver. (#732)
@@ -85,12 +111,35 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 ### Fixed
 
 - **Calculator fields no longer guess at a typo.** Reciprocity does not use part of a time such as "1m30", "-30s" or "30s 30s", and shows the seconds of times over an hour. A dilution with no developer in it, such as 0+10, gives no mixing amounts, and Mat Cut refuses a negative reveal written as a decimal, as it did for a fraction.
+
 - **Photos and roll titles in the Film Log say what is wrong instead of showing nothing.** A photo that is no longer on the device says so, a photo that cannot be added tells you why it may have failed, and a roll with no name or film is called "Roll".
-- **Export all data includes the films you added yourself.**
+
 - **Editing a roll or frame keeps its holder or back after you delete the camera.**
+
 - **Forms no longer close as if they saved when they could not.** If a newer version of Dorkroom saved your film log, the roll, frame, camera, lens and film forms stay open and say that the app needs an update. Deleting, marking a roll shot or developed, and Save to roll say the same.
+
 - **Deleting one roll or frame deletes only that one.** If a faulty copy left two with the same identity, both used to go. A photo that another frame still uses is kept.
+
 - **Nothing in your film log is dropped because one value is damaged.** A location, development record or other detail the app cannot read no longer disappears when you save something else, and one damaged frame no longer hides its whole roll. If anything cannot be read, Settings says how many records it is and lets you share them.
+
+- **Changing the text size while the app is open keeps text whole.** Values on the Meter no longer go blank, and tool tiles and buttons on Shoot, Develop and Print are no longer clipped until you reopen the app. (#761)
+
+- **The recipe list reads out the dilution.** VoiceOver now says it after the developer, so two recipes that differ only by dilution no longer sound the same. (#787)
+
+- **The Volume Mixer says stock for powder developers.** Under a D-76 1+1 mix it now reads "1 part stock + 1 part water" instead of calling the stock solution concentrate. (#786)
+
+- **A recipe opened without a connection no longer spins forever.** If recipes have never loaded and cannot be fetched, a recipe's own page now says so and offers Retry, as the recipe list does. (#783)
+
+- **Deleting a camera or lens no longer erases its name from your rolls.** Rolls and frames that used it keep the name on their pages, in Search, in widgets and in every export, and you can still edit them. Rolls whose camera you deleted in an earlier version still say "Unknown camera". (#540)
+
+- **The Calculate Reciprocity action in Shortcuts works.** Choose your film and the seconds you metered, and it opens Reciprocity with the corrected time worked out. Before, it only said it was coming soon. (#539)
+
+- **No made-up settings in your film log.** Logging a frame from the Meter before it had a reading stored a shutter speed or aperture nobody measured. That value is now left empty.
+
+- **The camera is asked for once.** Opening the Meter again after you said no no longer brings the permission question straight back; use Allow camera when you are ready. The screens also no longer flash "no camera" while the phone is finding its cameras.
+
+- **Sharing a positive no longer leaves the editor stuck.** Choosing an app in the share sheet and then cancelling could leave the negative inverter busy.
+
 - **Recipes stay on your phone in the darkroom.** Once films, developers and recipes have loaded, they stay available offline for as long as you have the app, however many times you open it without signal and however long it has been since the last time. Before, opening the app offline could replace the recipe list with "Couldn't load recipes", empty it and the film picker at the next launch, or clear everything after a week. Dorkroom still updates the lists when it can. After installing this update, open Recipes once with a connection. (#534)
 - **A dilution with a name but no ratio no longer reads as Stock.** Recipes now show the name, such as "Dilution B", and the Volume Mixer gives no amounts for it, instead of telling you to pour undiluted developer. (fixes #785)
 - **Shutter speeds just under a second read as times.** A speed such as 0.8 seconds shows as 0.8", not 1/1.

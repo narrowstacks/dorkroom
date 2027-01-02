@@ -4,7 +4,12 @@ import { cameraLensKind, fixedLensLabel } from '@/lib/camera-lenses';
 import { foldForSearch, sameName } from '@/lib/catalog-search';
 import { formatCameraFormat, joinFacts } from '@/lib/film-log-options';
 import { builtInMount, GEAR_BRANDS } from '@/lib/gear-catalog';
-import type { Camera, CustomMount, Lens } from '@/schemas/film-log.schema';
+import type {
+  Camera,
+  CustomMount,
+  FilmRoll,
+  Lens,
+} from '@/schemas/film-log.schema';
 
 /** "Brand Name", or the name alone when it already starts, as a whole word,
  * with the brand or one of a built-in brand's aliases (folded, so
@@ -35,6 +40,41 @@ export function cameraDisplayName(
   camera: Pick<Camera, 'name' | 'brand'>
 ): string {
   return withBrand(camera.brand, camera.name);
+}
+
+/**
+ * The camera a roll was shot with, for every place that names it: the saved
+ * camera, else the name it had when it was deleted. Undefined only for a roll
+ * whose camera was deleted before that name was kept.
+ */
+export function rollCameraName(
+  roll: Pick<FilmRoll, 'cameraId' | 'deletedCameraName'>,
+  cameras: readonly Camera[]
+): string | undefined {
+  const camera = cameras.find((candidate) => candidate.id === roll.cameraId);
+  return camera ? cameraDisplayName(camera) : roll.deletedCameraName;
+}
+
+/** The roll form's cameras: the saved ones, plus the deleted camera an existing
+ * roll still names, so editing that roll shows it instead of an empty field. */
+export function rollCameraOptions(
+  cameras: readonly Camera[],
+  existing: Pick<FilmRoll, 'cameraId' | 'deletedCameraName'> | undefined
+): { label: string; value: string }[] {
+  const options = cameras.map((camera) => ({
+    label: cameraDisplayName(camera),
+    value: camera.id,
+  }));
+  if (
+    existing?.deletedCameraName &&
+    !cameras.some((camera) => camera.id === existing.cameraId)
+  ) {
+    options.push({
+      label: existing.deletedCameraName,
+      value: existing.cameraId,
+    });
+  }
+  return options;
 }
 
 /** A lens with its brand, by the same rule, for the Cameras & lenses list. */

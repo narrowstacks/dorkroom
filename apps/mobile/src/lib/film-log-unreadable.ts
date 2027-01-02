@@ -42,5 +42,5 @@ export function unreadableNote(
     count === 1
       ? '1 record in your film log could not be read. It is'
       : `${count} records in your film log could not be read. They are`;
-  return `${counted} kept on this device. Share to save a copy as JSON text, which can include notes and locations.`;
+  return `${counted} kept on this device. Share to save a copy as a JSON file, which can include notes and locations.`;
 }

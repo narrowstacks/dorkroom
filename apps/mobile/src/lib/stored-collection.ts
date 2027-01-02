@@ -23,11 +23,10 @@ import { freshIds } from '@/lib/fresh-ids';
  * is validated. */
 export type JsonValue =
   string | number | boolean | null | JsonValue[] | JsonObject;
-interface JsonObject {
-  [key: string]: JsonValue;
-}
 
 const quarantineSchema = z.array(z.string());
+
+export type JsonObject = { [key: string]: JsonValue };
 
 /** The subset of an MMKV instance this module uses. */
 export interface StringStore {
@@ -37,9 +36,10 @@ export interface StringStore {
 
 export const quarantineKey = (key: string): string => `${key}.quarantine`;
 
-function isObject(value: JsonValue | undefined): value is JsonObject {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
+export const isJsonObject = (
+  value: JsonValue | undefined
+): value is JsonObject =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const idSchema = z.object({ id: z.string() });
 
@@ -57,7 +57,7 @@ function sameJson(a: JsonValue | undefined, b: JsonValue | undefined): boolean {
   if (Array.isArray(a) && Array.isArray(b)) {
     return a.length === b.length && a.every((item, i) => sameJson(item, b[i]));
   }
-  if (!isObject(a) || !isObject(b)) return false;
+  if (!isJsonObject(a) || !isJsonObject(b)) return false;
   const keys = Object.keys(a);
   const others = new Set(Object.keys(b));
   return (
@@ -134,7 +134,7 @@ function unreadParts(
     );
   }
   const fields = fieldsOf(schema);
-  if (!fields || !isObject(raw) || !isObject(was)) return [];
+  if (!fields || !isJsonObject(raw) || !isJsonObject(was)) return [];
   const id = idOf(raw);
   return [...fields].flatMap(([key, field]) => {
     const stored = raw[key];
@@ -178,7 +178,8 @@ function reconcile(
     });
   }
   const fields = fieldsOf(schema);
-  if (!fields || !isObject(raw) || !isObject(was) || !isObject(now)) return now;
+  if (!fields || !isJsonObject(raw) || !isJsonObject(was) || !isJsonObject(now))
+    return now;
   const kept = Object.entries(raw).flatMap(([key, stored]) => {
     const field = fields.get(key);
     const value = now[key];
@@ -237,7 +238,7 @@ function decodeRaw<T>(
   // Two records with one id could only be edited and deleted together.
   for (const [index, id] of freshIds(records.map((r) => r.id))) {
     const record = records[index];
-    if (!record || !isObject(record.raw)) continue;
+    if (!record || !isJsonObject(record.raw)) continue;
     const renamed = schema.safeParse({ ...record.raw, id });
     if (renamed.success) {
       records[index] = { raw: record.raw, id, value: renamed.data };
@@ -289,6 +290,45 @@ function readQuarantine(raw: string | undefined): string[] {
     // Fall through: keep the unreadable value as an entry.
   }
   return [raw];
+}
+
+/** What a stored collection holds, with nothing left out: the records that pass
+ * `schema`, as stored (keys it does not list included), and the raw JSON of
+ * everything else, quarantined before or not yet. */
+export interface RawCollection {
+  records: JsonObject[];
+  quarantine: string[];
+}
+
+export const isJsonText = (value: JsonValue | undefined): value is string =>
+  typeof value === 'string';
+
+export function readRawCollection(
+  store: StringStore,
+  key: string,
+  schema: z.ZodType
+): RawCollection {
+  const raw = store.getString(key);
+  const unreadable = new Set(getQuarantined(store, key));
+  if (!raw) return { records: [], quarantine: [...unreadable] };
+  let json: JsonValue;
+  try {
+    json = JSON.parse(raw);
+  } catch {
+    json = null;
+  }
+  if (!Array.isArray(json)) {
+    return { records: [], quarantine: [...unreadable.add(raw)] };
+  }
+  const records: JsonObject[] = [];
+  for (const item of json) {
+    if (isJsonObject(item) && schema.safeParse(item).success) {
+      records.push(item);
+    } else {
+      unreadable.add(JSON.stringify(item));
+    }
+  }
+  return { records, quarantine: [...unreadable] };
 }
 
 /** The raw entries quarantined for `key`, oldest first. */
@@ -348,7 +388,7 @@ export const isReadOnly = (store: StringStore): boolean =>
 /** A record nobody changed, as it was stored. Only a fresh id is written, so
  * that it stays when the record it repeated is gone. */
 function untouched<T>({ raw, id }: StoredRecord<T>): JsonValue {
-  return isObject(raw) && id !== undefined && raw.id !== id
+  return isJsonObject(raw) && id !== undefined && raw.id !== id
     ? { ...raw, id }
     : raw;
 }

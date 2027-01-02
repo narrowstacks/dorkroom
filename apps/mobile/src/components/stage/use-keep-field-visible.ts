@@ -6,7 +6,12 @@ import {
   useMemo,
   useRef,
 } from 'react';
-import { Keyboard, type ScrollView, TextInput, type View } from 'react-native';
+import { type ScrollView, TextInput, type View } from 'react-native';
+import { useKeyboardOffset } from '@/hooks/use-keyboard-offset';
+import {
+  currentKeyboardHeight,
+  onKeyboardDidShow,
+} from '@/lib/keyboard-events';
 import { fieldScrollTarget } from './stage-layout';
 
 /** Waits for a tap to land its focus before looking for the focused field. */
@@ -30,6 +35,7 @@ export function useKeepFieldVisible(
   contentRef: RefObject<View | null>,
   viewportHeight: (keyboardHeight: number) => number
 ) {
+  const offset = useKeyboardOffset();
   const scrollY = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const viewport = useRef(viewportHeight);
@@ -49,7 +55,9 @@ export function useKeepFieldVisible(
             fieldY,
             fieldHeight,
             scrollY: scrollY.current,
-            viewportHeight: viewport.current(keyboardHeight),
+            viewportHeight: viewport.current(
+              Math.max(0, keyboardHeight - offset)
+            ),
           });
           if (target === null) return;
           scrollY.current = target;
@@ -59,13 +67,11 @@ export function useKeepFieldVisible(
         () => {}
       );
     },
-    [scrollRef, contentRef]
+    [scrollRef, contentRef, offset]
   );
 
   useEffect(() => {
-    const show = Keyboard.addListener('keyboardDidShow', (event) =>
-      reveal(event.endCoordinates.height)
-    );
+    const show = onKeyboardDidShow(reveal);
     return () => {
       show.remove();
       if (timer.current !== null) clearTimeout(timer.current);
@@ -85,13 +91,10 @@ export function useKeepFieldVisible(
       },
       /** For the content's `onTouchEnd`: a tap may have focused another field. */
       onContentTouchEnd: () => {
-        const metrics = Keyboard.metrics();
-        if (!metrics) return;
+        const height = currentKeyboardHeight();
+        if (height === null) return;
         if (timer.current !== null) clearTimeout(timer.current);
-        timer.current = setTimeout(
-          () => reveal(metrics.height),
-          FOCUS_SETTLE_MS
-        );
+        timer.current = setTimeout(() => reveal(height), FOCUS_SETTLE_MS);
       },
     }),
     [reveal]

@@ -33,7 +33,9 @@
     "expo-blur": "~57.0.3",
     "expo-build-properties": "~57.0.22",
     "expo-dev-client": "~57.0.20",
+    "expo-document-picker": "~57.0.3",
     "expo-file-system": "~57.0.7",
+    "expo-font": "~57.0.4",
     "expo-glass-effect": "~57.0.4",
     "expo-haptics": "~57.0.3",
     "expo-image": "~57.0.5",
@@ -47,15 +49,20 @@
     "expo-notifications": "~57.0.24",
     "expo-quick-actions": "^6.0.2",
     "expo-router": "~57.0.29",
+    "expo-sharing": "~57.0.27",
+    "expo-splash-screen": "~57.0.10",
     "expo-status-bar": "~57.0.1",
     "expo-symbols": "~57.0.3",
+    "expo-system-ui": "~57.0.4",
     "expo-widgets": "~57.0.27",
+    "fflate": "0.8.4",
     "lucide-react-native": "^1.61.0",
     "nativewind": "^4.2.7",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-native": "0.86.3",
     "react-native-gesture-handler": "~2.32.0",
+    "react-native-keyboard-controller": "1.21.9",
     "react-native-mmkv": "^4.3.2",
     "react-native-nitro-modules": "^0.36.1",
     "react-native-reanimated": "4.5.1",
@@ -77,6 +84,20 @@
     "vitest": "5.0.5"
   },
   "expo": {
+    "autolinking": {
+      "ios": {
+        "exclude": [
+          "expo-system-ui"
+        ]
+      },
+      "android": {
+        "exclude": [
+          "expo-maps",
+          "expo-notifications",
+          "expo-widgets"
+        ]
+      }
+    },
     "doctor": {
       "reactNativeDirectoryCheck": {
         "exclude": [

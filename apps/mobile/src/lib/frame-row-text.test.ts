@@ -7,6 +7,7 @@ import {
   frameNumberLabel,
   frameRowText,
   stacksFrameRow,
+  withMissingPhoto,
 } from './frame-row-text';
 
 function shot(over: Partial<Shot> = {}): Shot {
@@ -100,6 +101,21 @@ describe('frameRowText', () => {
         undefined
       ).located
     ).toBe(false);
+  });
+});
+
+describe('withMissingPhoto', () => {
+  it('says the photo is missing instead of there', () => {
+    const photo = {
+      fileName: 'a.jpg',
+      width: 1,
+      height: 1,
+      capturedAt: 'x',
+      source: 'library' as const,
+    };
+    const text = withMissingPhoto(frameRowText(shot({ photo }), undefined));
+    expect(text.accessibilityLabel).toMatch(/photo missing$/);
+    expect(text.accessibilityLabel).not.toContain('has photo');
   });
 });
 

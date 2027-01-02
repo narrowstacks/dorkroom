@@ -1,7 +1,9 @@
 # @dorkroom/mobile
 
-iOS app for Dorkroom (Expo + Expo Router), reusing `@dorkroom/logic` and
-`@dorkroom/api` from source. Targets **iOS 26** with Liquid Glass styling.
+iOS and Android app for Dorkroom (Expo + Expo Router), reusing `@dorkroom/logic` and
+`@dorkroom/api` from source. Targets **iOS 26** with Liquid Glass styling, and
+Android 8 (API 26) and up. How Android differs is in
+[`docs/agents/mobile/android.md`](../../docs/agents/mobile/android.md).
 
 ## Requirements
 
@@ -52,6 +54,25 @@ extension (`art.dorkroom.mobile.widgets`) and an App Group
 run one `eas build --platform ios --profile development --local` in your own
 terminal, accept the prompts (API key auth, no Apple ID login), then builds are
 non-interactive again. See the build section of `CLAUDE.md`.
+
+### The API key in EAS builds
+
+Recipes and films come from `api.dorkroom.art`, which needs
+`EXPO_PUBLIC_DORKROOM_API_KEY`. Metro reads it from `apps/mobile/.env`, but that
+file is gitignored and EAS does not copy it, for `--local` builds either. Store
+the key in EAS once, and use the real key in place of `<key>`:
+
+```bash
+cd apps/mobile
+eas env:create --name EXPO_PUBLIC_DORKROOM_API_KEY --value "<key>" \
+  --environment preview --environment production --visibility sensitive
+```
+
+The key ends up readable inside the app (it is a free-tier, read-only key), so
+visibility only affects who sees it in the EAS dashboard. Without it, a
+`preview` or `production` build stops at once with a message that names the
+variable (`requireApiKeyForInstallableBuild` in `app.config.ts`), instead of
+producing an app whose recipes never load. Never commit the key.
 
 ## Build (local) & install to a device
 
@@ -222,8 +243,9 @@ in `app.json`, so submissions skip the export-compliance prompt.
   Favorites widget gets your favorite tools' ids with their fixed names, icons
   and links, in your order, and nothing else. Favorites themselves are a list
   of tool ids (fixed names, never text you typed) in the app's own data.
-- Exports contain what you choose to export: a roll's CSV or GPX file, or the
-  whole log as JSON, includes any frame locations you added. Sharing one sends
+- Exports contain what you choose to export: a roll's CSV or GPX file, or a
+  backup of the whole film log, includes any frame locations you added. A backup
+  also holds the frames' photos unless "Include photos" is off. Sharing one sends
   it where you choose to send it.
 - A roll's map shows its frame locations on Apple Maps. When you open it, iOS
   fetches the map tiles for the area in view from Apple, as any map does; the
@@ -232,8 +254,7 @@ in `app.json`, so submissions skip the export-compliance prompt.
 
 ## Out of scope (v1)
 
-Development-recipes DB, custom recipes, favorites, in-app sharing/deep links,
-border image overlay.
+Custom recipes, favorite recipes, border image overlay.
 
 ## License
 

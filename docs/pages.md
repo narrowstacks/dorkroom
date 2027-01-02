@@ -264,7 +264,8 @@ build-time prerender snapshots stay deterministic.
   and mixed fractions all round-trip
 - Unit conversion (imperial/metric via settings): metric shows centimetre
   inputs and results, while form state, presets, and persistence stay in
-  inches. `mat-units.ts` is the whole boundary.
+  inches. `mat-units.ts` in `@dorkroom/logic` is the whole boundary, and the
+  app uses it too.
 - State persistence to localStorage
 - Share button in the header: hands on a link that reopens the current
   inputs (see [Link Parameters](#link-parameters))

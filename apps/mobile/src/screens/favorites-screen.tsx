@@ -1,5 +1,5 @@
-import { type SFSymbol, SymbolView } from 'expo-symbols';
 import { Pressable, Text, View } from 'react-native';
+import { AppSymbol } from '@/components/app-symbol';
 import { LabeledGroup } from '@/components/labeled-group';
 import { Screen } from '@/components/screen';
 import { Surface } from '@/components/surface';
@@ -15,6 +15,7 @@ import type { Tool } from '@/lib/tools';
 import { PHASE_ACCENT } from '@/theme/accents';
 import { PhaseProvider } from '@/theme/phase-context';
 import { SAFELIGHT } from '@/theme/safelight';
+import type { AppSymbolName } from '@/theme/symbols';
 import {
   useAccentColor,
   useDimInk,
@@ -22,7 +23,7 @@ import {
 } from '@/theme/use-phase-accent';
 
 interface IconButtonProps {
-  symbol: SFSymbol;
+  symbol: AppSymbolName;
   label: string;
   onPress: () => void;
   disabled?: boolean;
@@ -47,7 +48,7 @@ function IconButton({
       className={`items-center justify-center active:opacity-60 ${disabled ? 'opacity-30' : ''}`}
       style={{ width: 44, height: 44 }}
     >
-      <SymbolView name={symbol} size={20} tintColor={color} />
+      <AppSymbol name={symbol} size={20} tintColor={color} />
     </Pressable>
   );
 }

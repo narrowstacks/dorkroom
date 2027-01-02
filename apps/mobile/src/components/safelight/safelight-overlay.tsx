@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { SAFELIGHT_OVERLAY } from '@/theme/safelight';
 import { rootVarsStyle } from '@/theme/safelight-vars';
+import { MultiplyFill } from './multiply-fill';
 import { useSafelight } from './safelight-provider';
 
 /**
@@ -11,15 +11,7 @@ import { useSafelight } from './safelight-provider';
 export function SafelightOverlay() {
   const { on } = useSafelight();
   if (!on) return null;
-  return (
-    <View
-      pointerEvents="none"
-      style={[
-        StyleSheet.absoluteFill,
-        { backgroundColor: SAFELIGHT_OVERLAY, mixBlendMode: 'multiply' },
-      ]}
-    />
-  );
+  return <MultiplyFill />;
 }
 
 interface SafelightRootProps {

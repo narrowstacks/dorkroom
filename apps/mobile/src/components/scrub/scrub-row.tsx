@@ -5,6 +5,7 @@ import {
   Keyboard,
   type KeyboardTypeOptions,
   type LayoutChangeEvent,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -175,7 +176,9 @@ export const ScrubRow = memo(function ScrubRow({
   };
 
   const empty = value.trim() === '';
-  const needsDone = KEYBOARDS_WITHOUT_RETURN.includes(keyboardType);
+  // Android's number pad has its own Done key.
+  const needsDone =
+    Platform.OS === 'ios' && KEYBOARDS_WITHOUT_RETURN.includes(keyboardType);
   const spokenValue = empty
     ? 'empty'
     : speakValue

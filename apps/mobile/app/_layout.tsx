@@ -17,6 +17,7 @@ import { Appearance } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { TimerRunEffects } from '@/components/development/timer/timer-run-effects';
+import { AppErrorBoundary, RootErrorBoundary } from '@/components/error-view';
 import { PhotoPickerGateHost } from '@/components/safelight/photo-picker-gate-host';
 import { SafelightRoot } from '@/components/safelight/safelight-overlay';
 import {
@@ -24,6 +25,9 @@ import {
   useSafelight,
 } from '@/components/safelight/safelight-provider';
 import { SpotlightEffects } from '@/components/spotlight-effects';
+import { AppWindow } from '@/components/window/app-window';
+import { cleanUpInterruptedRestore } from '@/lib/backup/backup-run';
+import { backupDevice } from '@/lib/backup/device';
 import { clearLegacyPins } from '@/lib/legacy-pins';
 import { calculatorStorage } from '@/lib/mmkv-storage';
 import { queryClient } from '@/providers/query-client';
@@ -34,6 +38,13 @@ import { statusBarOptions } from '@/theme/stack-chrome';
 // text). Force dark so native surfaces — notably expo-glass-effect's GlassView —
 // render dark glass regardless of the device's system appearance.
 Appearance.setColorScheme('dark');
+
+// A render error is caught as close to it as possible: every screen in the app
+// gets its own boundary from `screenErrorBoundary`, so the header and the tab
+// bar stay usable; each stack and the tab bar have one for their own chrome;
+// this one is for the providers below.
+export { RootErrorBoundary as ErrorBoundary };
+export const unstable_settings = { screenErrorBoundary: AppErrorBoundary };
 
 function RootStack() {
   const { on } = useSafelight();
@@ -56,6 +67,8 @@ export default function RootLayout() {
   // Pinned tabs are gone; drop the setting they left behind (once is enough).
   useEffect(() => {
     clearLegacyPins();
+    // Delete photos copied by a restore the app was closed in.
+    void cleanUpInterruptedRestore(backupDevice).catch(() => {});
   }, []);
 
   return (
@@ -63,23 +76,25 @@ export default function RootLayout() {
       <GestureHandlerRootView style={{ flex: 1 }}>
         <SafelightRoot>
           <SafeAreaProvider>
-            <PersistQueryClientProvider
-              client={queryClient}
-              persistOptions={queryPersistOptions}
-            >
-              {/* Persisted calculators (mat, lens, camera exposure, border) read
+            <AppWindow>
+              <PersistQueryClientProvider
+                client={queryClient}
+                persistOptions={queryPersistOptions}
+              >
+                {/* Persisted calculators (mat, lens, camera exposure, border) read
               and write MMKV through this, not the window.localStorage alias. */}
-              <PersistenceStorageProvider value={calculatorStorage}>
-                <ThemeProvider value={DarkTheme}>
-                  <RootStack />
-                  <TimerRunEffects />
-                  {/* Keeps rolls and recent recipes in the on-device Spotlight index. */}
-                  <SpotlightEffects />
-                  {/* Asks before the system photo picker opens under safelight mode. */}
-                  <PhotoPickerGateHost />
-                </ThemeProvider>
-              </PersistenceStorageProvider>
-            </PersistQueryClientProvider>
+                <PersistenceStorageProvider value={calculatorStorage}>
+                  <ThemeProvider value={DarkTheme}>
+                    <RootStack />
+                    <TimerRunEffects />
+                    {/* Keeps rolls and recent recipes in the on-device Spotlight index. */}
+                    <SpotlightEffects />
+                    {/* Asks before the system photo picker opens under safelight mode. */}
+                    <PhotoPickerGateHost />
+                  </ThemeProvider>
+                </PersistenceStorageProvider>
+              </PersistQueryClientProvider>
+            </AppWindow>
           </SafeAreaProvider>
         </SafelightRoot>
       </GestureHandlerRootView>

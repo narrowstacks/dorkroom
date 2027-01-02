@@ -5,7 +5,6 @@ import type {
   PixelSize,
 } from '@dorkroom/logic';
 import type { SkImage } from '@shopify/react-native-skia';
-import { useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   useDerivedValue,
@@ -36,6 +35,8 @@ import {
   isUnsureBase,
 } from '@/components/negative-inverter/inverter-state';
 import {
+  biasFromCamera,
+  biasToCamera,
   exposureCorrection,
   type FilmExposure,
   isBlueClipping,
@@ -65,7 +66,13 @@ import {
   snapshotReceived,
   snapshotRequested,
 } from '@/components/negative-inverter/live-snapshot';
-import { disposeOnUi, renderLiveFrame } from '@/lib/live-frame';
+import { useCameraInFront } from '@/hooks/use-camera-access';
+import { exposureBiasScale } from '@/lib/camera-exposure';
+import {
+  disposeOnUi,
+  LIVE_PIXEL_FORMAT,
+  renderLiveFrame,
+} from '@/lib/live-frame';
 
 export interface LiveInverterSettings {
   filmType: NegativeFilmType;
@@ -143,7 +150,7 @@ export function useLiveInverter(
   device: CameraDevice,
   { filmType, adjustments }: LiveInverterSettings
 ) {
-  const isFocused = useIsFocused();
+  const isActive = useCameraInFront();
   const image = useSharedValue<SkImage | null>(null);
   const shownSize = useRef<PixelSize>({ width: 0, height: 0 });
   const [liveSize, setLiveSize] = useState<PixelSize | null>(null);
@@ -262,22 +269,26 @@ export function useLiveInverter(
     if (!controller || !settings.current.meterForFilm || !exposure) return;
     const { supportsExposureBias, minExposureBias, maxExposureBias } =
       controller.device;
-    if (!supportsExposureBias) return;
+    const scale = exposureBiasScale(controller.device.id);
+    if (!supportsExposureBias || !scale) return;
     const now = Date.now();
     if (!exposureSettled(exposureChangedAt.current, now)) return;
     const current = controller.exposureBias;
-    const next = nextExposureBias(
-      current,
-      exposureCorrection(exposure, reading.base?.rgb ?? null),
-      minExposureBias,
-      maxExposureBias
+    const next = biasToCamera(
+      nextExposureBias(
+        biasFromCamera(current, scale),
+        exposureCorrection(exposure, reading.base?.rgb ?? null),
+        biasFromCamera(minExposureBias, scale),
+        biasFromCamera(maxExposureBias, scale)
+      ),
+      scale
     );
     if (next === current) return;
     exposureChangedAt.current = now;
     controller
       .setExposureBias(next)
       .then(() => {
-        if (mounted.current) setBias(next);
+        if (mounted.current) setBias(biasFromCamera(next, scale));
       })
       .catch(() => undefined);
   }, []);
@@ -378,8 +389,7 @@ export function useLiveInverter(
   const frameOutput = useFrameOutput({
     // 4:3 like the photo, so both see the same field.
     targetResolution: CommonResolutions.HD_4_3,
-    // Native YUV: Skia wraps it as a texture with no conversion or copy.
-    pixelFormat: 'yuv',
+    pixelFormat: LIVE_PIXEL_FORMAT,
     dropFramesWhileBusy: true,
     onFrame,
     onFrameDropped: ignoreDroppedFrame,
@@ -403,7 +413,7 @@ export function useLiveInverter(
     [onFailure]
   );
   const controller = useCamera({
-    isActive: isFocused,
+    isActive,
     device,
     outputs,
     // The screen is portrait-locked: frames and photos come upright.
@@ -433,7 +443,7 @@ export function useLiveInverter(
 
   // Ask the frame thread for a statistics snapshot on a steady beat.
   useEffect(() => {
-    if (!isFocused) return;
+    if (!isActive) return;
     const id = setInterval(() => {
       const now = Date.now();
       if (!snapshotDue(clock.current, now)) return;
@@ -441,7 +451,7 @@ export function useLiveInverter(
       snapshotWanted.setBlocking(true);
     }, SNAPSHOT_INTERVAL_MS / 2);
     return () => clearInterval(id);
-  }, [isFocused, snapshotWanted]);
+  }, [isActive, snapshotWanted]);
 
   /** Redraw with a slider's value mid-drag, without committing it. */
   const previewAdjust = useCallback(

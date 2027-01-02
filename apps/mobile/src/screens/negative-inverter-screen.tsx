@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActionSheetIOS, View } from 'react-native';
+import { View } from 'react-native';
+import { useChoiceMenu } from '@/components/menu/use-choice-menu';
 import { MeterToast } from '@/components/meter/meter-toast';
 import { AdjustmentPanel } from '@/components/negative-inverter/adjustment-panel';
 import { EditorButton } from '@/components/negative-inverter/editor-button';
@@ -29,6 +30,7 @@ import { StatusChip } from '@/components/negative-inverter/status-chip';
 import { useNegativeInverter } from '@/hooks/use-negative-inverter';
 import { useToast } from '@/hooks/use-toast';
 import { getSafelight } from '@/lib/safelight-store';
+import { LIBRARY_NAME } from '@/lib/save-to-library';
 
 /** Long enough for the action sheet to leave before the gate sheet presents. */
 const ACTION_SHEET_EXIT_MS = 400;
@@ -77,6 +79,30 @@ export function NegativeInverterScreen() {
     []
   );
 
+  // Under safelight the photo picker is gated by a sheet, which must not
+  // present while the action sheet is still on its way out.
+  const choosePhoto = () => {
+    if (getSafelight()) {
+      gateTimer.current = setTimeout(
+        () => void actions.chooseFromLibrary(),
+        ACTION_SHEET_EXIT_MS
+      );
+    } else {
+      void actions.chooseFromLibrary();
+    }
+  };
+  const { menu: photoMenu, present: openPhoto } = useChoiceMenu(
+    'Open a photo',
+    [
+      {
+        label: 'Choose Photo',
+        symbol: 'photo.on.rectangle',
+        onPress: choosePhoto,
+      },
+      { label: 'Live Camera', symbol: 'camera', onPress: () => setLive(true) },
+    ]
+  );
+
   if (live) {
     return (
       <LiveCamera
@@ -93,28 +119,6 @@ export function NegativeInverterScreen() {
       />
     );
   }
-
-  const openPhoto = () =>
-    ActionSheetIOS.showActionSheetWithOptions(
-      {
-        options: ['Choose Photo', 'Live Camera', 'Cancel'],
-        cancelButtonIndex: 2,
-      },
-      (index) => {
-        if (index === 0) {
-          // Under safelight the photo picker is gated by a sheet, which must not
-          // present while the action sheet is still on its way out.
-          if (getSafelight()) {
-            gateTimer.current = setTimeout(
-              () => void actions.chooseFromLibrary(),
-              ACTION_SHEET_EXIT_MS
-            );
-          } else {
-            void actions.chooseFromLibrary();
-          }
-        } else if (index === 1) setLive(true);
-      }
-    );
 
   if (!negative || !proxySize || !frame || !state.crop) {
     return (
@@ -134,7 +138,7 @@ export function NegativeInverterScreen() {
   const chip = state.tool === null ? baseChip(state.base) : null;
   const save = () =>
     void actions.runExport('save', format).then((saved) => {
-      if (saved) showToast('Saved to Photos');
+      if (saved) showToast(`Saved to ${LIBRARY_NAME}`);
     });
 
   return (
@@ -185,7 +189,7 @@ export function NegativeInverterScreen() {
                 busy={exporting === 'share'}
               />
               <EditorButton
-                label="Save to Photos"
+                label={`Save to ${LIBRARY_NAME}`}
                 icon="square.and.arrow.down"
                 primary
                 onPress={save}
@@ -284,10 +288,12 @@ export function NegativeInverterScreen() {
           </>
         )}
       </EditorFrame>
+      {photoMenu}
       <ExportSheet
         visible={sheet}
         onClose={() => setSheet(false)}
         size={negative.size}
+        reducedFrom={negative.reducedFrom}
         proxy={proxySize}
         crop={state.crop}
         orientation={state.orientation}

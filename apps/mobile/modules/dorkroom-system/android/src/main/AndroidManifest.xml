@@ -1,0 +1,118 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+  <uses-permission android:name="android.permission.VIBRATE" />
+  <!-- Android 16: the running timer as a live update. -->
+  <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+  <!-- A developing stage must end on time. Android 13 and later grant this
+       without asking to an app whose core features need it; Google Play asks for
+       a declaration (apps/mobile/docs/store-listing.md). Android 12 uses the older
+       permission, which the user can switch off: the timer screen then says so.
+       If Play ever refuses the first, delete it and the maxSdkVersion below;
+       the app already handles the permission not being granted. -->
+  <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+  <uses-permission
+    android:name="android.permission.SCHEDULE_EXACT_ALARM"
+    android:maxSdkVersion="32" />
+
+  <application>
+    <receiver
+      android:name=".TimerReceiver"
+      android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+        <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+      </intent-filter>
+    </receiver>
+
+    <receiver
+      android:name=".RollWidget"
+      android:exported="false"
+      android:label="@string/dorkroom_widget_roll">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/dorkroom_widget_roll" />
+    </receiver>
+    <receiver
+      android:name=".LastResultWidget"
+      android:exported="false"
+      android:label="@string/dorkroom_widget_answers">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/dorkroom_widget_answers" />
+    </receiver>
+    <receiver
+      android:name=".TimerWidget"
+      android:exported="false"
+      android:label="@string/dorkroom_widget_timer">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/dorkroom_widget_timer" />
+    </receiver>
+    <receiver
+      android:name=".FavoritesWidget"
+      android:exported="false"
+      android:label="@string/dorkroom_widget_favorites">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/dorkroom_widget_favorites" />
+    </receiver>
+
+    <service
+      android:name=".MeterTile"
+      android:exported="true"
+      android:icon="@drawable/dorkroom_tool_meter"
+      android:label="@string/dorkroom_tile_meter"
+      android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+      <intent-filter>
+        <action android:name="android.service.quicksettings.action.QS_TILE" />
+      </intent-filter>
+    </service>
+    <service
+      android:name=".SafelightTile"
+      android:exported="true"
+      android:icon="@drawable/dorkroom_ic_safelight"
+      android:label="@string/dorkroom_tile_safelight"
+      android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+      <intent-filter>
+        <action android:name="android.service.quicksettings.action.QS_TILE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+        android:value="true" />
+    </service>
+    <service
+      android:name=".LogFrameTile"
+      android:exported="true"
+      android:icon="@drawable/dorkroom_tool_film_log"
+      android:label="@string/dorkroom_tile_log_frame"
+      android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+      <intent-filter>
+        <action android:name="android.service.quicksettings.action.QS_TILE" />
+      </intent-filter>
+    </service>
+    <service
+      android:name=".StartTimerTile"
+      android:exported="true"
+      android:icon="@drawable/dorkroom_tool_timer"
+      android:label="@string/dorkroom_tile_start_timer"
+      android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+      <intent-filter>
+        <action android:name="android.service.quicksettings.action.QS_TILE" />
+      </intent-filter>
+    </service>
+  </application>
+</manifest>

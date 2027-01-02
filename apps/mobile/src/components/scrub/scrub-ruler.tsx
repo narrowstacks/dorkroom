@@ -40,8 +40,9 @@ const FADE_POSITIONS = [0, 0.1, 0.9, 1];
 let labelFont: SkFont | null | undefined;
 
 /** Skia's iOS font resolver maps `System` to `.AppleSystemUIFont` (SF). It
- * has no name for the rounded face the readouts use, so labels are SF. */
-const LABEL_FAMILY = 'System';
+ * has no name for the rounded face the readouts use, so labels are SF. Android has no family called `System`: `sans-serif` is its
+ * own name for the system face. */
+const LABEL_FAMILIES = ['System', 'sans-serif'] as const;
 
 function measuresDigits(font: SkFont): boolean {
   try {
@@ -52,20 +53,20 @@ function measuresDigits(font: SkFont): boolean {
 }
 
 /** The label face, made on first use (not at import, so tests never touch
- * Skia). If the system family measures nothing, Skia's default family stands
- * in; if that fails too there are no labels. */
+ * Skia): the first family that measures anything. If none does there are no
+ * labels. */
 function getLabelFont(): SkFont | null {
   if (labelFont !== undefined) return labelFont;
   labelFont = null;
-  for (const style of [{ fontFamily: LABEL_FAMILY }, {}]) {
+  for (const fontFamily of LABEL_FAMILIES) {
     try {
-      const font = matchFont({ ...style, fontSize: LABEL_SIZE });
+      const font = matchFont({ fontFamily, fontSize: LABEL_SIZE });
       if (measuresDigits(font)) {
         labelFont = font;
         break;
       }
     } catch {
-      // Try the default family.
+      // Try the next family.
     }
   }
   return labelFont;

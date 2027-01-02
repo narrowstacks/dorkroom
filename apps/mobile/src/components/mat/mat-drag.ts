@@ -1,4 +1,8 @@
-import { matBorderToInput } from '@dorkroom/logic';
+import {
+  matBorderToInput,
+  type MeasurementUnit,
+  mmToInches,
+} from '@dorkroom/logic';
 import type { Edge } from '@/components/stage/edge-drag';
 import { adaptiveStep, gridIndex } from '@/components/stage/edge-drag';
 
@@ -16,8 +20,12 @@ export const BORDER_KEY = {
   bottom: 'borderBottom',
 } as const satisfies Record<Edge, string>;
 
-/** The grid a drag lands on, finest first: the cutter's 1/16 up to a whole inch. */
-export const MAT_DRAG_STEPS = [1 / 16, 1 / 8, 1 / 4, 1 / 2, 1] as const;
+/** The grid a drag lands on, in inches, finest first: the cutter's 1/16 up to a
+ * whole inch, or 1 mm up to 2 cm. */
+export const MAT_DRAG_STEPS = {
+  imperial: [1 / 16, 1 / 8, 1 / 4, 1 / 2, 1],
+  metric: [1, 2, 5, 10, 20].map(mmToInches),
+} satisfies Record<MeasurementUnit, readonly number[]>;
 /** The least finger travel, in px, a step may take, so a large mat does not
  * redraw for every pixel. */
 export const MIN_STEP_PX = 4;
@@ -25,8 +33,8 @@ export const MIN_STEP_PX = 4;
 export const MIN_WINDOW = 0.5;
 
 /** The grid step for a drawing that shows `pxPerInch` px to an inch. */
-export function matDragStep(pxPerInch: number): number {
-  return adaptiveStep(MAT_DRAG_STEPS, pxPerInch, MIN_STEP_PX);
+export function matDragStep(pxPerInch: number, unit: MeasurementUnit): number {
+  return adaptiveStep(MAT_DRAG_STEPS[unit], pxPerInch, MIN_STEP_PX);
 }
 
 interface Layout {
@@ -103,6 +111,9 @@ export function borderTextAfterDrag(input: {
   startText: string;
   steps: number;
   value: number;
+  unit: MeasurementUnit;
 }): string {
-  return input.steps === 0 ? input.startText : matBorderToInput(input.value);
+  return input.steps === 0
+    ? input.startText
+    : matBorderToInput(input.value, input.unit);
 }

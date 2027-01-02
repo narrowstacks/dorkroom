@@ -5,8 +5,15 @@
     "scheme": "dorkroom",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
+    "backgroundColor": "#070708",
+    "icon": "./assets/icon/ios-light.png",
     "ios": {
-      "supportsTablet": true,
+      "icon": {
+        "light": "./assets/icon/ios-light.png",
+        "dark": "./assets/icon/ios-dark.png",
+        "tinted": "./assets/icon/ios-tinted.png"
+      },
+      "supportsTablet": false,
       "bundleIdentifier": "art.dorkroom.mobile",
       "deploymentTarget": "26.0",
       "infoPlist": {
@@ -38,15 +45,54 @@
       }
     },
     "android": {
+      "backgroundColor": "#070708",
       "package": "art.dorkroom.mobile",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon/android-foreground.png",
+        "backgroundImage": "./assets/icon/android-background.png",
+        "monochromeImage": "./assets/icon/android-monochrome.png",
+        "backgroundColor": "#e11d48"
+      },
       "allowBackup": true,
       "predictiveBackGestureEnabled": false,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "category": ["BROWSABLE", "DEFAULT"],
+          "data": [
+            { "scheme": "https", "host": "dorkroom.art", "path": "/border" },
+            { "scheme": "https", "host": "dorkroom.art", "path": "/stops" },
+            { "scheme": "https", "host": "dorkroom.art", "path": "/resize" },
+            { "scheme": "https", "host": "dorkroom.art", "path": "/lenses" },
+            { "scheme": "https", "host": "dorkroom.art", "path": "/mat" },
+            {
+              "scheme": "https",
+              "host": "dorkroom.art",
+              "path": "/reciprocity"
+            },
+            { "scheme": "https", "host": "dorkroom.art", "path": "/exposure" },
+            {
+              "scheme": "https",
+              "host": "dorkroom.art",
+              "path": "/negative-inverter"
+            }
+          ]
+        }
+      ],
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.ACCESS_BACKGROUND_LOCATION",
         "android.permission.READ_EXTERNAL_STORAGE",
-        "android.permission.WRITE_EXTERNAL_STORAGE"
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.READ_MEDIA_AUDIO",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+        "android.permission.ACCESS_MEDIA_LOCATION",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
       ]
     },
     "plugins": [
@@ -56,6 +102,9 @@
         {
           "ios": {
             "deploymentTarget": "26.0"
+          },
+          "android": {
+            "minSdkVersion": 26
           }
         }
       ],
@@ -103,6 +152,15 @@
       "./plugins/with-ios-status-bar-forwarding",
       "./plugins/with-widget-interaction-hold",
       "./plugins/with-local-notifications-only",
+      "expo-system-ui",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/icon/splash.png",
+          "imageWidth": 120,
+          "backgroundColor": "#070708"
+        }
+      ],
       "expo-status-bar",
       "expo-image",
       [
@@ -112,7 +170,14 @@
           "cameraPermission": "Dorkroom uses the camera to meter the light in your scene and to photograph negatives for the inverter."
         }
       ],
-      "expo-audio",
+      [
+        "expo-audio",
+        {
+          "enableBackgroundPlayback": false,
+          "recordAudioAndroid": false,
+          "microphonePermission": false
+        }
+      ],
       [
         "expo-location",
         {
@@ -126,6 +191,8 @@
       [
         "expo-notifications",
         {
+          "icon": "./assets/icon/android-notification.png",
+          "color": "#e11d48",
           "sounds": [
             "./assets/sounds/cue_stage.wav",
             "./assets/sounds/cue_agitate.wav"

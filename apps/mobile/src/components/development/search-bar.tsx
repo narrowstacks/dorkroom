@@ -1,6 +1,7 @@
 import { Search, X } from 'lucide-react-native';
 import type { Ref } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
+import { SINGLE_LINE_INPUT } from '@/theme/single-line-input';
 import { useDimInk } from '@/theme/use-phase-accent';
 
 interface SearchBarProps {
@@ -40,7 +41,7 @@ export function SearchBar({
         clearButtonMode="never"
         // `text-base` sets a line height, and iOS draws the text below the
         // middle of the line it makes in a single-line field.
-        style={{ lineHeight: 0 }}
+        style={SINGLE_LINE_INPUT}
         className="min-h-12 flex-1 py-3 text-base text-white"
       />
       {value.length > 0 ? (

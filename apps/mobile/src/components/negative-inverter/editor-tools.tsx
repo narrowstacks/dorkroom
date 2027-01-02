@@ -1,10 +1,10 @@
 import type { NegativeFilmType } from '@dorkroom/logic';
-import type { SFSymbol } from 'expo-symbols';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { Screen } from '@/components/screen';
 import { SectionLabel } from '@/components/section-label';
 import { Surface } from '@/components/surface';
+import type { AppSymbolName } from '@/theme/symbols';
 import { EditorButton } from './editor-button';
 import { ToolButton, ToolHint } from './editor-chrome';
 import { ControlSlot } from './editor-frame';
@@ -21,7 +21,7 @@ import {
 const TOOLS: {
   label: string;
   value: InverterTool;
-  icon: SFSymbol;
+  icon: AppSymbolName;
   c41Only: boolean;
 }[] = [
   { label: 'Crop', value: 'crop', icon: 'crop', c41Only: false },
@@ -38,7 +38,7 @@ const TOOLS: {
 const ORIENT_BUTTONS: {
   label: string;
   step: OrientationStep;
-  icon: SFSymbol;
+  icon: AppSymbolName;
 }[] = [
   { label: 'Rotate left', step: 'rotate-left', icon: 'rotate.left' },
   { label: 'Rotate right', step: 'rotate-right', icon: 'rotate.right' },

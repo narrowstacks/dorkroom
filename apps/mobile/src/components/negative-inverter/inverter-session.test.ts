@@ -59,6 +59,14 @@ describe('session records', () => {
     });
   });
 
+  it('remembers that the photo is a smaller copy', () => {
+    const record = toSessionRecord(editedState(), 'abc.jpg', 48_771_072);
+    if (!record) throw new Error('expected a session record');
+    expect(parseSession(serializeSession(record))?.reducedFrom).toBe(
+      48_771_072
+    );
+  });
+
   it('keeps nothing without a photo', () => {
     expect(toSessionRecord(initialInverterState<Negative>(), 'a.jpg')).toBe(
       null

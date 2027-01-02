@@ -1,18 +1,16 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { memo, useCallback, useMemo, useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 import { FlatList, Text, View } from 'react-native';
 import {
   FirstRollEmptyState,
   NoMatchEmptyState,
 } from '@/components/film-log/film-log-empty-state';
+import { FilmLogHeaderItems } from '@/components/film-log/film-log-header-items';
 import { RollRow } from '@/components/film-log/roll-row';
-import { useBackdropStyle } from '@/components/gradient-background';
 import { PresetChipRow } from '@/components/preset-chip-row';
-import { offersSafelightButton } from '@/components/safelight/offer';
-import { SafelightButton } from '@/components/safelight/safelight-button';
-import { useSafelight } from '@/components/safelight/safelight-provider';
 import { TabBarScrollView } from '@/components/tab-bar-scroll-view';
 import { useCameras, useRolls } from '@/hooks/use-film-log';
+import { useScrollBackdrop } from '@/hooks/use-scroll-backdrop';
 import {
   filmLogStats,
   filterRolls,
@@ -29,62 +27,15 @@ import {
   rollDateLabel,
   rollRowText,
 } from '@/lib/film-log-list';
-import { shareRollsAsJson } from '@/lib/film-log-share';
-import { cameraDisplayName } from '@/lib/gear-display';
+import { rollCameraName } from '@/lib/gear-display';
 import { LINK_OPENED_PARAM } from '@/lib/link-prefill';
 import type { FilmRoll } from '@/schemas/film-log.schema';
-import { usePhase } from '@/theme/phase-context';
 
 const openNewRoll = () => router.push('/shoot/film-log/roll-form');
-const openGear = () => router.push('/shoot/film-log/gear');
-
-interface HeaderItemsProps {
-  hasRolls: boolean;
-}
-
-/**
- * The header's right side: `+` (New roll) and a More menu, native bar items.
- * They replace the stack's `headerRight`, so the safelight switch the phase
- * stack would put there is added back here while the stack offers it.
- */
-// Memoized: its only prop changes rarely, so a chip tap does not re-register
-// the bar items. Its own hooks (phase, safelight) still re-render it.
-const FilmLogHeaderItems = memo(function FilmLogHeaderItems({
-  hasRolls,
-}: HeaderItemsProps) {
-  const phase = usePhase();
-  const { on } = useSafelight();
-  return (
-    <Stack.Toolbar placement="right">
-      {/* With no rolls the empty state's own New roll button is the action. */}
-      <Stack.Toolbar.Button
-        icon="plus"
-        accessibilityLabel="New roll"
-        hidden={!hasRolls}
-        onPress={openNewRoll}
-      />
-      <Stack.Toolbar.Menu icon="ellipsis" accessibilityLabel="More">
-        <Stack.Toolbar.MenuAction icon="camera" onPress={openGear}>
-          Cameras & lenses
-        </Stack.Toolbar.MenuAction>
-        <Stack.Toolbar.MenuAction
-          icon="square.and.arrow.up"
-          disabled={!hasRolls}
-          subtitle={hasRolls ? undefined : 'Add a roll first.'}
-          onPress={() => void shareRollsAsJson()}
-        >
-          Export all data
-        </Stack.Toolbar.MenuAction>
-      </Stack.Toolbar.Menu>
-      <Stack.Toolbar.View hidden={!offersSafelightButton(phase, on)}>
-        <SafelightButton />
-      </Stack.Toolbar.View>
-    </Stack.Toolbar>
-  );
-});
+const openRestore = () => router.push('/shoot/film-log/restore');
 
 export function FilmListScreen() {
-  const backdrop = useBackdropStyle();
+  const backdrop = useScrollBackdrop();
   const rolls = useRolls();
   const cameras = useCameras();
   const [filter, setFilter] = useState<RollFilter>('all');
@@ -136,20 +87,13 @@ export function FilmListScreen() {
     [counts]
   );
 
-  const cameraName = useMemo(() => {
-    const map = new Map(
-      cameras.map((camera) => [camera.id, cameraDisplayName(camera)])
-    );
-    return (id: string) => map.get(id);
-  }, [cameras]);
-
   const count = visible.length;
   const renderRoll = useCallback(
     ({ item, index }: { item: FilmRoll; index: number }) => {
       const dateLabel = rollDateLabel(item.startedAt, new Date(year, 6, 1));
       return (
         <RollRow
-          text={rollRowText(item, cameraName(item.cameraId), dateLabel)}
+          text={rollRowText(item, rollCameraName(item, cameras), dateLabel)}
           dateLabel={dateLabel}
           inCamera={item.status === 'active'}
           index={index}
@@ -158,7 +102,7 @@ export function FilmListScreen() {
         />
       );
     },
-    [cameraName, count, year]
+    [cameras, count, year]
   );
 
   const showAll = useCallback(() => setFilter('all'), []);
@@ -168,6 +112,7 @@ export function FilmListScreen() {
       <FirstRollEmptyState
         hint={firstRollHint(cameras.length)}
         onNewRoll={openNewRoll}
+        onRestore={openRestore}
       />
     ) : empty.kind === 'no-match' ? (
       <NoMatchEmptyState message={empty.message} onShowAll={showAll} />
@@ -205,7 +150,7 @@ export function FilmListScreen() {
         />
       </TabBarScrollView>
       {/* Renders no view: it sets the header's bar items. */}
-      <FilmLogHeaderItems hasRolls={rolls.length > 0} />
+      <FilmLogHeaderItems hasRolls={rolls.length > 0} onNewRoll={openNewRoll} />
     </>
   );
 }

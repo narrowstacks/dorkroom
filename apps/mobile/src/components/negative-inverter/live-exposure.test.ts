@@ -2,7 +2,10 @@ import { byteToLinear, type Rgb, type RgbaImage } from '@dorkroom/logic';
 import { describe, expect, it } from 'vitest';
 import {
   BASE_CLIP_STEP,
+  BIAS_IN_EV,
   BIAS_LIMIT,
+  biasFromCamera,
+  biasToCamera,
   DENSE_BLUE_TARGET,
   exposureCorrection,
   type FilmExposure,
@@ -224,5 +227,26 @@ describe('nextExposureBias', () => {
 
   it('stays put on a device without exposure bias', () => {
     expect(nextExposureBias(0, 1, 0, 0)).toBe(0);
+  });
+});
+
+describe('the camera bias scale', () => {
+  it('leaves EV alone on iPhones', () => {
+    expect(biasToCamera(0.7, BIAS_IN_EV)).toBe(0.7);
+    expect(biasFromCamera(-1.3, BIAS_IN_EV)).toBe(-1.3);
+  });
+
+  it('counts in whole steps on Android', () => {
+    // A third of a stop per step: 1 EV is 3 steps, 0.5 EV rounds to 2 (0.67).
+    const thirds = { evPerUnit: 1 / 3, whole: true };
+    expect(biasToCamera(1, thirds)).toBe(3);
+    expect(biasToCamera(0.5, thirds)).toBe(2);
+    expect(biasToCamera(-2, thirds)).toBe(-6);
+    expect(biasFromCamera(2, thirds)).toBeCloseTo(0.667, 3);
+    // A limit of 24 steps of 1/6 is 4 EV.
+    expect(biasFromCamera(24, { evPerUnit: 1 / 6, whole: true })).toBeCloseTo(
+      4,
+      9
+    );
   });
 });

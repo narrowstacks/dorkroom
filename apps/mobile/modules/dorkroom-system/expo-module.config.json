@@ -1,0 +1,9 @@
+{
+  "platforms": ["android"],
+  "android": {
+    "modules": [
+      "art.dorkroom.system.SystemModule",
+      "art.dorkroom.system.SharedModule"
+    ]
+  }
+}

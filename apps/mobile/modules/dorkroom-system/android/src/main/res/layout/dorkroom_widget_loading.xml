@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@android:id/background"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/dorkroom_widget_background"
+  android:clipToOutline="true"
+  android:gravity="center_vertical"
+  android:orientation="vertical"
+  android:padding="14dp"
+  android:theme="@android:style/Theme.DeviceDefault">
+  <TextView
+    android:id="@+id/dorkroom_title"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:ellipsize="end"
+    android:maxLines="3"
+    android:text="@string/dorkroom_open_app"
+    android:textColor="@color/dorkroom_widget_ink_tertiary"
+    android:textSize="13sp" />
+</LinearLayout>

@@ -32,14 +32,14 @@ describe('counting what a delete leaves behind', () => {
 });
 
 describe('deleteCameraAlert', () => {
-  it('says the rolls stay and show "Unknown camera"', () => {
+  it("says the rolls stay and keep the camera's name", () => {
     expect(deleteCameraAlert('Nikon FM2', 3)).toEqual({
       title: 'Delete camera?',
       message:
-        'Nikon FM2 is removed from your cameras. 3 rolls used it. They stay in your film log, and their pages show "Unknown camera".',
+        "Nikon FM2 is removed from your cameras. 3 rolls used it. They stay in your film log and keep the camera's name.",
     });
     expect(deleteCameraAlert('Nikon FM2', 1).message).toBe(
-      'Nikon FM2 is removed from your cameras. 1 roll used it. It stays in your film log, and its page shows "Unknown camera".'
+      "Nikon FM2 is removed from your cameras. 1 roll used it. It stays in your film log and keeps the camera's name."
     );
   });
 
@@ -51,14 +51,14 @@ describe('deleteCameraAlert', () => {
 });
 
 describe('deleteLensAlert', () => {
-  it('says the frames stay but lose their lens', () => {
+  it("says the frames stay and keep the lens's name", () => {
     expect(deleteLensAlert('50mm f1.8', 2)).toEqual({
       title: 'Delete lens?',
       message:
-        '50mm f1.8 is removed from your lenses. 2 frames used it. They stay in your film log but no longer show a lens.',
+        "50mm f1.8 is removed from your lenses. 2 frames used it. They stay in your film log and keep the lens's name.",
     });
     expect(deleteLensAlert('50mm f1.8', 1).message).toBe(
-      '50mm f1.8 is removed from your lenses. 1 frame used it. It stays in your film log but no longer shows a lens.'
+      "50mm f1.8 is removed from your lenses. 1 frame used it. It stays in your film log and keeps the lens's name."
     );
     expect(deleteLensAlert('50mm f1.8', 0).message).toBe(
       '50mm f1.8 is removed from your lenses. No frames use it.'

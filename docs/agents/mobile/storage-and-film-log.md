@@ -45,7 +45,10 @@
   An action the user took calls `blockedByNewerFilmLog()`, which also says why,
   and leaves its form open. Delete photo files through `deleteUnusedPhotos`,
   after the write: frames can share a file.
-  A new collection goes in `KEYS` and in `SCHEMAS` in `film-log-storage.ts`.
+  A new collection goes in `KEYS` and in `SCHEMAS` in
+  `src/lib/film-log-collections.ts`, which also puts it in backups; the compiler
+  then asks for its merge rule (`backup/import-plan.ts`) and label
+  (`backup/backup-text.ts`).
 - Stored sub-objects that may gain keys (`FilmRoll.development`,
   `Shot.location`) are `z.looseObject` with per-field `.catch(undefined)`. Their
   stored types have an index signature, so build them through the strict field
@@ -57,9 +60,35 @@
   status fields only when its status control changed, and never `finishedAt` or
   `development` from its own copy, so a form left open cannot undo a change made
   from another tab. No status change deletes a development record.
+- Backup and restore (#533) live in `src/lib/backup/`, in layers: `zip.ts` (the
+  container, streamed one chunk at a time), `backup-format.ts` (what a file holds
+  and reading one), `import-plan.ts` (what a restore would do, and the write),
+  `backup-run.ts` (the steps, over `ports.ts`), `device.ts` (the phone, native and
+  so not unit tested). The first four are pure and tested with folders in memory.
+  Rules that must hold:
+  - A backup carries records as stored, unknown fields and quarantined text
+    included, so a field added later needs no backup change. A new reference to
+    another record, or a new file beside the store, does: remap it in
+    `import-plan.ts`, and say so on the Back up screen if it is left out.
+  - A restore changes the store only through `commitTogether` (`journal.ts`). It
+    writes all new values under `pendingCommit` first, and `openFilmLog` finishes
+    that write at the next launch before anything reads the log. Never read or
+    write a collection before `openFilmLog`, and never drop that key.
+  - Before the write, the old log goes to `film-log-safety/` in documents, and
+    photos only it uses stay on disk until Undo, the next restore, or 30 days.
+    So a photo file no frame uses is not always an orphan: a cleanup must keep
+    the ones the safety copy lists.
+  - Raise `BACKUP_FORMAT_VERSION` only when an older app would misread the file: it
+    refuses a newer format or `schemaVersion`. A newer app version alone is only
+    a warning.
+  - `film-log-export.ts` is the text that "Export all data" shared. Restore still
+    reads it, so the writer stays for the tests.
 - Gear: `lensesForCamera` (`src/lib/camera-lenses.ts`) is the only rule for which
   lenses a frame may use; every frame lens name goes through `frameLensName`; every
-  camera name through `cameraDisplayName`. A fixed lens is not a saved `Lens`: the
+  camera name through `cameraDisplayName`, and the camera of a roll through
+  `rollCameraName`. Deleting a camera or lens first writes its name on the rolls
+  and frames that used it (`deletedCameraName`, `deletedLensName`), which those
+  two functions read when the record is gone. A fixed lens is not a saved `Lens`: the
   frame stores a `fixedLensName` snapshot (not `lensName`, because the JSON export
   already writes a derived `lensName` that an import must not read back). Brands
   are stored as display text, never ids. The gear picker's `Add "..."` writes

@@ -9,7 +9,6 @@ import {
 } from 'react-native';
 import Animated, {
   cancelAnimation,
-  useAnimatedKeyboard,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
@@ -43,6 +42,9 @@ import {
 } from '@/components/safelight/safelight-overlay';
 import { useSafelight } from '@/components/safelight/safelight-provider';
 import { useKeepFieldVisible } from '@/components/stage/use-keep-field-visible';
+import { ModalRoot } from '@/components/window/modal-root';
+import { useModalDismissed } from '@/components/window/use-modal-dismissed';
+import { useKeyboardHeightValue } from '@/hooks/use-keyboard-height-value';
 
 const RESIZE_MS = 140;
 /** The scrim and the panel's slide share this duration, like `BottomSheet`. */
@@ -67,7 +69,7 @@ interface DetentSheetBaseProps {
    * close the sheet: the sheet ignores every later close and commit.
    */
   onClose: () => void;
-  /** Fires after the sheet has fully dismissed (iOS). */
+  /** Fires after the sheet has fully dismissed. */
   onDismiss?: () => void;
   /** The medium detent's content. */
   children: ReactNode;
@@ -124,6 +126,7 @@ export function DetentSheet(props: DetentSheetProps) {
   const { visible, onClose, onDismiss } = props;
   // The body's guarded close, so the hardware close obeys the same latch.
   const bodyClose = useRef<(() => void) | null>(null);
+  useModalDismissed(visible, onDismiss);
   return (
     <Modal
       visible={visible}
@@ -137,9 +140,11 @@ export function DetentSheet(props: DetentSheetProps) {
         // (a tab's, which includes the tab bar) would leak in. This one reads the
         // window's insets, follows resizes, and starts from the launch metrics so
         // the first frame is already right.
-        <SafeAreaProvider initialMetrics={initialWindowMetrics}>
-          <DetentSheetBody {...props} closeRef={bodyClose} />
-        </SafeAreaProvider>
+        <ModalRoot>
+          <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+            <DetentSheetBody {...props} closeRef={bodyClose} />
+          </SafeAreaProvider>
+        </ModalRoot>
       ) : null}
     </Modal>
   );
@@ -163,7 +168,7 @@ function DetentSheetBody({
   const { height: windowHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const { on: safelight } = useSafelight();
-  const keyboard = useAnimatedKeyboard();
+  const keyboardHeight = useKeyboardHeightValue();
 
   const hasExpanded = expanded !== undefined && expanded !== null;
   const [childrenHeight, setChildrenHeight] = useState(0);
@@ -204,12 +209,12 @@ function DetentSheetBody({
 
   const scrollRef = useRef<ScrollView>(null);
   const contentRef = useRef<View>(null);
-  const keep = useKeepFieldVisible(scrollRef, contentRef, (keyboardHeight) =>
+  const keep = useKeepFieldVisible(scrollRef, contentRef, (raisedTo) =>
     scrollViewportHeight({
       restHeight: targetLarge.value ? heights.large : heights.medium,
       windowHeight,
       topInset: insets.top,
-      keyboardHeight,
+      keyboardHeight: raisedTo,
       insetBottom: insets.bottom,
       fixedTop: heights.fixedTop,
     })
@@ -287,7 +292,7 @@ function DetentSheetBody({
     targetLarge,
     moving,
     closing: closingSV,
-    keyboardHeight: keyboard.height,
+    keyboardHeight,
     windowHeight,
     topInset: insets.top,
     onUnclip: unclip,
@@ -303,7 +308,7 @@ function DetentSheetBody({
     largeHeight: largeSV,
     ready,
     enter,
-    keyboardHeight: keyboard.height,
+    keyboardHeight,
     windowHeight,
     topInset: insets.top,
     insetBottom: insets.bottom,

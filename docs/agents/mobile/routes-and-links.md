@@ -25,9 +25,18 @@
   (`src/lib/deep-link.ts`) mapping them rather than repointing the sources.
 - `redirectSystemPath` (`app/+native-intent.ts`) receives the full URL
   (`dorkroom://meter`, host as the first path segment). Rewrite only the app's
-  own scheme; `https://` and `exp+dorkroom://` pass through. Quick actions
+  own scheme and the website's calculator pages; any other `https://` link and
+  `exp+dorkroom://` pass through. Quick actions
   bypass this hook (the router calls `router.navigate` itself), so they are
   resolved in `src/lib/quick-action-route.ts`.
+- `https://dorkroom.art/<calculator>` links go through
+  `resolveWebsiteCalculatorLink`, never `resolveLegacyPath`: the website's
+  `/exposure` is Camera Exposure, the app's old `/exposure` is the stops
+  calculator. The pages are listed in `WEBSITE_CALCULATOR_PATHS`, `app.json`
+  (`intentFilters`) and `apps/mobile/docs/app-links/`; a test keeps them equal.
+  Never claim a page the app does not open: "Open on dorkroom.art" would come
+  straight back to the app. `ios.associatedDomains` and the two website files are
+  off until the owner supplies the ids (`apps/mobile/docs/app-links/README.md`).
 - `dorkroom://search?q=` (Ask Dorkroom) is an event in
   `src/lib/home/search-link-store.ts`, not route params, so the same query twice
   applies twice. Only the first `redirectSystemPath({ initial: true })` call of a
@@ -64,3 +73,10 @@
   Live Activity behave as on a press.
 - A link to a deleted roll is rewritten to the film log list
   (`resolveMissingRollLink`), cold and warm.
+- Android launcher shortcuts are set at runtime from `quick-action-items.ts`, the
+  same four as `iosActions` in `app.json` (`android-system.test.ts` compares
+  them). Widgets, tiles and the timer notification open `dorkroom://` links, so
+  they go through `redirectSystemPath` like the iOS ones.
+- Android hands an activity its old intent again when it is reopened from
+  Recents, which would repeat a `start=last` link. `ReplayedLinkGuard`
+  (`modules/dorkroom-system`) drops such an intent before React Native reads it.

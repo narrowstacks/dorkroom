@@ -15,6 +15,7 @@ import {
   formatRecipeTime,
   pushPullDisplay,
   resolveDilution,
+  spokenDilution,
   stopsText,
   type TempUnit,
   UNKNOWN_DILUTION,
@@ -86,7 +87,7 @@ export function RecipeCard({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${filmName} in ${developerName}, ${formatRecipeTime(combination.timeMinutes)}${dilution === null ? `, ${UNKNOWN_DILUTION.toLowerCase()}` : ''}${isoTempAccessibilityExtra}`}
+      accessibilityLabel={`${filmName} in ${developerName}, ${spokenDilution(dilution)}, ${formatRecipeTime(combination.timeMinutes)}${isoTempAccessibilityExtra}`}
       className="active:opacity-70"
     >
       <Surface className="flex-row items-center gap-4">

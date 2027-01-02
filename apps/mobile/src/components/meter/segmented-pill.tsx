@@ -1,6 +1,7 @@
 import { BlurView } from 'expo-blur';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
+import { ScalingText } from '@/components/scaling-text';
 import { readoutText as MONO } from '@/theme/tokens';
 import {
   INACTIVE_ON_PILL,
@@ -63,7 +64,7 @@ export function SegmentedPill<T extends string>({
             {option.renderIcon ? (
               option.renderIcon({ color: fg, size: 22 })
             ) : (
-              <Text
+              <ScalingText
                 maxFontSizeMultiplier={METER_MAX_FONT_SCALE}
                 style={[
                   MONO,
@@ -73,7 +74,7 @@ export function SegmentedPill<T extends string>({
                 ]}
               >
                 {option.label}
-              </Text>
+              </ScalingText>
             )}
           </Pressable>
         );

@@ -4,6 +4,7 @@ import { Pencil } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Button } from '@/components/button';
+import { AlertsNote } from '@/components/development/timer/alerts-note';
 import { Countdown } from '@/components/development/timer/countdown';
 import { PresetEditor } from '@/components/development/timer/preset-editor';
 import { SaveToRollCard } from '@/components/development/timer/save-to-roll-card';
@@ -237,12 +238,7 @@ export function TimerScreen() {
 
       <SaveToRollCard />
 
-      {timer.alertsDenied && !idle ? (
-        <Text className="text-center text-xs text-ink-50">
-          Notifications are off, so there are no alerts while Dorkroom is in the
-          background. Turn them on in the iOS Settings app.
-        </Text>
-      ) : null}
+      {idle ? null : <AlertsNote alertsDenied={timer.alertsDenied} />}
 
       <StageList
         stages={timer.stages}

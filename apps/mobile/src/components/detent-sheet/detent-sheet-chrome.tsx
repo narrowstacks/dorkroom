@@ -1,6 +1,7 @@
 import type { ComponentProps, ReactNode, RefObject } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
+import { activateProps } from '@/components/accessibility-activate';
 import {
   CONTENT_BOTTOM_PAD,
   EXPANDED_GAP,
@@ -43,7 +44,7 @@ export function GrabStrip({ gesture, stripHeight, resizable }: GrabStripProps) {
             ? 'Shows less of the sheet'
             : 'Shows every field in the sheet'
         }
-        onAccessibilityTap={resizable.onToggle}
+        {...activateProps(resizable.onToggle)}
         style={{
           height: stripHeight,
           alignItems: 'center',

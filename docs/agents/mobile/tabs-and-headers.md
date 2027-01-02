@@ -1,7 +1,7 @@
 # Mobile: native tabs and headers
 
 - `NativeTabs` from `expo-router/unstable-native-tabs`; tab icons are SF
-  Symbols. The Search trigger is `name="(home)"` with `role="search"` and keeps
+  Symbols on iOS and Material symbols (`md`) on Android. The Search trigger is `name="(home)"` with `role="search"` and keeps
   its own Icon and Label, or it shows the stock icon and "(home)" as the title
   (`tool-manifest.test.ts` pins these).
 - Tab bar minimize on scroll needs both the path in `tabBarMinimizeBehavior`

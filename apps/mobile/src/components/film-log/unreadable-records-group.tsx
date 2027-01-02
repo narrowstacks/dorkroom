@@ -11,7 +11,7 @@ export function UnreadableRecordsGroup() {
   const [note] = useState(() => unreadableNote(getUnreadableRecords()));
   if (note === null) return null;
   return (
-    <LabeledGroup title="Film log" footer={note}>
+    <LabeledGroup title="Unreadable records" footer={note}>
       <ToolListRow
         key="unreadable"
         label="Share unreadable records"

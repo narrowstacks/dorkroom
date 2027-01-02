@@ -51,13 +51,35 @@ Requires iOS 26.
 ## Screenshots (not captured yet)
 
 Apple requires 1 to 10 screenshots per device class. Needed for this app
-(`supportsTablet: true`, iOS 26):
+(`supportsTablet: false`, iOS 26):
 
 - iPhone 6.9 inch: 1320 x 2868 (or 1290 x 2796, 1260 x 2736) portrait. Required.
-- iPad 13 inch: 2064 x 2752 (or 2048 x 2732) portrait. Required because the
-  app supports iPad.
-- The 6.5 inch iPhone and 11 inch iPad classes are optional; Apple scales
-  the larger set down.
+- The 6.5 inch iPhone class is optional; Apple scales the larger set down.
+- No iPad set. The first release is iPhone only, because no screen has been
+  laid out or tested for iPad. iPad owners can still install it, in an iPhone
+  sized window. Setting `supportsTablet` back to `true` in `app.json` makes it
+  an iPad app again, and App Store Connect then also requires 13 inch iPad
+  screenshots: 2064 x 2752 (or 2048 x 2732) portrait. Once an iPad version is
+  on the store, Apple does not let an update remove it.
 
 Suggested set: light meter, negative inverter, border calculator, process
 timer, development recipes, film log.
+
+## Google Play: exact alarm declaration
+
+The Android app declares `USE_EXACT_ALARM`, so Play Console asks for a
+declaration (App content, Exact alarm permission) before a release can go out.
+Answer that the app has an alarm or timer feature, and use this text where it
+asks for a reason:
+
+> Dorkroom includes a darkroom process timer. People start a run of timed
+> stages (develop, stop, fix, wash), put the phone down locked, and must be
+> told the second a stage ends or the film has to be agitated. A late alert
+> ruins the film, which cannot be developed again. Every alarm belongs to a run
+> the person started, and is cancelled when they pause or reset it.
+
+The Process Timer also has to be easy to find in the Play description, so keep
+it in the first lines there. If the declaration is refused, delete
+`USE_EXACT_ALARM` and the `android:maxSdkVersion` below it in
+`modules/dorkroom-system/android/src/main/AndroidManifest.xml`. The timer screen
+then asks people to allow alarms themselves, and nothing else changes.
