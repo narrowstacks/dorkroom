@@ -42,6 +42,7 @@ start; the traps are recorded there, not here.
 | `storage-and-film-log.md` | reading or writing stored state, or changing film log schemas, roll status, gear or query caching |
 | `location-and-sharing.md` | touching frame locations, `expo-location`, `expo-maps`, the roll map, or the CSV and GPX exports |
 | `native-extensions.md` | touching the Live Activity, timer pill, widgets, Control Center controls, App Group, config plugins or `app.json` plugin order |
+| `android-system.md` | touching timer alerts, notifications, widgets, tiles, app shortcuts or permissions on Android (`modules/dorkroom-system`) |
 | `spotlight.md` | touching the Spotlight index, App Intents or `dorkroom://search` |
 
 These hold everywhere, because breaking one loses user data or goes unnoticed:

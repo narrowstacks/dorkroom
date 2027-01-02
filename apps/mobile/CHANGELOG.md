@@ -9,6 +9,12 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 
 ### Added
 
+- **Process Timer alerts on Android, with the phone locked.** A running timer keeps telling you when a stage is done and when to agitate, with sound and vibration, while the phone is locked or Dorkroom is in the background. A notification shows the current stage counting down and what comes next, with Pause, Resume and Skip. The run comes back if Android closes the app, and its alerts are set again after a restart. Dorkroom asks to send notifications the first time you start a timer; if they are off, the timer screen says so and has a button to turn them on.
+
+- **Home screen widgets on Android.** Add Roll in the camera, Last answers, Process timer and Favorites from your launcher's widget list. They show your roll, your last results, the timer counting down and the tools you picked, and open the matching screen when you tap them. They never show notes, places or photos.
+
+- **App shortcuts and Quick Settings tiles on Android.** Touch and hold the Dorkroom icon for Meter, Border, Exposure and Reciprocity. Quick Settings gains tiles for the light meter, Safelight mode, logging a frame and starting your last timer.
+
 - **Privacy Policy, Support and Open-source licenses in Settings.** Three new rows under About open the privacy policy (now covering this app), the support discussions page and the license text. (refs #537)
 
 - **Ask Search a camera exposure question.** Type "f/8 1/125 to f/2.8", "f/8 1/125 iso 400", "sunny 16 iso 400", "ev 15" or "1/60 f5.6 +2 stops" and the answer appears, with a link that opens Camera Exposure filled in with your settings. (#550)
