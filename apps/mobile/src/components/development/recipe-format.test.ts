@@ -49,18 +49,19 @@ describe('resolveDilution', () => {
       resolveDilution({ customDilution: null, dilutionId: 'b' }, developer)
     ).toBe('1+1');
   });
-  it('falls back to Stock when nothing matches', () => {
+  it('reads a recipe that names no dilution as Stock', () => {
     expect(resolveDilution({ customDilution: null, dilutionId: null })).toBe(
       'Stock'
     );
+  });
+  it('never reads a dilution the developer does not list as Stock', () => {
+    const recipe = { customDilution: '  ', dilutionId: 'missing' };
     expect(
-      resolveDilution(
-        { customDilution: '  ', dilutionId: 'missing' },
-        {
-          dilutions: [{ id: 'a', name: 'A', dilution: '1+1' }],
-        }
-      )
-    ).toBe('Stock');
+      resolveDilution(recipe, {
+        dilutions: [{ id: 'a', name: 'Stock', dilution: 'Stock' }],
+      })
+    ).toBeNull();
+    expect(resolveDilution(recipe)).toBeNull();
   });
 });
 

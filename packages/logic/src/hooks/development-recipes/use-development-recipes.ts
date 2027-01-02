@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { queryKeys } from '../../queries/query-keys';
 import type { CustomRecipeFilter } from '../../schemas/development-recipes.schema';
 import type { InitialUrlState } from '../../types/development-recipes-url';
-import { getCombinationDilution } from '../../utils/combination-dilution';
+import { getKnownCombinationDilution } from '../../utils/combination-dilution';
 import { debugError, debugLog } from '../../utils/debug-logger';
 import {
   buildFilmSlugIndex,
@@ -380,7 +380,11 @@ export const useDevelopmentRecipes = (
     );
 
     combinations.forEach((combo) => {
-      const dilutionInfo = getCombinationDilution(combo, selectedDeveloper);
+      // A dilution that is not known is no option: "All Dilutions" lists it.
+      const dilutionInfo = getKnownCombinationDilution(
+        combo,
+        selectedDeveloper
+      );
 
       if (dilutionInfo) {
         dilutionSet.add(dilutionInfo);
@@ -561,9 +565,12 @@ export const useDevelopmentRecipes = (
     // Filter by dilution
     if (dilutionFilter && selectedDeveloper) {
       combinations = combinations.filter((combo) => {
-        const dilutionInfo = getCombinationDilution(combo, selectedDeveloper);
+        const dilutionInfo = getKnownCombinationDilution(
+          combo,
+          selectedDeveloper
+        );
 
-        return dilutionInfo.toLowerCase() === dilutionFilter.toLowerCase();
+        return dilutionInfo?.toLowerCase() === dilutionFilter.toLowerCase();
       });
     }
 
@@ -591,11 +598,11 @@ export const useDevelopmentRecipes = (
       combinations = combinations.filter((combo) => {
         const film = getFilmById(combo.filmStockId);
         const dev = getDeveloperById(combo.developerId);
-        const dilutionLabel = getCombinationDilution(combo, dev);
+        const dilutionLabel = getKnownCombinationDilution(combo, dev);
         const haystack = [
           film ? `${film.brand} ${film.name}` : '',
           dev ? `${dev.manufacturer} ${dev.name}` : '',
-          dilutionLabel,
+          dilutionLabel ?? '',
         ].join(' ');
         return matchesSearchQuery(haystack, debouncedSearchQuery);
       });

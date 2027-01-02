@@ -1,5 +1,8 @@
 import type { Combination, Developer } from '@dorkroom/api';
-import { formatTemperature, getCombinationDilution } from '@dorkroom/logic';
+import {
+  formatTemperature,
+  getKnownCombinationDilution,
+} from '@dorkroom/logic';
 
 /** Temperature unit shown in recipe UI (mobile-local preference). */
 export type TempUnit = 'C' | 'F';
@@ -20,16 +23,20 @@ export function formatRecipeTime(minutes: number): string {
   return `${mins}m ${secs}s`;
 }
 
+/** Shown and spoken where `resolveDilution` is null, in the web's words. */
+export const UNKNOWN_DILUTION = 'Dilution not known';
+
 /**
  * Resolve the dilution string for a recipe, following the web priority:
  * explicit `customDilution` -> the developer's named dilution looked up by
- * `dilutionId` -> "Stock".
+ * `dilutionId` -> "Stock" when the recipe names no dilution. Null when it names
+ * one its developer does not list: that must never read, or be mixed, as Stock.
  */
 export function resolveDilution(
   combination: Pick<Combination, 'customDilution' | 'dilutionId'>,
   developer?: Pick<Developer, 'dilutions'>
-): string {
-  return getCombinationDilution(combination, developer);
+): string | null {
+  return getKnownCombinationDilution(combination, developer);
 }
 
 export interface PushPullDisplay {
