@@ -94,6 +94,28 @@ describe('readFilmLog', () => {
     expect(roll.frames[0].focalLength).toBeUndefined();
   });
 
+  it('takes a fixed lens as noted with the frame, not as the camera is now', () => {
+    const [roll] =
+      readFilmLog(
+        JSON.stringify({
+          app: 'dorkroom',
+          kind: 'film-log',
+          cameras: [{ id: 'c', fixedLens: { focalLength: 50 } }],
+          rolls: [
+            {
+              id: 'r',
+              cameraId: 'c',
+              shots: [
+                { frameNumber: 1, lensName: '90mm f/3.5' },
+                { frameNumber: 2 },
+              ],
+            },
+          ],
+        })
+      ) ?? [];
+    expect(roll.frames.map((frame) => frame.focalLength)).toEqual([90, 50]);
+  });
+
   it('leaves out values that no camera or calendar has', () => {
     const [roll] =
       readFilmLog(

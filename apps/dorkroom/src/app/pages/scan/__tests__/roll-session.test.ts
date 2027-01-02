@@ -242,6 +242,32 @@ describe('writing details into saved files', () => {
     );
   });
 
+  it('gives every file the same details, whatever changes meanwhile', async () => {
+    const { roll, files, textOf } = await fourWithPlaces();
+    const writing = roll.rewriteDetails();
+    roll.setIncludeLocation(true);
+    roll.setCard({ film: 'Other' });
+    await writing;
+    for (const name of files.keys()) {
+      expect(await textOf(name)).not.toMatch(/Secret|Other/);
+    }
+  });
+
+  it('counts an old file that a new number could not take away', async () => {
+    const { roll, files, directory } = await startRoll();
+    await roll.scanNext();
+    vi.spyOn(directory, 'removeEntry').mockRejectedValue(
+      new DOMException('denied', 'NotAllowedError')
+    );
+    await roll.renumber(1, 5);
+    expect([...files.keys()]).toHaveLength(2);
+    expect(findFrame(roll.getState().frames, 5)?.earlier).toEqual([
+      'roll_frame-01.tif',
+    ]);
+    await roll.rewriteDetails();
+    expect(roll.getState().notice).toMatchObject({ count: 1, left: 1 });
+  });
+
   it('says which files it cannot reach', async () => {
     const { roll } = await startRoll();
     await roll.scanNext();

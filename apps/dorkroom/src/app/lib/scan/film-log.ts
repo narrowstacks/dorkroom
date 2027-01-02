@@ -143,9 +143,13 @@ function rollFromJson(
   const camera = cameras.find(({ id }) => id === roll.cameraId);
   const frames = roll.shots.flatMap((shot): LogFrame[] => {
     if (!shot) return [];
+    const namedLength = focalLengthIn(shot.lensName);
     const lensLength = shot.lensId
       ? lenses.find(({ id }) => id === shot.lensId)?.focalLength
-      : camera?.fixedLens?.focalLength;
+      : // The name was noted with the frame. The camera may have been edited since.
+        shot.lensName
+        ? namedLength
+        : camera?.fixedLens?.focalLength;
     return [
       {
         number: shot.frameNumber,
@@ -153,7 +157,7 @@ function rollFromJson(
         aperture: shot.aperture,
         shutterSeconds: shot.shutterSpeed,
         lens: shot.lensName,
-        focalLength: lensLength ?? focalLengthIn(shot.lensName),
+        focalLength: lensLength ?? namedLength,
         notes: shot.notes,
         place: shot.place,
         location: shot.location,

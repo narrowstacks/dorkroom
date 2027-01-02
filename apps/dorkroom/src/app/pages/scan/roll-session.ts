@@ -581,6 +581,11 @@ export function createRollSession({
             () => true,
             () => false
           );
+          if (!removed) {
+            // Still in the folder with its old details, so not to be forgotten.
+            const left = frame.file.fileName;
+            renamed = { ...renamed, earlier: [...renamed.earlier, left] };
+          }
         }
       } catch {
         set({ busy: null, problem: { kind: 'renumber' } });
@@ -616,29 +621,33 @@ export function createRollSession({
     async rewriteDetails() {
       if (state.busy) return;
       set({ busy: 'rewriting', problem: null, notice: null });
-      const pending = new Set(
-        state.frames.flatMap(({ number, file }) => (file ? [number] : []))
+      // Worked out before the first write, so that every file gets the same
+      // card, log and choice about locations.
+      const jobs = state.frames.flatMap((frame) =>
+        frame.file && frame.scan
+          ? [
+              {
+                file: frame.file,
+                header: scanTiffHeader(frame.scan, tagsOf(frame, frame.scan)),
+                updated: { ...frame, logged: loggedOf(frame) },
+              },
+            ]
+          : []
       );
+      const pending = new Set(jobs.map(({ updated }) => updated.number));
       const total = pending.size;
       let stopper: 'rewrite-denied' | 'rewrite-full' | undefined;
-      for (const frame of state.frames) {
-        if (!frame.file || !frame.scan) continue;
-        const header = scanTiffHeader(frame.scan, tagsOf(frame, frame.scan));
+      for (const { file, header, updated } of jobs) {
         try {
           // eslint-disable-next-line react-doctor/async-await-in-loop -- one large file at a time
-          await frame.file.rewrite(header);
+          await file.rewrite(header);
         } catch (cause) {
           stopper = REWRITE_STOPPERS.get(nameOf(cause));
           if (stopper) break;
           continue;
         }
-        pending.delete(frame.number);
-        set({
-          frames: withFrame(state.frames, {
-            ...frame,
-            logged: loggedOf(frame),
-          }),
-        });
+        pending.delete(updated.number);
+        set({ frames: withFrame(state.frames, updated) });
       }
       const count = total - pending.size;
       if (pending.size > 0) {

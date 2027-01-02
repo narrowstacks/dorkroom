@@ -90,7 +90,14 @@ export function RollCard({ roll, state, source, collapsed }: RollCardProps) {
         </div>
       )}
       {active && (editing || !collapsed) && (
-        <RollFields roll={roll} state={state} source={source} />
+        <fieldset
+          // What goes into the files must not change while they are written.
+          disabled={busy === 'rewriting'}
+          className="flex min-w-0 flex-col gap-3.5 disabled:opacity-60"
+        >
+          <legend className="sr-only">Roll details</legend>
+          <RollFields roll={roll} state={state} source={source} />
+        </fieldset>
       )}
     </CalculatorCard>
   );
