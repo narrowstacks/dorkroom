@@ -10,6 +10,7 @@ import { getRolls } from '@/lib/film-log-storage';
 import { noteInitialUrl, pushSearchLink } from '@/lib/home/search-link-store';
 import { handOffWarmLink } from '@/lib/link-handoff';
 import { currentMeterRollId } from '@/lib/meter-roll';
+import { resolveWebsiteCalculatorLink } from '@/lib/website-calculator-link';
 
 const rollExists = (id: string): boolean =>
   getRolls().some((roll) => roll.id === id);
@@ -34,13 +35,17 @@ export function redirectSystemPath({
     // time so every opening is ordered (see `stampTimerLink`). A link to a
     // roll that was deleted (a Spotlight result, the roll widget) lands on the
     // film log list.
-    const resolved = stampTimerLink(
-      resolveMissingRollLink(
-        resolveLogFrameLink(resolveIncomingLink(path), currentMeterRollId),
-        rollExists
-      ),
-      Date.now()
-    );
+    const now = Date.now();
+    // A link to one of the website's calculators opens the app's own, filled in.
+    const resolved =
+      resolveWebsiteCalculatorLink(path, now) ??
+      stampTimerLink(
+        resolveMissingRollLink(
+          resolveLogFrameLink(resolveIncomingLink(path), currentMeterRollId),
+          rollExists
+        ),
+        now
+      );
     const asPath = resolved
       .replace(new RegExp(`^${APP_SCHEME}://`, 'i'), '/')
       .replace(/^\/+/, '/');
