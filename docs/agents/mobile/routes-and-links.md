@@ -73,3 +73,10 @@
   Live Activity behave as on a press.
 - A link to a deleted roll is rewritten to the film log list
   (`resolveMissingRollLink`), cold and warm.
+- Android launcher shortcuts are set at runtime from `quick-action-items.ts`, the
+  same four as `iosActions` in `app.json` (`android-system.test.ts` compares
+  them). Widgets, tiles and the timer notification open `dorkroom://` links, so
+  they go through `redirectSystemPath` like the iOS ones.
+- Android hands an activity its old intent again when it is reopened from
+  Recents, which would repeat a `start=last` link. `ReplayedLinkGuard`
+  (`modules/dorkroom-system`) drops such an intent before React Native reads it.

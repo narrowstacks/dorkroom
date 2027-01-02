@@ -65,6 +65,8 @@ export interface ScrubField {
 
 interface MeterReadoutProps {
   ev: number | null;
+  /** Said under the values while there is no EV: still reading, or never. */
+  evNote: string | null;
   aperture: ScrubField;
   shutter: ScrubField;
   iso: ScrubField;
@@ -457,6 +459,7 @@ function ValueScrubber({
  */
 export function MeterReadout({
   ev,
+  evNote,
   aperture,
   shutter,
   iso,
@@ -490,7 +493,9 @@ export function MeterReadout({
       <View style={styles.row}>
         <View
           accessible
-          accessibilityLabel={ev === null ? 'EV, no reading' : `EV ${evLabel}`}
+          accessibilityLabel={
+            ev === null ? `EV, ${evNote ?? 'no reading'}` : `EV ${evLabel}`
+          }
           style={styles.evSlot}
         >
           <StatBody caption="EV" value={evLabel} style={styles.evCell} />
@@ -518,7 +523,18 @@ export function MeterReadout({
           onTapHint={onTapHint}
         />
       </View>
-      {outOfRange ? (
+      {ev === null && evNote ? (
+        <ScalingText
+          accessibilityLiveRegion="polite"
+          maxFontSizeMultiplier={METER_MAX_FONT_SCALE}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={[MONO, SHADOW]}
+          className="text-center text-xs text-ink-80"
+        >
+          {evNote}
+        </ScalingText>
+      ) : outOfRange ? (
         <ScalingText
           maxFontSizeMultiplier={METER_MAX_FONT_SCALE}
           style={[MONO, SHADOW]}

@@ -5,14 +5,24 @@
 import { ImageFormat, Skia } from '@shopify/react-native-skia';
 import * as FileSystem from 'expo-file-system/legacy';
 import { generateId } from '@/lib/id';
+import { prepareSourcePhoto } from '@/lib/source-photo';
 import type { FilmProcess, ShotPhoto } from '@/schemas/film-log.schema';
 
-/** Missing only if the native file system is; then photos do not show, but every
- * screen that lists them still opens. */
-export const PHOTO_DIR = `${FileSystem.documentDirectory ?? ''}film-log/`;
+/**
+ * The folder film-log photos live in. Throws where the app has no document
+ * folder, so only a photo action fails there, never the import of this file.
+ */
+export function photoDir(): string {
+  if (!FileSystem.documentDirectory) {
+    throw new Error('expo-file-system documentDirectory unavailable');
+  }
+  return `${FileSystem.documentDirectory}film-log/`;
+}
 
+/** Where a stored photo is. Safe to call while rendering: without a document
+ * folder it gives an empty uri, which shows as a missing photo. */
 export function photoUri(fileName: string): string {
-  return `${PHOTO_DIR}${fileName}`;
+  return FileSystem.documentDirectory ? `${photoDir()}${fileName}` : '';
 }
 
 export function shouldGrayscale(process: FilmProcess): boolean {
@@ -20,12 +30,10 @@ export function shouldGrayscale(process: FilmProcess): boolean {
 }
 
 export async function ensurePhotoDir(): Promise<void> {
-  if (!FileSystem.documentDirectory) {
-    throw new Error('expo-file-system documentDirectory unavailable');
-  }
-  const info = await FileSystem.getInfoAsync(PHOTO_DIR);
+  const dir = photoDir();
+  const info = await FileSystem.getInfoAsync(dir);
   if (!info.exists) {
-    await FileSystem.makeDirectoryAsync(PHOTO_DIR, { intermediates: true });
+    await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
   }
 }
 
@@ -71,18 +79,23 @@ export async function savePhoto(
 ): Promise<ShotPhoto> {
   await ensurePhotoDir();
   const fileName = `${generateId()}.jpg`;
-  const dest = photoUri(fileName);
+  const dest = `${photoDir()}${fileName}`;
+  // A format or size this phone's Skia cannot take becomes a JPEG it can. When
+  // that fails the original is kept, like a failed conversion below.
+  const source = await prepareSourcePhoto(sourceUri, {
+    size: opts.grayscale ? 'texture' : 'keep',
+  }).catch(() => ({ uri: sourceUri, release: () => undefined }));
   // Convert to grayscale for B&W rolls; if the source can't be decoded (e.g. an
   // unexpected format), fall back to the original in colour rather than failing
   // the whole capture.
-  let from = sourceUri;
+  let from = source.uri;
   // The grayscale pass writes a temp JPEG that copyAsync duplicates into
-  // PHOTO_DIR; track it so we can delete the temp after the copy.
+  // the photo folder; track it so we can delete the temp after the copy.
   let tempGrayscale: string | undefined;
   let grayscaleApplied = false;
   if (opts.grayscale) {
     try {
-      from = await toGrayscale(sourceUri);
+      from = await toGrayscale(source.uri);
       tempGrayscale = from;
       grayscaleApplied = true;
     } catch (error) {
@@ -90,11 +103,14 @@ export async function savePhoto(
         'film-log: grayscale conversion failed, saving colour',
         error
       );
+      // In colour there is no reason to keep a smaller copy.
+      from = sourceUri;
     }
   }
   try {
     await FileSystem.copyAsync({ from, to: dest });
   } finally {
+    source.release();
     if (tempGrayscale) await deletePhotoFileAt(tempGrayscale);
   }
   return {
@@ -117,5 +133,6 @@ async function deletePhotoFileAt(uri: string): Promise<void> {
 }
 
 export async function deletePhotoFile(fileName: string): Promise<void> {
+  if (!FileSystem.documentDirectory) return;
   await deletePhotoFileAt(photoUri(fileName));
 }

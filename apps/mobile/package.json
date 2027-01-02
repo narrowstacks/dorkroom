@@ -47,6 +47,7 @@
     "expo-notifications": "~57.0.24",
     "expo-quick-actions": "^6.0.2",
     "expo-router": "~57.0.29",
+    "expo-sharing": "~57.0.27",
     "expo-splash-screen": "~57.0.10",
     "expo-status-bar": "~57.0.1",
     "expo-symbols": "~57.0.3",
@@ -79,6 +80,14 @@
     "vitest": "5.0.5"
   },
   "expo": {
+    "autolinking": {
+      "android": {
+        "exclude": [
+          "expo-notifications",
+          "expo-widgets"
+        ]
+      }
+    },
     "doctor": {
       "reactNativeDirectoryCheck": {
         "exclude": [

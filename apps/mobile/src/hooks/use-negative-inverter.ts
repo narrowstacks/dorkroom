@@ -18,7 +18,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { AppState, Share } from 'react-native';
+import { AppState } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 import type { ExportFormat } from '@/components/negative-inverter/export-plan';
 import {
@@ -66,14 +66,17 @@ import {
   InverterFailure,
   type LoadedNegative,
   loadNegative,
-  saveToPhotos,
 } from '@/lib/negative-inverter';
 import { gatePhotoPicker } from '@/lib/photo-picker-gate';
+import { saveToLibrary } from '@/lib/save-to-library';
+import { shareFile } from '@/lib/share-file';
+import { prepareSourcePhoto } from '@/lib/source-photo';
 
 const PICKER_OPTIONS: ImagePicker.ImagePickerOptions = {
   mediaTypes: ['images'],
   quality: 1,
-  // A JPEG, never HEIC, which Skia's codecs do not read.
+  // A JPEG, never HEIC, which Skia's codecs do not read. iOS only; Android's
+  // picker hands over the original, which `prepareSourcePhoto` converts.
   preferredAssetRepresentationMode:
     ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
 };
@@ -162,8 +165,17 @@ export function useNegativeInverter() {
     dispatch({ type: 'load-start' });
     let stored: string | null = null;
     try {
-      stored = storeSource(uri);
-      const negative = await loadNegative(sourceUri(stored));
+      const source = await prepareSourcePhoto(uri, { size: 'work' });
+      try {
+        if (id !== loadId.current) return;
+        stored = storeSource(source.uri);
+      } finally {
+        source.release();
+      }
+      const negative = await loadNegative(
+        sourceUri(stored),
+        source.reducedFrom
+      );
       if (id !== loadId.current) {
         deleteSource(stored);
         return;
@@ -219,7 +231,7 @@ export function useNegativeInverter() {
     }
     const id = ++loadId.current;
     dispatch({ type: 'load-start' });
-    loadNegative(sourceUri(record.fileName)).then(
+    loadNegative(sourceUri(record.fileName), record.reducedFrom).then(
       (negative) => {
         if (id !== loadId.current) {
           // A newer photo replaced this one before it opened.
@@ -259,7 +271,8 @@ export function useNegativeInverter() {
             adjustments: state.adjustments,
             orientation: state.orientation,
           },
-          name
+          name,
+          state.negative?.reducedFrom
         )
       : null;
     if (!record) return;
@@ -361,7 +374,7 @@ export function useNegativeInverter() {
 
   /**
    * Render (or reuse) the full-resolution positive, then save or share it.
-   * Resolves true when the file reached Photos. A result that lands after
+   * Resolves true when the file reached the photo library. A result that lands after
    * the photo changed is thrown away, file and all.
    */
   const runExport = useCallback(
@@ -403,18 +416,25 @@ export function useNegativeInverter() {
           cached.current = { coefficients, format, crop, orientation, file };
         }
         if (kind === 'share') {
-          // Dismissing the sheet rejects; that is a cancel, not an error.
-          await Share.share({ url: file.uri }).catch(() => undefined);
+          // Not awaited: on iOS, choosing an app and cancelling inside it
+          // settles nothing, which would leave the editor busy for good.
+          shareFile(file.uri, {
+            mimeType: format === 'png' ? 'image/png' : 'image/jpeg',
+            uti: format === 'png' ? 'public.png' : 'public.jpeg',
+            dialogTitle: 'Share positive',
+          }).catch(() => {
+            if (stale()) return;
+            setFailure({
+              generation: startedIn,
+              message: 'The share sheet could not be opened. Try again.',
+            });
+          });
           return false;
         }
-        const saved = await saveToPhotos(file.uri);
+        const refused = await saveToLibrary(file.uri);
         if (stale()) return false;
-        if (!saved) {
-          setFailure({
-            generation: startedIn,
-            message:
-              'Photos access is off. Allow adding photos in Settings > Dorkroom.',
-          });
+        if (refused !== null) {
+          setFailure({ generation: startedIn, message: refused });
           return false;
         }
         await Haptics.notificationAsync(

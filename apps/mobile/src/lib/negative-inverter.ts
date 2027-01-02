@@ -1,8 +1,8 @@
 // Native half of the negative inverter: decoding a photo into the interactive
-// proxy, and rendering, encoding and saving the full-resolution positive. The
+// proxy, and rendering, encoding the full-resolution positive. The
 // math is in @dorkroom/logic and the shaders and render plan in
-// components/negative-inverter; this file only drives Skia, the file system
-// and the photo library, so it is verified on device, not under vitest.
+// components/negative-inverter; this file only drives Skia and the file
+// system, so it is verified on device, not under vitest.
 //
 // Colour: every photo is converted to sRGB code values before anything reads
 // it, as a browser does when it decodes into a canvas, so iOS statistics and
@@ -34,7 +34,6 @@ import {
   TileMode,
 } from '@shopify/react-native-skia';
 import { File, Paths } from 'expo-file-system';
-import * as MediaLibrary from 'expo-media-library';
 import {
   type CroppedExportPlan,
   cropToSource,
@@ -84,6 +83,9 @@ export interface LoadedNegative {
   uri: string;
   /** Full-resolution size, upright. */
   size: PixelSize;
+  /** Pixel count of the chosen photo when `uri` is a smaller copy of it, made
+   *  to fit this phone's memory. */
+  reducedFrom?: number;
   /** The proxy as an untagged sRGB CPU image, for drawing. */
   proxyImage: SkImage;
   /** The proxy's sRGB pixels, for statistics and picking. */
@@ -134,7 +136,7 @@ function finish(surface: SkSurface): SkImage {
  * `src` of `image`, resampled to width x height into a Display P3 surface:
  * P3 code values whatever the photo's profile. Drawing a region (rather than
  * shading with the whole image) lets Skia tile a source larger than a Metal
- * texture.
+ * (or OpenGL) texture.
  */
 function regionToP3(
   image: SkImage,
@@ -221,7 +223,10 @@ function downscaleToP3(source: SkImage, target: PixelSize): SkImage {
 }
 
 /** Decode a photo and build the interactive proxy, in sRGB. */
-export async function loadNegative(uri: string): Promise<LoadedNegative> {
+export async function loadNegative(
+  uri: string,
+  reducedFrom?: number
+): Promise<LoadedNegative> {
   const source = await decode(uri);
   const size = { width: source.width(), height: source.height() };
   const proxySize = fitLongEdge(size, PREVIEW_LONG_EDGE);
@@ -260,6 +265,7 @@ export async function loadNegative(uri: string): Promise<LoadedNegative> {
   return {
     uri,
     size,
+    reducedFrom,
     proxyImage,
     proxy: { data: pixels, width: proxySize.width, height: proxySize.height },
   };
@@ -431,17 +437,6 @@ export function deleteExport(uri: string): void {
     const file = new File(uri);
     if (file.exists) file.delete();
   } catch {
-    // A leftover file in the cache directory is harmless; iOS purges it.
+    // A leftover file in the cache directory is harmless; the system purges it.
   }
-}
-
-/**
- * Add a file to the photo library. Asks for add-only access, so the app never
- * needs to read the library to save to it. Resolves false when declined.
- */
-export async function saveToPhotos(uri: string): Promise<boolean> {
-  const permission = await MediaLibrary.requestPermissionsAsync(true);
-  if (!permission.granted) return false;
-  await MediaLibrary.Asset.create(uri);
-  return true;
 }

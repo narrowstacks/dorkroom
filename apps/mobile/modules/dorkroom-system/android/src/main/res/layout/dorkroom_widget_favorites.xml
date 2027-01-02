@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@android:id/background"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/dorkroom_widget_background"
+  android:clipToOutline="true"
+  android:gravity="center_vertical"
+  android:orientation="vertical"
+  android:padding="6dp"
+  android:theme="@android:style/Theme.DeviceDefault">
+  <TextView
+    android:id="@+id/dorkroom_title"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginHorizontal="8dp"
+    android:ellipsize="end"
+    android:maxLines="2"
+    android:text="@string/dorkroom_widget_favorites"
+    android:textColor="@color/dorkroom_widget_ink"
+    android:textSize="16sp"
+    android:textStyle="bold" />
+  <TextView
+    android:id="@+id/dorkroom_hint"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginHorizontal="8dp"
+    android:layout_marginTop="2dp"
+    android:ellipsize="end"
+    android:maxLines="3"
+    android:textColor="@color/dorkroom_widget_ink_tertiary"
+    android:textSize="12sp" />
+  <LinearLayout
+    android:id="@+id/dorkroom_row_1"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:orientation="horizontal" />
+  <LinearLayout
+    android:id="@+id/dorkroom_row_2"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:orientation="horizontal" />
+</LinearLayout>

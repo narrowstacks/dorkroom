@@ -12,6 +12,11 @@ print(sorted(phones, key=lambda p: (p[0], p[1]["name"] == "iPhone 17"))[-1][1]["
 xcrun simctl boot "$udid"
 xcrun simctl bootstatus "$udid" -b >/dev/null
 xcrun simctl install "$udid" ios/build/Build/Products/Release-iphonesimulator/Dorkroom.app
+# The first start of Maestro's driver on a cold runner takes over two minutes.
+export MAESTRO_DRIVER_STARTUP_TIMEOUT=600000
+xcrun simctl launch "$udid" art.dorkroom.mobile || true
+sleep 15
+xcrun simctl io "$udid" screenshot "$out/first-launch.png"
 status=0
 for flow in .maestro/flows/*.yaml; do
   name="$(basename "$flow" .yaml)"

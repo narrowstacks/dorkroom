@@ -17,6 +17,8 @@ export interface ExportSheetProps {
   onClose: () => void;
   /** Full-resolution size of the photo. */
   size: { width: number; height: number };
+  /** Pixel count of the chosen photo when a smaller copy is being edited. */
+  reducedFrom?: number;
   /** Size of the proxy the crop is in. */
   proxy: { width: number; height: number };
   /** The crop, which is what exports, in proxy pixels. */
@@ -38,6 +40,7 @@ export function ExportSheet({
   visible,
   onClose,
   size,
+  reducedFrom,
   proxy,
   crop,
   orientation,
@@ -70,7 +73,9 @@ export function ExportSheet({
           <Text className="text-sm text-ink-70">
             {output.downscaled
               ? `Scaled to ${formatMegapixels(output)} (${output.width} x ${output.height}), the largest this phone can export.`
-              : `Full resolution, ${formatMegapixels(output)} (${output.width} x ${output.height}).`}
+              : reducedFrom === undefined
+                ? `Full resolution, ${formatMegapixels(output)} (${output.width} x ${output.height}).`
+                : `${formatMegapixels(output)} (${output.width} x ${output.height}), from a smaller copy of your ${formatMegapixels({ width: reducedFrom, height: 1 })} photo that fits this phone's memory.`}
             {' The crop is what exports.'}
           </Text>
         </View>

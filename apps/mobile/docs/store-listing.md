@@ -64,3 +64,22 @@ Apple requires 1 to 10 screenshots per device class. Needed for this app
 
 Suggested set: light meter, negative inverter, border calculator, process
 timer, development recipes, film log.
+
+## Google Play: exact alarm declaration
+
+The Android app declares `USE_EXACT_ALARM`, so Play Console asks for a
+declaration (App content, Exact alarm permission) before a release can go out.
+Answer that the app has an alarm or timer feature, and use this text where it
+asks for a reason:
+
+> Dorkroom includes a darkroom process timer. People start a run of timed
+> stages (develop, stop, fix, wash), put the phone down locked, and must be
+> told the second a stage ends or the film has to be agitated. A late alert
+> ruins the film, which cannot be developed again. Every alarm belongs to a run
+> the person started, and is cancelled when they pause or reset it.
+
+The Process Timer also has to be easy to find in the Play description, so keep
+it in the first lines there. If the declaration is refused, delete
+`USE_EXACT_ALARM` and the `android:maxSdkVersion` below it in
+`modules/dorkroom-system/android/src/main/AndroidManifest.xml`. The timer screen
+then asks people to allow alarms themselves, and nothing else changes.
