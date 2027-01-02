@@ -6,7 +6,14 @@
     "version": "2026.7.3",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
+    "backgroundColor": "#070708",
+    "icon": "./assets/icon/ios-light.png",
     "ios": {
+      "icon": {
+        "light": "./assets/icon/ios-light.png",
+        "dark": "./assets/icon/ios-dark.png",
+        "tinted": "./assets/icon/ios-tinted.png"
+      },
       "supportsTablet": true,
       "bundleIdentifier": "art.dorkroom.mobile",
       "deploymentTarget": "26.0",
@@ -20,6 +27,12 @@
     },
     "android": {
       "package": "art.dorkroom.mobile",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon/android-foreground.png",
+        "backgroundImage": "./assets/icon/android-background.png",
+        "monochromeImage": "./assets/icon/android-monochrome.png",
+        "backgroundColor": "#e11d48"
+      },
       "allowBackup": true,
       "predictiveBackGestureEnabled": false,
       "blockedPermissions": [
@@ -84,6 +97,15 @@
       "./plugins/with-ios-status-bar-forwarding",
       "./plugins/with-widget-interaction-hold",
       "./plugins/with-local-notifications-only",
+      "expo-system-ui",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/icon/splash.png",
+          "imageWidth": 120,
+          "backgroundColor": "#070708"
+        }
+      ],
       "expo-status-bar",
       "expo-image",
       [
@@ -107,6 +129,8 @@
       [
         "expo-notifications",
         {
+          "icon": "./assets/icon/android-notification.png",
+          "color": "#e11d48",
           "sounds": [
             "./assets/sounds/cue_stage.wav",
             "./assets/sounds/cue_agitate.wav"
