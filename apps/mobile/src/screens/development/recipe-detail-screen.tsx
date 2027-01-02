@@ -1,7 +1,12 @@
 import { calculatePushPull, useDevelopmentRecipes } from '@dorkroom/logic';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { CommitButton } from '@/components/commit-button';
 import { CollapsibleSection } from '@/components/development/collapsible-section';
 import { LinkRow } from '@/components/development/link-row';
@@ -19,6 +24,8 @@ import { VolumeMixer } from '@/components/development/volume-mixer';
 import { ResultRow } from '@/components/result-row';
 import { Screen } from '@/components/screen';
 import { Surface } from '@/components/surface';
+import { useLineLimit } from '@/hooks/use-line-limit';
+import { isLargeTextScale } from '@/lib/dynamic-type';
 import { recordRecipeOpen } from '@/lib/recent-store';
 import { agitationSummary, patternFromRecipe } from '@/lib/timer/agitation';
 import {
@@ -30,6 +37,10 @@ import { useAccentColor, useAccentLine } from '@/theme/use-phase-accent';
 
 export function RecipeDetailScreen() {
   const teal = useAccentColor('teal');
+  const lines = useLineLimit(1);
+  // Three cards side by side, or a column once the text is large.
+  const stacked = isLargeTextScale(useWindowDimensions().fontScale);
+  const share = stacked ? undefined : { flex: 1 };
   const tealLine = useAccentLine('teal', '40');
   // `roll`: the roll waiting to be developed this recipe was opened for (the
   // Develop hub's To develop card, through the recipe browser).
@@ -94,7 +105,7 @@ export function RecipeDetailScreen() {
       {/* Context: developer name (the nav title already shows the film) and
           push/pull. */}
       <View className="flex-row items-center justify-between gap-2">
-        <Text className="flex-1 text-sm text-ink-60" numberOfLines={1}>
+        <Text className="flex-1 text-sm text-ink-60" numberOfLines={lines}>
           {developerName}
         </Text>
         <PushPullBadge stops={stops} />
@@ -107,10 +118,10 @@ export function RecipeDetailScreen() {
           sets it, and the shorter cards keep their content top-aligned. The
           dev-time card carries the teal accent border + teal value (the
           `text-teal-*` class doesn't resolve on the Liquid Glass build). */}
-      <View className="flex-row gap-3">
+      <View className={stacked ? 'gap-3' : 'flex-row gap-3'}>
         <Surface
           className="gap-0.5"
-          style={{ flex: 1, borderWidth: 1, borderColor: tealLine }}
+          style={{ ...share, borderWidth: 1, borderColor: tealLine }}
         >
           <Text className="text-xs uppercase tracking-wide text-ink-50">
             Dev time
@@ -124,7 +135,7 @@ export function RecipeDetailScreen() {
             {formatRecipeTime(combination.timeMinutes)}
           </Text>
         </Surface>
-        <Surface className="gap-0.5" style={{ flex: 1 }}>
+        <Surface className="gap-0.5" style={share}>
           <Text className="text-xs uppercase tracking-wide text-ink-50">
             Temp
           </Text>
@@ -147,7 +158,7 @@ export function RecipeDetailScreen() {
             )}
           </Text>
         </Surface>
-        <Surface className="gap-0.5" style={{ flex: 1 }}>
+        <Surface className="gap-0.5" style={share}>
           <Text className="text-xs uppercase tracking-wide text-ink-50">
             Dilution
           </Text>
@@ -208,7 +219,12 @@ export function RecipeDetailScreen() {
 
       {combination.notes?.trim() ? (
         <Surface className="gap-1">
-          <Text className="text-sm font-semibold text-white">Notes</Text>
+          <Text
+            accessibilityRole="header"
+            className="text-sm font-semibold text-white"
+          >
+            Notes
+          </Text>
           <Text className="text-sm text-ink-70">{combination.notes}</Text>
         </Surface>
       ) : null}

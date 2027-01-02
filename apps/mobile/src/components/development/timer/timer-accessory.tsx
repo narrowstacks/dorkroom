@@ -18,6 +18,7 @@ import { timerStore } from '@/lib/timer/timer-store';
 import { PHASE_ACCENT } from '@/theme/accents';
 import { SAFELIGHT } from '@/theme/safelight';
 import { readoutText } from '@/theme/tokens';
+import { TOUCH_TARGET } from '@/theme/touch-target';
 import { useAccentColor, useModeColor } from '@/theme/use-phase-accent';
 import { formatClock } from './format';
 
@@ -28,7 +29,7 @@ const modelOf = () => selectModel(timerStore.getSnapshot().timer);
 /**
  * Largest Dynamic Type scale for the pill's text. The system fixes the
  * accessory's height (48pt measured), so bigger text would clip; 1.3 keeps the
- * 17pt time inside it. The Large Content Viewer is not wired up here.
+ * 17pt time inside it. The timer itself, one tap away, shows it all at full size.
  */
 const ACCESSORY_MAX_FONT_SCALE = 1.3;
 
@@ -176,5 +177,5 @@ const styles = StyleSheet.create({
   // before anything reaches it. The clock never shrinks.
   shrink: { flexShrink: 1 },
   time: { fontSize: 17, fontWeight: '600', flexShrink: 0 },
-  button: { width: 44, height: 44 },
+  button: { width: TOUCH_TARGET, height: TOUCH_TARGET },
 });

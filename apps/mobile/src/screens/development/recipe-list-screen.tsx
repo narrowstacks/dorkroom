@@ -328,7 +328,7 @@ function RecipeListHeader({
         onClearFilm={onClearFilm}
         onClearDeveloper={onClearDeveloper}
       />
-      <View className="flex-row items-center justify-between">
+      <View className="flex-row flex-wrap items-center justify-between gap-x-3">
         <Text className="text-sm text-ink-50">
           {count} {count === 1 ? 'recipe' : 'recipes'}
         </Text>
@@ -336,8 +336,12 @@ function RecipeListHeader({
           <Pressable
             onPress={onOpenFilters}
             accessibilityRole="button"
-            accessibilityLabel="Filters and sort"
-            className="flex-row items-center gap-2 rounded-full border-hw border-line bg-surface px-4 py-2"
+            accessibilityLabel={
+              activeFilterCount > 0
+                ? `Filters and sort, ${activeFilterCount} on`
+                : 'Filters and sort'
+            }
+            className="min-h-touch flex-row items-center gap-2 rounded-full border-hw border-line bg-surface px-4 py-2"
           >
             <SlidersHorizontal size={16} color="#ffffff" />
             <Text className="text-sm font-semibold text-white">Filters</Text>
@@ -385,7 +389,7 @@ function EmptyState({
         <Pressable
           onPress={onClearAll}
           accessibilityRole="button"
-          className="rounded-full border-hw border-line bg-surface px-4 py-2"
+          className="min-h-touch justify-center rounded-full border-hw border-line bg-surface px-4 py-2"
         >
           <Text className="text-sm font-semibold text-white">
             {unavailable === null ? 'Clear all filters' : 'Browse all recipes'}

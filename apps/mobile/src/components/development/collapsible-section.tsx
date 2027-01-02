@@ -8,6 +8,9 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { Surface } from '@/components/surface';
+import { useLineLimit } from '@/hooks/use-line-limit';
+import { INK } from '@/theme/ink';
+import { useDimInk } from '@/theme/use-phase-accent';
 
 interface CollapsibleSectionProps {
   title: string;
@@ -27,6 +30,8 @@ export function CollapsibleSection({
   children,
 }: CollapsibleSectionProps) {
   const [expanded, setExpanded] = useState(defaultExpanded);
+  const chevronColor = useDimInk(INK.icon);
+  const subtitleLines = useLineLimit(1);
   const rotation = useSharedValue(defaultExpanded ? 180 : 0);
 
   const chevronStyle = useAnimatedStyle(() => ({
@@ -45,18 +50,18 @@ export function CollapsibleSection({
         onPress={toggle}
         accessibilityRole="button"
         accessibilityState={{ expanded }}
-        className="flex-row items-center justify-between gap-3"
+        className="min-h-touch flex-row items-center justify-between gap-3"
       >
         <View className="flex-1">
           <Text className="text-base font-semibold text-white">{title}</Text>
           {subtitle ? (
-            <Text className="text-sm text-ink-50" numberOfLines={1}>
+            <Text className="text-sm text-ink-50" numberOfLines={subtitleLines}>
               {subtitle}
             </Text>
           ) : null}
         </View>
         <Animated.View style={chevronStyle}>
-          <ChevronDown size={20} color="#a1a1aa" />
+          <ChevronDown size={20} color={chevronColor} />
         </Animated.View>
       </Pressable>
       {expanded ? (

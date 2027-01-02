@@ -5,6 +5,7 @@ import { developedDateText } from '@/components/film-log/developed-date';
 import { SectionLabel } from '@/components/section-label';
 import { Surface } from '@/components/surface';
 import { useRolls } from '@/hooks/use-film-log';
+import { useLineLimit } from '@/hooks/use-line-limit';
 import { rollLabel, spokenText } from '@/lib/film-log-options';
 import { markRollDeveloped } from '@/lib/film-log-storage';
 import {
@@ -40,6 +41,7 @@ export function SaveToRollCard() {
   const rolls = useRolls();
   const candidates = useMemo(() => rollsToDevelop(rolls), [rolls]);
   const tint = useSelectionTint();
+  const lines = useLineLimit(1);
   // The user's pick, for the run it was made in.
   const [picked, setPicked] = useState<{ run: number; rollId: string } | null>(
     null
@@ -105,14 +107,14 @@ export function SaveToRollCard() {
                 accessibilityRole="button"
                 accessibilityLabel={`${title}, ${spokenText(detail)}`}
                 accessibilityState={{ selected }}
-                className="min-h-11 flex-row items-center justify-between gap-3 rounded-xl border px-4 py-3"
+                className="min-h-touch flex-row items-center justify-between gap-3 rounded-xl border px-4 py-3"
                 style={selectableRowStyle(tint, selected)}
               >
                 <View className="shrink gap-0.5">
-                  <Text className="text-base text-white" numberOfLines={1}>
+                  <Text className="text-base text-white" numberOfLines={lines}>
                     {title}
                   </Text>
-                  <Text className="text-sm text-ink-60" numberOfLines={1}>
+                  <Text className="text-sm text-ink-60" numberOfLines={lines}>
                     {detail}
                   </Text>
                 </View>
@@ -141,7 +143,7 @@ export function SaveToRollCard() {
       <Pressable
         onPress={developmentSession.dismiss}
         accessibilityRole="button"
-        className="min-h-11 items-center justify-center active:opacity-60"
+        className="min-h-touch items-center justify-center active:opacity-60"
       >
         <Text className="text-sm text-ink-60">Not now</Text>
       </Pressable>

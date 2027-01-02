@@ -128,8 +128,11 @@ export function Countdown({
   return (
     <ResultCard accent="teal">
       <View className="gap-3">
-        <View className="flex-row items-center justify-between">
-          <Text className="text-base font-semibold text-white">
+        <View className="flex-row flex-wrap items-center justify-between gap-x-3">
+          <Text
+            accessibilityRole="header"
+            className="text-base font-semibold text-white"
+          >
             {completed ? 'Done' : stage ? stageDisplayName(stage) : 'No stages'}
           </Text>
           {hint ? (
@@ -140,6 +143,12 @@ export function Countdown({
         </View>
 
         <Text
+          // One line that shrinks to fit: "1:02:30" must never break in two.
+          // The digits start at 72pt, so 1.6 is as large as a phone is wide.
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.5}
+          maxFontSizeMultiplier={1.6}
           style={[styles.readout, { color: teal }]}
           accessibilityLabel={`${formatClock(remainingSeconds)} remaining`}
         >
@@ -153,10 +162,9 @@ export function Countdown({
         </View>
 
         {showTotals ? (
-          <View className="flex-row justify-between gap-2">
+          <View className="flex-row flex-wrap justify-between gap-x-3 gap-y-1">
             <Text
               className="text-xs text-ink-40"
-              numberOfLines={1}
               style={{ fontVariant: ['tabular-nums'] }}
             >
               Total left {formatClock(totalRemainingSeconds)} · finishes{' '}
@@ -165,7 +173,7 @@ export function Countdown({
                 formatFinishAt(new Date(), totalRemainingSeconds)
               }
             </Text>
-            <Text className="text-xs text-ink-40" numberOfLines={1}>
+            <Text className="text-xs text-ink-40">
               {nextStage
                 ? `Next: ${stageDisplayName(nextStage)}`
                 : 'Last stage'}
@@ -216,7 +224,6 @@ const styles = StyleSheet.create({
   readout: {
     alignSelf: 'center',
     fontSize: 72,
-    lineHeight: 80,
     fontWeight: '700',
     ...readoutText,
   },
