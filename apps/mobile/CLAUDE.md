@@ -84,6 +84,15 @@ These hold everywhere, because breaking one loses user data or goes unnoticed:
 - NativeWind ignores `Pressable` style callbacks (`style={({ pressed }) => ...}`
   becomes `{}`): use a plain style object and `active:` classes. A test enforces
   it.
+- **NativeWind's rem is 14, not 16**, so `min-h-11` is 38.5 points. Every control
+  takes `min-h-touch` / `min-w-touch` (44 on iOS, 48 on Android) or
+  `TOUCH_TARGET` in a style object. `hitSlop` does not count on Android: its
+  accessibility check measures the view.
+- Text grows to about 3.1x on iOS and 2x on Android. Rows wrap or stack
+  (`ResponsiveRow`, `StepperRow`, `isLargeTextScale`), `numberOfLines` comes from
+  `useLineLimit`, and a `maxFontSizeMultiplier` has a comment saying why.
+- `accessibility-source.test.ts` fails on a `Pressable` with no role, an input
+  with no label, a `Modal` with no escape or focus trap, and hand-written greys.
 - Phase hues (`theme/accents.ts`): yellow Shoot, teal Develop, rose Print; neutral
   white with the brand rose commit on Home and Settings. Take colours from the
   theme hooks (`usePhaseHue`, `useCommitStyle`, `useSelectionTint`,

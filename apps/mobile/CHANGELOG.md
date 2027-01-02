@@ -74,6 +74,12 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 
 ### Changed
 
+- **Everything you tap is a full-size target.** Buttons, chips, rows and steppers across the app are now at least 44 points on iOS and 48 on Android, so small ones such as Filters, the stage arrows in the timer and the clear buttons are easier to hit.
+
+- **Small grey and red text is easier to read.** Labels, hints, placeholders, chevrons and the rose accent are a little lighter on the dark cards, and the same text is brighter in Safelight mode, which stays pure red on black.
+
+- **Large text sizes reach the results.** Calculator answers, the Process Timer and the Meter now grow further with your text size. At the largest sizes the Meter shows its values two by two, recipe figures and button rows stack, and names wrap instead of being cut off.
+
 - **The Meter tells you why there is no reading.** A line under the values says whether it is still reading the light, the camera does not report its exposure, or nothing is coming from the camera. If a camera cannot meter a single spot, the Meter says so and goes back to the whole scene.
 
 - **Exporting the whole film log shares a file.** You now get `dorkroom-film-log.json` in the share sheet instead of a long piece of text.
@@ -102,6 +108,8 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 - **Home opens the app and is the Search tab.** It is the last tab, labelled Search, and the app still opens on it. The Border calculator no longer opens at launch: find it from Search, from the Print tab, or from the Border shortcut. (#528)
 
 ### Fixed
+
+- **Screen readers can use more of the app.** You can jump between sections by heading, the Meter's camera preview, search fields and frame photos have names, the reciprocity chart can be read and moved step by step, and the negative inverter's "See the negative" works with a double tap. Pop-ups keep the reader inside them and close with the usual gesture or Back.
 
 - **No made-up settings in your film log.** Logging a frame from the Meter before it had a reading stored a shutter speed or aperture nobody measured. That value is now left empty.
 

@@ -8,7 +8,9 @@ paper.
   child of the app root (`SafelightRoot`), which zeroes green and blue on
   everything in the window. The look is the palette (`src/theme/safelight.ts`):
   only the red channel survives, so a colour's brightness is its R value (teal
-  vanishes). Tests enforce 4.5:1 for primary and secondary text.
+  vanishes). Tests enforce 4.5:1 for
+  every text level on every surface, in both modes (`contrast.test.ts`), and 3:1
+  for chevrons and outlines; raise a token rather than lower a bar.
 - The `vars()` rule: `SafelightRoot` passes a NativeWind `vars()` style on every
   render (`NORMAL_VARS` or `SAFELIGHT_VARS`, never `null`).
   react-native-css-interop remounts a component the first time a `vars()` style
@@ -21,6 +23,9 @@ paper.
   (`${hue}33`); use `withAlpha`. Direction (push/pull, hot/cold) never rests on
   colour alone, and error text carries an "Error:" prefix, because under the mode
   every hue is the same red. Text inputs set `keyboardAppearance="dark"`.
+- A placeholder, icon tint or style object can't take a class: use
+  `useDimInk(INK.hint | INK.icon | INK.chevron)` (`src/theme/ink.ts`), never a
+  grey by hand. Destructive and error text is `text-danger`.
 - A React Native `Modal` is a separate window the root overlay cannot reach: wrap
   its content in `SafelightRoot`. In a transparent modal pass `overlay={false}`
   and put `<SafelightOverlay />` inside the painted panel (with
