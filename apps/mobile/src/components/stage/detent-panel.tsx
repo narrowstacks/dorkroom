@@ -77,7 +77,7 @@ interface GrabStripProps {
   onToggle: () => void;
 }
 
-/** The panel's 40pt grab strip: a button that toggles, and the drag handle. */
+/** The panel's grab strip: a button that toggles, and the drag handle. */
 function GrabStrip({ gesture, expanded, color, onToggle }: GrabStripProps) {
   return (
     <GestureDetector gesture={gesture}>

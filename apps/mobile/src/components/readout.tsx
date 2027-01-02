@@ -8,8 +8,9 @@ import { readoutText } from '@/theme/tokens';
 import { useAccentColor } from '@/theme/use-phase-accent';
 
 // The readout is pinned above the scrolling inputs, so its text stops growing
-// before it takes the screen from them. The number starts out large already.
-const VALUE_MAX_FONT_SCALE = 1.2;
+// before it takes the screen from them. At 1.6 the number is 86pt, past the
+// 72pt of the largest system title, and it shrinks to fit its one line.
+const VALUE_MAX_FONT_SCALE = 1.6;
 const CAPTION_MAX_FONT_SCALE = 1.8;
 
 interface ReadoutProps {

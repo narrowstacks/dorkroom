@@ -30,7 +30,7 @@ function HeaderButton({ symbol, label, onPress }: HeaderButtonProps) {
         borderless: true,
         radius: 22,
       }}
-      className="h-12 w-12 items-center justify-center"
+      className="min-h-touch min-w-touch items-center justify-center"
     >
       <AppSymbol name={symbol} size={24} tintColor={ink} />
     </Pressable>

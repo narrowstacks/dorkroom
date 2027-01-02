@@ -1,5 +1,5 @@
 import { Lightbulb } from 'lucide-react-native';
-import { Pressable } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { SAFELIGHT } from '@/theme/safelight';
 import { useSafelight } from './safelight-provider';
 
@@ -18,19 +18,25 @@ export function SafelightButton() {
       accessibilityRole="switch"
       accessibilityLabel="Safelight mode"
       accessibilityState={{ checked: on }}
-      style={{
-        paddingHorizontal: 6,
-        borderRadius: 14,
-        borderWidth: 1,
-        borderColor: on ? SAFELIGHT.outlineSelected : 'transparent',
-        padding: 3,
-      }}
+      // Slop widens it on iOS, where the system draws the header button around
+      // it; Android counts only the real size.
+      className="items-center justify-center android:min-h-touch android:min-w-touch"
     >
-      <Lightbulb
-        size={22}
-        color={on ? SAFELIGHT.text : '#ffffff'}
-        fill={on ? SAFELIGHT.outline : 'none'}
-      />
+      <View
+        style={{
+          paddingHorizontal: 6,
+          borderRadius: 14,
+          borderWidth: 1,
+          borderColor: on ? SAFELIGHT.outlineSelected : 'transparent',
+          padding: 3,
+        }}
+      >
+        <Lightbulb
+          size={22}
+          color={on ? SAFELIGHT.text : '#ffffff'}
+          fill={on ? SAFELIGHT.outline : 'none'}
+        />
+      </View>
     </Pressable>
   );
 }

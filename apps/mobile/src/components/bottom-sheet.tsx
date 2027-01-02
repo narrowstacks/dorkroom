@@ -140,8 +140,15 @@ function BottomSheetBody({
         accessibilityRole="button"
         accessibilityLabel={`Dismiss ${title}`}
       />
-      {/* Outer view tracks the keyboard; inner keeps the slide-in entrance. */}
-      <Animated.View style={liftStyle}>
+      {/* Outer view tracks the keyboard; inner keeps the slide-in entrance.
+          A modal to VoiceOver: focus stays in the panel, and the two-finger
+          scrub closes it. Android gives a Modal its own window, which does the
+          first by itself, and Back does the second. */}
+      <Animated.View
+        accessibilityViewIsModal
+        onAccessibilityEscape={onClose}
+        style={liftStyle}
+      >
         <Animated.View
           entering={SlideInDown.duration(ENTER_MS)}
           className="rounded-t-3xl bg-[#161618] px-5 pt-4"
@@ -154,6 +161,7 @@ function BottomSheetBody({
             {/* Shrinks and wraps, so a large text size never runs the title
                   under the dismiss action. */}
             <Text
+              accessibilityRole="header"
               maxFontSizeMultiplier={SHEET_TITLE_MAX_FONT_SCALE}
               className="flex-1 font-semibold text-white"
               style={TITLE_TEXT}
@@ -161,7 +169,7 @@ function BottomSheetBody({
               {title}
             </Text>
             <Pressable
-              className="min-h-11 min-w-11 items-center justify-center"
+              className="min-h-touch min-w-touch items-center justify-center"
               onPress={onClose}
               accessibilityRole="button"
               accessibilityLabel={dismissLabel}

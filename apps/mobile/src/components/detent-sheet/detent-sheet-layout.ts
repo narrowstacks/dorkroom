@@ -9,13 +9,14 @@ import {
   FLING_VELOCITY,
   snapsToExpanded,
 } from '@/components/stage/stage-layout';
+import { TOUCH_TARGET } from '@/theme/touch-target';
 
 /** The grab strip's height when the sheet resizes. It is also a drag handle. */
-export const GRAB_STRIP_HEIGHT = 24;
+export { GRAB_STRIP_HEIGHT } from '@/components/detent-sheet/grab-strip-height';
 /** The strip's height with one detent: no grabber, just room above the header. */
 export const PLAIN_STRIP_HEIGHT = 12;
-/** The header row: Cancel, title, commit. Also the minimum target height. */
-export const HEADER_HEIGHT = 44;
+/** The header row: Cancel, title, commit, each a full touch target. */
+export const HEADER_HEIGHT = TOUCH_TARGET;
 /** The medium detent never grows past this share of the window. */
 export const MEDIUM_MAX_SHARE = 0.55;
 /** Space kept between the sheet's top and the safe area's top. */

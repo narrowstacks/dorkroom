@@ -37,15 +37,17 @@ interface InsetRowProps {
   className?: string;
 }
 
-/** A row in an `InsetGroup`: label left, value or content right, at least 44pt tall. */
+/** A row in an `InsetGroup`: label left, value or content right, at least a touch target tall. */
 export function InsetRow({ label, value, children, className }: InsetRowProps) {
   return (
     <View
-      className={`min-h-11 flex-row items-center justify-between gap-3 px-4 py-3 ${className ?? ''}`}
+      className={`min-h-touch flex-row items-center justify-between gap-3 px-4 py-3 ${className ?? ''}`}
     >
-      <Text className="text-base text-white">{label}</Text>
+      <Text className="shrink text-base text-white">{label}</Text>
       {value === undefined ? null : (
-        <Text className="text-base font-semibold text-white">{value}</Text>
+        <Text className="shrink text-right text-base font-semibold text-white">
+          {value}
+        </Text>
       )}
       {children}
     </View>

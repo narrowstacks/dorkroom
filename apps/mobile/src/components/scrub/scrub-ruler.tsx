@@ -17,11 +17,12 @@ import { type SharedValue, useDerivedValue } from 'react-native-reanimated';
 import { useSafelight } from '@/components/safelight/safelight-provider';
 import type { RulerTick } from '@/components/scrub/ruler-machine';
 import { INDICATOR_TOP, RULER_METRICS } from '@/components/scrub/ruler-metrics';
+import { INK } from '@/theme/ink';
 import { SAFELIGHT } from '@/theme/safelight';
 
 const MINOR_COLOR = 'rgba(255,255,255,0.2)';
 const MAJOR_COLOR = 'rgba(255,255,255,0.4)';
-const LABEL_COLOR = 'rgba(255,255,255,0.35)';
+const LABEL_COLOR = INK.hint;
 // Safelight mode: the multiply overlay keeps only red, so the ticks take red
 // levels that stay legible rather than a low-alpha white.
 const SAFELIGHT_MINOR = SAFELIGHT.outline;

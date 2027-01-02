@@ -46,7 +46,7 @@ export function OptionRow<T extends string | number>({
                 onPress={() => onChange(option.value)}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
-                className={`rounded-full px-4 py-2 ${selected ? '' : 'border-hw border-line bg-surface'}`}
+                className={`min-h-touch items-center justify-center rounded-full px-4 py-2 ${selected ? '' : 'border-hw border-line bg-surface'}`}
                 style={
                   selected
                     ? {

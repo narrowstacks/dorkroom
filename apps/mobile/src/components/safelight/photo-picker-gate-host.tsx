@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import { BottomSheet } from '@/components/bottom-sheet';
 import { CommitButton } from '@/components/commit-button';
 import { NeutralButton } from '@/components/neutral-button';
+import { ResponsiveRow } from '@/components/responsive-row';
 import { useSafelight } from '@/components/safelight/safelight-provider';
 import {
   abandonPhotoPicker,
@@ -39,18 +40,10 @@ export function PhotoPickerGateHost() {
         <Text className="text-base text-ink-80">
           The photo picker is not dimmed. Open it?
         </Text>
-        <View className="flex-row gap-3">
-          <NeutralButton
-            label="Cancel"
-            onPress={cancelPhotoPicker}
-            className="flex-1"
-          />
-          <CommitButton
-            label="Open"
-            onPress={confirmPhotoPicker}
-            className="flex-1"
-          />
-        </View>
+        <ResponsiveRow>
+          <NeutralButton label="Cancel" onPress={cancelPhotoPicker} />
+          <CommitButton label="Open" onPress={confirmPhotoPicker} />
+        </ResponsiveRow>
       </View>
     </BottomSheet>
   );

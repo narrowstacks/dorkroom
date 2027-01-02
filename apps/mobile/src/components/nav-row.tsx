@@ -12,7 +12,7 @@ export function NavRow({ label, value, onPress }: NavRowProps) {
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      className="flex-row items-center justify-between gap-3 rounded-xl border-hw border-line bg-surface px-4 py-3"
+      className="min-h-touch flex-row items-center justify-between gap-3 rounded-xl border-hw border-line bg-surface px-4 py-3"
     >
       <View className="min-w-0 flex-1 gap-0.5">
         <Text className="text-xs text-ink-50">{label}</Text>
