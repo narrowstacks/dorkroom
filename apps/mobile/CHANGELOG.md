@@ -89,6 +89,8 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 
 ### Fixed
 
+- **The Volume Mixer says stock for powder developers.** Under a D-76 1+1 mix it now reads "1 part stock + 1 part water" instead of calling the stock solution concentrate. (#786)
+
 - **A recipe opened without a connection no longer spins forever.** If recipes have never loaded and cannot be fetched, a recipe's own page now says so and offers Retry, as the recipe list does. (#783)
 
 - **Deleting a camera or lens no longer erases its name from your rolls.** Rolls and frames that used it keep the name on their pages, in Search, in widgets and in every export, and you can still edit them. Rolls whose camera you deleted in an earlier version still say "Unknown camera". (#540)

@@ -7,6 +7,7 @@ import { CollapsibleSection } from '@/components/development/collapsible-section
 import { LinkRow } from '@/components/development/link-row';
 import { PushPullBadge } from '@/components/development/push-pull-badge';
 import {
+  developerPartOf,
   formatRecipeTemp,
   formatRecipeTime,
   officialTagLabel,
@@ -236,7 +237,10 @@ export function RecipeDetailScreen() {
           </Text>
         </CollapsibleSection>
       ) : (
-        <VolumeMixer dilutionString={dilution} />
+        <VolumeMixer
+          dilutionString={dilution}
+          developerPart={developerPartOf(developer)}
+        />
       )}
 
       {film?.description?.trim() ? (

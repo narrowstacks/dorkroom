@@ -40,6 +40,14 @@ export function resolveDilution(
   return getKnownCombinationDilution(combination, developer);
 }
 
+/** What the mixer measures out. A powder developer is mixed to stock first, so
+ * its ratio counts parts of stock; anything else is poured as concentrate. */
+export function developerPartOf(
+  developer?: Pick<Developer, 'type'>
+): 'concentrate' | 'stock' {
+  return /powder/i.test(developer?.type ?? '') ? 'stock' : 'concentrate';
+}
+
 export interface PushPullDisplay {
   /** Signed magnitude label, e.g. "+1", "-2", "+0.5". */
   label: string;
