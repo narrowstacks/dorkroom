@@ -5,11 +5,7 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 out="${RUNNER_TEMP:-/tmp}/captures"
 mkdir -p "$out"
-udid="$(xcrun simctl list devices available -j | python3 -c '
-import json, sys
-devices = json.load(sys.stdin)["devices"]
-phones = [(r, d) for r, ds in devices.items() if "iOS-26" in r for d in ds if d["name"].startswith("iPhone 17")]
-print(sorted(phones, key=lambda p: (p[0], p[1]["name"] == "iPhone 17"))[-1][1]["udid"])')"
+udid="$(bash scripts/simulator-udid.sh)"
 xcrun simctl boot "$udid"
 xcrun simctl bootstatus "$udid" -b >/dev/null
 xcrun simctl install "$udid" ios/build/Build/Products/Release-iphonesimulator/Dorkroom.app

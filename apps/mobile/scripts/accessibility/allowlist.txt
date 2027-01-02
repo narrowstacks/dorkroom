@@ -1,0 +1,8 @@
+# Accepted findings of the accessibility audit, one per line:
+#
+#   platform | size | screen | check | element | reason
+#
+# platform: ios or android. size: default, largest or *. screen: a name from
+# the audit log, or *. check: the check's name. element: text that the
+# reported element must contain. The reason is required. Keep this list short:
+# fix a finding first, and add it here only if the tool is wrong about it.

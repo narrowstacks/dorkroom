@@ -1,0 +1,14 @@
+# Screens the audit opens besides those in .maestro/flows/every-screen.yaml,
+# after .maestro/seed-film-log.yaml has saved a camera, a roll and a frame:
+#
+#   name | path | label of the control to press first (optional)
+#
+# {recipe} is replaced with the id of a recipe from the live catalogue.
+24-recipe-detail | develop/recipes/recipe/{recipe}
+25-film-log-with-roll | shoot/film-log
+26-roll-detail | shoot/film-log | Audit roll
+27-frame-form | shoot/film-log/shot
+28-gear-with-camera | shoot/film-log/gear
+29-camera-sheet | shoot/film-log/gear | Edit Test camera
+30-lens-sheet | shoot/film-log/gear | + Add lens
+31-home-with-data |
