@@ -188,8 +188,8 @@ final class AuditTests: XCTestCase {
   }
 
   /// Runs the checks together. If that throws (a check can time out), runs them
-  /// one by one, so a single check that cannot finish is named and the others
-  /// still count.
+  /// one by one, up to three times each, so a single check that cannot finish is named and
+  /// the others still count.
   private func runAudit(_ types: [XCUIAccessibilityAuditType]) -> ([Issue], [String]) {
     var issues: [Issue] = []
     let collect: (XCUIAccessibilityAuditIssue) throws -> Bool = { issue in
@@ -204,10 +204,20 @@ final class AuditTests: XCTestCase {
     }
     var failures: [String] = []
     for type in types {
-      do {
-        try app.performAccessibilityAudit(for: type, collect)
-      } catch {
-        failures.append("\(Self.name(of: type)) did not run: \(error.localizedDescription)")
+      // A long list on a busy machine can run past the audit's own time limit.
+      for attempt in 1...3 {
+        let before = issues
+        do {
+          try app.performAccessibilityAudit(for: type, collect)
+          break
+        } catch {
+          issues = before
+          if attempt == 3 {
+            failures.append("\(Self.name(of: type)) did not run: \(error.localizedDescription)")
+          } else {
+            settle(atLeast: 5)
+          }
+        }
       }
     }
     return (issues, failures)

@@ -52,7 +52,10 @@ design with Material habits. Nothing here has a light mode either.
   `src/lib/platform-copy.ts` or `LIBRARY_NAME` in `src/lib/save-to-library.ts`.
 - `patches/react-native-screens@4.26.2.patch` is the C++ part of
   react-native-screens 4.28.0. Without it two threads can each create the
-  listener for removed screens at a cold start, and Android now and then crashes
-  a moment after opening. Expo SDK 57 pins 4.26.2, so drop the patch when the
-  SDK brings 4.28 or later. The `android-launches` job opens the app 300 times
-  to catch this kind of crash.
+  listener for removed screens at a cold start, which can crash Android a moment
+  after opening. CI saw one such crash (SIGSEGV on `mqt_v_js`) and could not
+  repeat it in about 2,400 starts, so the cause is a match, not a proof. Expo
+  SDK 57 pins 4.26.2: drop the patch when the SDK brings 4.28 or later.
+- Every Android job in `mobile-screens.yml` fails if the app crashed, and prints
+  the native backtrace (`check-crashes.sh`). `android-launches` opens the app
+  300 times.
