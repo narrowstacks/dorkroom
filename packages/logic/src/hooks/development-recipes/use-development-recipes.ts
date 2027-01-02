@@ -35,10 +35,12 @@ export interface DevelopmentRecipesState {
   selectedFilm: Film | null;
   selectedDeveloper: Developer | null;
   isLoading: boolean;
-  /** All three lists are here, even if a later refetch of one failed. */
+  /** All three lists are here, even if a later refresh of one failed. */
   isLoaded: boolean;
-  /** The last request failed. With `isLoaded` true, the lists are still usable. */
+  /** Why a list is missing. A failed refresh is `refreshError` instead. */
   error: string | null;
+  /** Everything is loaded, but the last refresh failed, so it may be old. */
+  refreshError: string | null;
   /** B&W films that appear in at least one recipe: the filter dropdowns. */
   allFilms: Film[];
   /** Film developers that appear in at least one recipe: the filter dropdowns. */
@@ -277,17 +279,18 @@ export const useDevelopmentRecipes = (
     filmsQuery.isPending ||
     developersQuery.isPending ||
     combinationsQuery.isPending;
-  // On the data, not `isSuccess`: a failed refetch sets the status to 'error'
-  // but keeps the last good lists, which are still worth showing.
+  // Not `isSuccess`: a query whose refresh failed is an error that still has data.
   const isLoaded =
     filmsQuery.data !== undefined &&
     developersQuery.data !== undefined &&
     combinationsQuery.data !== undefined;
+  const queries = [filmsQuery, developersQuery, combinationsQuery];
   const error =
-    filmsQuery.error?.message ||
-    developersQuery.error?.message ||
-    combinationsQuery.error?.message ||
-    null;
+    queries.find((query) => query.error && query.data === undefined)?.error
+      ?.message ?? null;
+  const refreshError = isLoaded
+    ? (queries.find((query) => query.error)?.error?.message ?? null)
+    : null;
 
   // Force refresh via TanStack Query refetch
   const forceRefresh = useCallback(async () => {
@@ -338,7 +341,7 @@ export const useDevelopmentRecipes = (
     (filmId: string): Combination[] => {
       const film = filmSlugIndex.get(filmId);
       if (film) {
-        const slugSet = new Set(getAllSlugsForFilm(film));
+        const slugSet = new Set(getAllSlugsForFilm(film, filmSlugIndex));
         return allCombinations.filter(
           (combo) =>
             slugSet.has(combo.filmStockId) || slugSet.has(combo.filmSlug)
@@ -418,7 +421,7 @@ export const useDevelopmentRecipes = (
 
       // Narrow to the selected film's own shooting ISOs (alias-aware, matching
       // getCombinationsForFilm's slug resolution).
-      const slugSet = new Set(getAllSlugsForFilm(selectedFilm));
+      const slugSet = new Set(getAllSlugsForFilm(selectedFilm, filmSlugIndex));
       allCombinations.forEach((combo) => {
         if (slugSet.has(combo.filmStockId) || slugSet.has(combo.filmSlug)) {
           isoSet.add(combo.shootingIso);
@@ -451,7 +454,7 @@ export const useDevelopmentRecipes = (
       });
 
     return isos;
-  }, [selectedFilm, allCombinations, isoFilter]);
+  }, [selectedFilm, allCombinations, filmSlugIndex, isoFilter]);
 
   const getAvailableISOs = useCallback(() => availableISOs, [availableISOs]);
 
@@ -523,7 +526,7 @@ export const useDevelopmentRecipes = (
       filmsToMatch.push(...rebrands);
 
       const allMatchSlugs = new Set(
-        filmsToMatch.flatMap((f) => getAllSlugsForFilm(f))
+        filmsToMatch.flatMap((f) => getAllSlugsForFilm(f, filmSlugIndex))
       );
       combinations = combinations.filter(
         (combo) =>
@@ -668,6 +671,7 @@ export const useDevelopmentRecipes = (
     isLoading,
     isLoaded,
     error,
+    refreshError,
     allFilms,
     allDevelopers,
     catalogFilms: allFilmsUnfiltered,

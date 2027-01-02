@@ -16,7 +16,8 @@ interface FilmsPhoneLayoutProps {
   page: ReactNode;
 }
 
-export const PHONE_RESULTS_HEIGHT = 'calc(100dvh - 120px)';
+/** Not `100dvh`, which Kindle ignores in an inline style (see base.css). */
+export const PHONE_RESULTS_HEIGHT = 'calc(var(--viewport-height) - 120px)';
 
 /**
  * Phone: the toolbar and rows, or the film page in their place. Opening a
