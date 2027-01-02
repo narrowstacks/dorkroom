@@ -113,6 +113,10 @@ function difference(
   return Math.sqrt(sum / count);
 }
 
+/** `toEqual` takes seconds on arrays this long. */
+const sameSamples = (a: Uint16Array, b: Uint16Array) =>
+  a.length === b.length && a.every((value, i) => value === b[i]);
+
 describe('removeDust', () => {
   it('returns a clean frame byte for byte, leakage and holder included', async () => {
     const { colour, infrared } = scan({});
@@ -120,7 +124,7 @@ describe('removeDust', () => {
     const result = await removeDust(colour, infrared);
     expect(result.repaired).toBe(0);
     expect(result.skipped).toBe(false);
-    expect(result.image.rgb).toEqual(before);
+    expect(sameSamples(result.image.rgb, before)).toBe(true);
   });
 
   it('clears specks, a blob and a hair', async () => {
@@ -156,8 +160,8 @@ describe('removeDust', () => {
     const colourBefore = colour.rgb.slice();
     const infraredBefore = infrared.rgb.slice();
     const { image, repaired } = await removeDust(colour, infrared);
-    expect(colour.rgb).toEqual(colourBefore);
-    expect(infrared.rgb).toEqual(infraredBefore);
+    expect(sameSamples(colour.rgb, colourBefore)).toBe(true);
+    expect(sameSamples(infrared.rgb, infraredBefore)).toBe(true);
 
     let changed = 0;
     let wrong = 0;

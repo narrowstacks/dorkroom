@@ -1,3 +1,4 @@
+/* eslint-disable react-doctor/server-sequential-independent-await -- the steps share one thread, so together they are no faster */
 import { nextTask } from '../scan/scan-pixels';
 import type { ScanImage } from './types';
 

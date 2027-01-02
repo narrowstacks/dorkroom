@@ -10,6 +10,7 @@
  * The tests replay those recordings. They prove the commands and the picture,
  * not the motor or the timing of a real scanner.
  */
+/* eslint-disable react-doctor/async-await-in-loop -- a scanner takes one command at a time, in order */
 import {
   darkOffsets,
   frontEndGains,

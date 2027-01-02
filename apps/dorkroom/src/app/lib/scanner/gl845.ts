@@ -6,6 +6,7 @@
  * (https://github.com/jboneng/pyopticfilm_captures, GPL-3.0-or-later) and
  * match the `genesys` backend of SANE (GPL-2.0-or-later).
  */
+/* eslint-disable react-doctor/async-await-in-loop -- a scanner takes one command at a time, in order */
 import {
   type ControlSetup,
   ScannerFault,
