@@ -59,11 +59,13 @@ export function ResumeSections({
                   onPress={() => onOpenTool(id)}
                   accessibilityRole="button"
                   accessibilityLabel={tool.label}
-                  className="flex-row items-center justify-between px-4 py-3 active:opacity-60"
+                  className="flex-row items-center justify-between gap-3 px-4 py-3 active:opacity-60"
                 >
-                  <View className="flex-row items-center gap-3">
+                  <View className="min-w-0 flex-1 flex-row items-center gap-3">
                     <ToolIcon name={tool.icon} />
-                    <Text className="text-base text-white">{tool.label}</Text>
+                    <Text className="shrink text-base text-white">
+                      {tool.label}
+                    </Text>
                   </View>
                   {chevron}
                 </Pressable>

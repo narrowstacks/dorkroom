@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import {
   buildStopLadder,
   formatStopsLabel,
@@ -7,6 +7,7 @@ import {
   ladderFontSize,
   type LadderIncrementValue,
   spokenStops,
+  stacksLadder,
 } from '@/components/exposure/stop-ladder-logic';
 import { SegmentedControl } from '@/components/segmented-control';
 import { spokenDuration } from '@/lib/spoken-time';
@@ -39,7 +40,9 @@ interface StopLadderProps {
 /**
  * Five exposure times around the current stops, one tap apart. Replaces the
  * stop presets, custom stops field and stepper: the cells show what each
- * choice would give, and the window recentres on whatever is selected.
+ * choice would give, and the window recentres on whatever is selected. At the
+ * accessibility text sizes the cells become five rows, since a fifth of the
+ * width no longer holds a time.
  */
 export function StopLadder({
   baseSeconds,
@@ -58,11 +61,12 @@ export function StopLadder({
     increment: step?.stops ?? LADDER_INCREMENTS[0].stops,
   });
   const tint = useSelectionTint(accent);
+  const stacked = stacksLadder(useWindowDimensions().fontScale);
   const fontSize = ladderFontSize(cells.map((c) => formatTime(c.seconds)));
 
   return (
     <View className={`gap-3 p-3 ${className ?? ''}`}>
-      <View className="flex-row gap-2">
+      <View className={stacked ? 'gap-1' : 'flex-row gap-2'}>
         {cells.map((cell) => (
           <Pressable
             key={cell.stops}
@@ -77,7 +81,11 @@ export function StopLadder({
               selected: cell.selected,
               disabled: !cell.enabled,
             }}
-            className="min-h-14 flex-1 items-center justify-center gap-0.5 rounded-xl px-1 py-2"
+            className={
+              stacked
+                ? 'min-h-11 flex-row items-center justify-between gap-3 rounded-xl px-3 py-2'
+                : 'min-h-14 flex-1 items-center justify-center gap-0.5 rounded-xl px-1 py-2'
+            }
             style={[
               cell.selected
                 ? {
@@ -91,6 +99,8 @@ export function StopLadder({
           >
             <Text
               numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.6}
               className="font-bold text-white"
               style={[
                 readoutText,

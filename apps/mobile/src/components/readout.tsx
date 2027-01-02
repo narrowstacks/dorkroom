@@ -7,6 +7,11 @@ import type { AccentColor } from '@/theme/accents';
 import { readoutText } from '@/theme/tokens';
 import { useAccentColor } from '@/theme/use-phase-accent';
 
+// The readout is pinned above the scrolling inputs, so its text stops growing
+// before it takes the screen from them. The number starts out large already.
+const VALUE_MAX_FONT_SCALE = 1.2;
+const CAPTION_MAX_FONT_SCALE = 1.8;
+
 interface ReadoutProps {
   /** What the number is, e.g. "New time". Shown as a small uppercase eyebrow. */
   label: string;
@@ -65,11 +70,15 @@ export function Readout({
         accessibilityLabel={`${label}, ${spoken}${spokenFacts}`}
         className="gap-1"
       >
-        <Text className="text-xs font-semibold uppercase tracking-wide text-ink-60">
+        <Text
+          maxFontSizeMultiplier={CAPTION_MAX_FONT_SCALE}
+          className="text-xs font-semibold uppercase tracking-wide text-ink-60"
+        >
           {label}
         </Text>
         {value === null ? (
           <Text
+            maxFontSizeMultiplier={VALUE_MAX_FONT_SCALE}
             className="text-ink-40"
             style={[readoutText, { fontSize: 54, fontWeight: '700' }]}
           >
@@ -79,6 +88,7 @@ export function Readout({
           <View className="flex-row items-baseline gap-1">
             <Text
               adjustsFontSizeToFit
+              maxFontSizeMultiplier={VALUE_MAX_FONT_SCALE}
               numberOfLines={1}
               minimumFontScale={0.5}
               className="shrink font-bold"
@@ -90,7 +100,10 @@ export function Readout({
               {value}
             </Text>
             {unit ? (
-              <Text style={[readoutText, { fontSize: 20, color: hue }]}>
+              <Text
+                maxFontSizeMultiplier={VALUE_MAX_FONT_SCALE}
+                style={[readoutText, { fontSize: 20, color: hue }]}
+              >
                 {unit}
               </Text>
             ) : null}
@@ -101,6 +114,7 @@ export function Readout({
             {facts.map((fact) => (
               <Text
                 key={fact}
+                maxFontSizeMultiplier={CAPTION_MAX_FONT_SCALE}
                 className="text-sm text-ink-60"
                 style={readoutText}
               >

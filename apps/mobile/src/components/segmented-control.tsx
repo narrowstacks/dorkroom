@@ -1,5 +1,6 @@
 import * as Haptics from 'expo-haptics';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { stacksSegments } from '@/components/segmented-control-layout';
 import type { AccentColor } from '@/theme/accents';
 import { useSelectionTint } from '@/theme/use-phase-accent';
 
@@ -15,8 +16,8 @@ interface SegmentedControlProps<T extends string | number | boolean> {
    * Prefixed to each segment's spoken label so VoiceOver gives the context
    * with every segment, not only on a separate label element. */
   accessibilityLabel?: string;
-  /** Segments in a column instead of a row, for labels that cannot fit side
-   * by side (large Dynamic Type). */
+  /** Segments in a column instead of a row. Unset, they stack by themselves
+   * once the text size would break a word. */
   stacked?: boolean;
 }
 
@@ -27,9 +28,17 @@ export function SegmentedControl<T extends string | number | boolean>({
   accent,
   accessibilityHint,
   accessibilityLabel,
-  stacked = false,
+  stacked: stackedProp,
 }: SegmentedControlProps<T>) {
   const tint = useSelectionTint(accent);
+  const { width, fontScale } = useWindowDimensions();
+  const stacked =
+    stackedProp ??
+    stacksSegments(
+      options.map((option) => option.label),
+      width,
+      fontScale
+    );
   return (
     <View
       className={`${stacked ? 'flex-col' : 'flex-row'} rounded-xl border-hw border-line bg-surface p-1`}
