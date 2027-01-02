@@ -10,7 +10,10 @@ appId: art.dorkroom.mobile
       PATH: 'shoot/film-log/gear'
       NAME: log-1-gear
 - assertVisible: 'No cameras saved yet\.'
-- tapOn: '\+ Add camera'
+# A busy Simulator can drop the first tap on a screen.
+- tapOn:
+    text: '\+ Add camera'
+    retryTapIfNoChange: true
 - tapOn:
     id: 'Model'
 - inputText: 'Bessa R'

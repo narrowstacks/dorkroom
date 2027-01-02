@@ -11,7 +11,10 @@ appId: art.dorkroom.mobile
 - extendedWaitUntil:
     visible: '\+ Add camera'
     timeout: 30000
-- tapOn: '\+ Add camera'
+# A busy Simulator can drop the first tap on a screen.
+- tapOn:
+    text: '\+ Add camera'
+    retryTapIfNoChange: true
 - tapOn: 'e\.g\. Bessa R.*'
 - inputText: 'Test camera'
 - pressKey: Enter

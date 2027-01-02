@@ -26,17 +26,24 @@ run_audit() {
   xcrun simctl ui "$udid" content_size "$category"
   echo "== $set screens at the $size text size ($(xcrun simctl ui "$udid" content_size))"
   bash "$audit/screen-list.sh" "$set" >"$out/$set-screens.tsv" || return 1
-  TEST_RUNNER_AUDIT_SCREENS="$out/$set-screens.tsv" \
-    TEST_RUNNER_AUDIT_OUT="$out/$size" \
-    TEST_RUNNER_AUDIT_SIZE="$size" \
-    xcodebuild test-without-building -project "$audit/ios/AccessibilityAudit.xcodeproj" \
-    -scheme AccessibilityAudit -destination "platform=iOS Simulator,id=$udid" \
-    -derivedDataPath "$audit/ios/build" -parallel-testing-enabled NO \
-    >"$out/$set-$size.log" 2>&1 && return 0
+  # A busy Mac can kill the test runner before its first test; that one is
+  # started again.
+  local log="$out/$set-$size.log"
+  for _ in 1 2 3; do
+    TEST_RUNNER_AUDIT_SCREENS="$out/$set-screens.tsv" \
+      TEST_RUNNER_AUDIT_OUT="$out/$size" \
+      TEST_RUNNER_AUDIT_SIZE="$size" \
+      xcodebuild test-without-building -project "$audit/ios/AccessibilityAudit.xcodeproj" \
+      -scheme AccessibilityAudit -destination "platform=iOS Simulator,id=$udid" \
+      -derivedDataPath "$audit/ios/build" -parallel-testing-enabled NO \
+      >"$log" 2>&1 && return 0
+    grep -q 'never finished bootstrapping' "$log" || break
+    echo 'The test runner did not start.'
+  done
   # Findings do not fail the test, so this is the audit itself breaking.
   echo "The audit did not run cleanly:"
-  grep -E 'error:|failed|crash' "$out/$set-$size.log" | head -30
-  tail -15 "$out/$set-$size.log"
+  grep -E 'error:|failed|crash' "$log" | head -30
+  tail -15 "$log"
   return 1
 }
 
