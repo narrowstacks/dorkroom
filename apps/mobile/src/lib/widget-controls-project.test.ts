@@ -62,6 +62,7 @@ describe('applyControlSources on a reused project', () => {
       'DorkroomControls.swift',
       'SafelightControl.swift',
       'ControlLinkIntent.swift',
+      'PrivacyInfo.xcprivacy',
     ]);
     expect(childNames(project, AUTOLINK_GROUP)).toEqual([
       'ExpoModulesProvider.swift',
@@ -86,6 +87,22 @@ describe('applyControlSources on a reused project', () => {
         )
         .map((f: { value: string }) => buildFiles[f.value].fileRef);
     expect(refOf(APP_SOURCES)).toEqual(refOf(EXTENSION_SOURCES));
+  });
+
+  it('bundles the privacy manifest in the extension, and not in the app', () => {
+    const project = loadFixture();
+    applyControlSources(project);
+    const phases = project.hash.project.objects.PBXResourcesBuildPhase;
+    const targets = project.pbxNativeTargetSection();
+    const bundled = (target: string): string[] =>
+      targets[target].buildPhases
+        .filter((p: { value: string }) => phases[p.value] !== undefined)
+        .flatMap((p: { value: string }) => phases[p.value].files)
+        .map((f: { comment: string }) => f.comment);
+    expect(bundled(EXTENSION_TARGET)).toEqual([
+      'PrivacyInfo.xcprivacy in Resources',
+    ]);
+    expect(bundled(APP_TARGET)).toEqual([]);
   });
 
   it('sets the extension flag on every extension configuration only', () => {
