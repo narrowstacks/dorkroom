@@ -7,14 +7,21 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { generateId } from '@/lib/id';
 import type { FilmProcess, ShotPhoto } from '@/schemas/film-log.schema';
 
-if (!FileSystem.documentDirectory) {
-  throw new Error('expo-file-system documentDirectory unavailable');
+/**
+ * The folder film-log photos live in. Throws where the app has no document
+ * folder, so only a photo action fails there, never the import of this file.
+ */
+export function photoDir(): string {
+  if (!FileSystem.documentDirectory) {
+    throw new Error('expo-file-system documentDirectory unavailable');
+  }
+  return `${FileSystem.documentDirectory}film-log/`;
 }
 
-export const PHOTO_DIR = `${FileSystem.documentDirectory}film-log/`;
-
+/** Where a stored photo is. Safe to call while rendering: without a document
+ * folder it gives an empty uri, which shows as a missing photo. */
 export function photoUri(fileName: string): string {
-  return `${PHOTO_DIR}${fileName}`;
+  return FileSystem.documentDirectory ? `${photoDir()}${fileName}` : '';
 }
 
 export function shouldGrayscale(process: FilmProcess): boolean {
@@ -22,9 +29,10 @@ export function shouldGrayscale(process: FilmProcess): boolean {
 }
 
 export async function ensurePhotoDir(): Promise<void> {
-  const info = await FileSystem.getInfoAsync(PHOTO_DIR);
+  const dir = photoDir();
+  const info = await FileSystem.getInfoAsync(dir);
   if (!info.exists) {
-    await FileSystem.makeDirectoryAsync(PHOTO_DIR, { intermediates: true });
+    await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
   }
 }
 
@@ -70,13 +78,13 @@ export async function savePhoto(
 ): Promise<ShotPhoto> {
   await ensurePhotoDir();
   const fileName = `${generateId()}.jpg`;
-  const dest = photoUri(fileName);
+  const dest = `${photoDir()}${fileName}`;
   // Convert to grayscale for B&W rolls; if the source can't be decoded (e.g. an
   // unexpected format), fall back to the original in colour rather than failing
   // the whole capture.
   let from = sourceUri;
   // The grayscale pass writes a temp JPEG that copyAsync duplicates into
-  // PHOTO_DIR; track it so we can delete the temp after the copy.
+  // the photo folder; track it so we can delete the temp after the copy.
   let tempGrayscale: string | undefined;
   let grayscaleApplied = false;
   if (opts.grayscale) {
@@ -116,5 +124,6 @@ async function deletePhotoFileAt(uri: string): Promise<void> {
 }
 
 export async function deletePhotoFile(fileName: string): Promise<void> {
+  if (!FileSystem.documentDirectory) return;
   await deletePhotoFileAt(photoUri(fileName));
 }
