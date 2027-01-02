@@ -1,4 +1,4 @@
-import type { UseMatCalculatorReturn } from '@dorkroom/logic';
+import type { MeasurementUnit, UseMatCalculatorReturn } from '@dorkroom/logic';
 import * as Haptics from 'expo-haptics';
 import { useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Text, View, type ViewStyle } from 'react-native';
@@ -54,6 +54,8 @@ type MatDrawingState = Pick<
 
 interface MatDrawingProps extends MatDrawingState {
   stage: Size;
+  /** The unit dragged borders land on the grid of. */
+  unit: MeasurementUnit;
   /** The first warning, drawn under the caption. */
   warning?: string;
 }
@@ -182,6 +184,7 @@ interface Latest {
     br: number;
   };
   step: number;
+  unit: MeasurementUnit;
   set: UseMatCalculatorReturn['set'];
   /** The border fields' text, as typed. */
   texts: Record<Edge, string>;
@@ -205,6 +208,7 @@ interface Written {
  */
 export function MatDrawing({
   stage,
+  unit,
   warning,
   valid,
   revealMode,
@@ -237,13 +241,14 @@ export function MatDrawing({
     availableWidth: stage.width,
     maxHeight: stage.height - DRAWING_CAPTION_HEIGHT,
   });
-  const step = geometry ? matDragStep(geometry.scale) : 0;
+  const step = geometry ? matDragStep(geometry.scale, unit) : 0;
 
   const latest = useRef<Latest | null>(null);
   useLayoutEffect(() => {
     latest.current = {
       layout: { ow, oh, bt, bb, bl, br },
       step,
+      unit,
       set,
       texts: {
         left: values.borderLeft,
@@ -309,7 +314,12 @@ export function MatDrawing({
         Haptics.selectionAsync();
         now.set(
           BORDER_KEY[edge],
-          borderTextAfterDrag({ startText: written.text, steps, value: next })
+          borderTextAfterDrag({
+            startText: written.text,
+            steps,
+            value: next,
+            unit: now.unit,
+          })
         );
       },
       onEnd: refresh,

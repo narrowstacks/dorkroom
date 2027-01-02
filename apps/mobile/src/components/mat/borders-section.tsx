@@ -1,13 +1,15 @@
 import {
   type MatCalculatorState,
+  type MeasurementUnit,
   type UseMatCalculatorReturn,
 } from '@dorkroom/logic';
 import { Text, View } from 'react-native';
-import { LabeledTextField } from '@/components/labeled-text-field';
+import { MatLengthField } from './mat-length-field';
 
 interface BordersSectionProps {
   values: MatCalculatorState;
   set: UseMatCalculatorReturn['set'];
+  unit: MeasurementUnit;
 }
 
 const fields = [
@@ -17,23 +19,25 @@ const fields = [
   ['Right', 'borderRight'],
 ] as const;
 
-export function BordersSection({ values, set }: BordersSectionProps) {
+export function BordersSection({ values, set, unit }: BordersSectionProps) {
   return (
     <View className="gap-3">
       <View className="flex-row flex-wrap gap-3">
         {fields.map(([label, key]) => (
           <View key={key} className="min-w-[45%] flex-1">
-            <LabeledTextField
-              label={`${label} (in)`}
+            <MatLengthField
+              label={label}
+              unit={unit}
               value={values[key]}
-              onChangeText={(value) => set(key, value)}
-              keyboardType="numbers-and-punctuation"
+              onChange={(value) => set(key, value)}
             />
           </View>
         ))}
       </View>
       <Text className="text-xs text-ink-50">
-        Accepts decimals, fractions, and mixed fractions.
+        {unit === 'metric'
+          ? 'In centimeters. Accepts decimals, such as 7.5.'
+          : 'Accepts decimals, fractions, and mixed fractions.'}
       </Text>
     </View>
   );
