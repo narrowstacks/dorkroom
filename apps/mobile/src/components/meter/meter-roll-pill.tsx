@@ -35,7 +35,7 @@ export function MeterRollPill() {
         style={{ minHeight: TOUCH_TARGET }}
       >
         <GlassPill style={styles.pill}>
-          <AppSymbol name="film.fill" size={15} tintColor="#ffffff" />
+          <AppSymbol name="book.fill" size={15} tintColor="#ffffff" />
           <ScalingText
             maxFontSizeMultiplier={METER_MAX_FONT_SCALE}
             style={styles.pillText}

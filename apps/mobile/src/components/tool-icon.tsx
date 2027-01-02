@@ -1,8 +1,8 @@
 import {
   Aperture,
+  BookOpen,
   Contrast,
   Crop,
-  Film,
   FlaskConical,
   Focus,
   Frame,
@@ -16,7 +16,7 @@ import {
 
 const ICONS = {
   crop: Crop,
-  film: Film,
+  'book-open': BookOpen,
   'flask-conical': FlaskConical,
   ruler: Ruler,
   gauge: Gauge,

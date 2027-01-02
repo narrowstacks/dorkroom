@@ -43,7 +43,7 @@ struct LogFrameControl: ControlWidget {
   var body: some ControlWidgetConfiguration {
     StaticControlConfiguration(kind: DorkroomControlKind.logFrame) {
       ControlWidgetButton(action: OpenControlLinkIntent(link: .logFrame)) {
-        Label("Log a frame", systemImage: "film")
+        Label("Log a frame", systemImage: "book")
       }
     }
     .displayName("Log a frame")
