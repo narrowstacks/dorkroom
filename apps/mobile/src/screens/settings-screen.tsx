@@ -8,6 +8,7 @@ import { ToggleRow } from '@/components/toggle-row';
 import { ToolListRow } from '@/components/tool-list-row';
 import { useMeasurementUnit } from '@/hooks/use-measurement-unit';
 import { useSaveMeterPhotosToLibrary } from '@/lib/photo-settings';
+import { LIBRARY_NAME } from '@/lib/save-to-library';
 import { useCuesInSilentMode } from '@/lib/timer/timer-settings';
 import {
   HAS_SILENT_MODE_SETTING,
@@ -55,7 +56,7 @@ export function SettingsScreen() {
           <ToggleRow
             key="photos"
             grouped
-            label="Also save meter photos to Photos"
+            label={`Also save meter photos to ${LIBRARY_NAME}`}
             value={savePhotos}
             onChange={setSavePhotos}
           />

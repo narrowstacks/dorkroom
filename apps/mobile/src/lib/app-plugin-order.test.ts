@@ -108,10 +108,12 @@ describe('Control Center controls', () => {
   });
 });
 
-describe('Android permissions', () => {
-  it('lists with-android-permissions before expo-audio, so it runs after it', () => {
-    const trim = at('./plugins/with-android-permissions');
-    expect(trim).toBeGreaterThanOrEqual(0);
-    expect(at('expo-audio')).toBeGreaterThan(trim);
+describe('background audio', () => {
+  it('stays off: beeps play only while the app is open', () => {
+    // On iOS it is a background mode Apple asks about; on Android a service.
+    const audio = config.expo.plugins.find(
+      (p) => Array.isArray(p) && nameOf(p) === 'expo-audio'
+    );
+    expect(JSON.stringify(audio)).toContain('"enableBackgroundPlayback":false');
   });
 });

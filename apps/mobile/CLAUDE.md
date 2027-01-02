@@ -41,6 +41,7 @@ start; the traps are recorded there, not here.
 | `safelight.md` | adding a colour, a `Modal`, a photo picker or a status bar change, or touching Safelight itself |
 | `storage-and-film-log.md` | reading or writing stored state, or changing film log schemas, roll status, gear or query caching |
 | `location-and-sharing.md` | touching frame locations, `expo-location`, `expo-maps`, the roll map, or the CSV and GPX exports |
+| `camera-and-photos.md` | touching the Meter's readings, the camera, the negative inverter's frames or files, picking, saving or sharing a photo, or updating vision-camera |
 | `native-extensions.md` | touching the Live Activity, timer pill, widgets, Control Center controls, App Group, config plugins or `app.json` plugin order |
 | `android-system.md` | touching timer alerts, notifications, widgets, tiles, app shortcuts or permissions on Android (`modules/dorkroom-system`) |
 | `spotlight.md` | touching the Spotlight index, App Intents or `dorkroom://search` |

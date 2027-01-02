@@ -42,8 +42,6 @@ line says so.
   the same two keys as the iOS control, through `DorkroomShared`, which on
   Android is SharedPreferences. Opening Quick Settings does not pause the app, so
   the store reads the keys again on the `focus` app state event.
-- Permissions: `with-android-permissions` removes the background audio service
-  expo-audio adds and limits `WRITE_EXTERNAL_STORAGE` to Android 10 and older,
-  where saving a photo needs it. It must come before `expo-audio` in `app.json`
-  (mods run in reverse; `app-plugin-order.test.ts`). The media read permissions
-  are in `blockedPermissions`: saving needs none of them.
+- Permissions: the ones libraries add and the app never uses are listed in
+  `android.blockedPermissions`, and `expo-audio` has background playback turned
+  off, which also drops its service. Saving a photo needs no permission.

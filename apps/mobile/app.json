@@ -46,6 +46,7 @@
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.ACCESS_BACKGROUND_LOCATION",
         "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.READ_MEDIA_AUDIO",
         "android.permission.READ_MEDIA_IMAGES",
         "android.permission.READ_MEDIA_VIDEO",
@@ -62,6 +63,9 @@
         {
           "ios": {
             "deploymentTarget": "26.0"
+          },
+          "android": {
+            "minSdkVersion": 26
           }
         }
       ],
@@ -109,7 +113,6 @@
       "./plugins/with-ios-status-bar-forwarding",
       "./plugins/with-widget-interaction-hold",
       "./plugins/with-local-notifications-only",
-      "./plugins/with-android-permissions",
       "expo-status-bar",
       "expo-image",
       [
