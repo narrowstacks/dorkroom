@@ -12,6 +12,7 @@ import {
 } from '@/lib/custom-gear';
 import { KEYS, SCHEMAS } from '@/lib/film-log-collections';
 import { deletePhotoFile } from '@/lib/film-log-photos';
+import { cameraDisplayName } from '@/lib/gear-display';
 import { generateId } from '@/lib/id';
 import { rollStatusPatch } from '@/lib/roll-lifecycle';
 import {
@@ -278,7 +279,20 @@ export function updateCamera(
   );
 }
 
+/** Deletes a camera. Its rolls stay and keep its name (#540), written first so
+ * a failure between the two writes cannot leave a roll without one. */
 export function deleteCamera(id: string): void {
+  if (isFilmLogReadOnly()) return;
+  const deleted = getCameras().find((candidate) => candidate.id === id);
+  const rolls = getRolls();
+  if (deleted && rolls.some((roll) => roll.cameraId === id)) {
+    const deletedCameraName = cameraDisplayName(deleted);
+    setRolls(
+      rolls.map((roll) =>
+        roll.cameraId === id ? { ...roll, deletedCameraName } : roll
+      )
+    );
+  }
   setCameras(getCameras().filter((camera) => camera.id !== id));
 }
 
@@ -307,7 +321,27 @@ export function updateLens(
   );
 }
 
+/** Deletes a lens. The frames shot with it stay and keep its name, written
+ * first as for a camera. */
 export function deleteLens(id: string): void {
+  if (isFilmLogReadOnly()) return;
+  const deletedLensName = getLenses().find((lens) => lens.id === id)?.name;
+  const rolls = getRolls();
+  const used = (roll: FilmRoll) => roll.shots.some((s) => s.lensId === id);
+  if (deletedLensName !== undefined && rolls.some(used)) {
+    setRolls(
+      rolls.map((roll) =>
+        used(roll)
+          ? {
+              ...roll,
+              shots: roll.shots.map((shot) =>
+                shot.lensId === id ? { ...shot, deletedLensName } : shot
+              ),
+            }
+          : roll
+      )
+    );
+  }
   setLenses(getLenses().filter((lens) => lens.id !== id));
 }
 

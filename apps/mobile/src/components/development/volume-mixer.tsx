@@ -27,6 +27,8 @@ import { mixAmounts } from './mix-amounts';
 interface VolumeMixerProps {
   /** Resolved dilution string for the recipe, e.g. "1+1", "1:50", "Stock". */
   dilutionString: string;
+  /** What the developer's share of the mix is, from `developerPartOf`. */
+  developerPart: 'concentrate' | 'stock';
 }
 
 const UNIT_OPTIONS: { label: string; value: VolumeUnit }[] = [
@@ -74,7 +76,10 @@ function MixAmountRow({
  * (dilution-parser + volume-conversion); this component only holds the input
  * state (total volume + unit).
  */
-export function VolumeMixer({ dilutionString }: VolumeMixerProps) {
+export function VolumeMixer({
+  dilutionString,
+  developerPart,
+}: VolumeMixerProps) {
   const [unit, setUnit] = useState<VolumeUnit>('ml');
   const [text, setText] = useState(() =>
     formatDisplay(getDefaultVolumeMl(), 'ml')
@@ -173,7 +178,7 @@ export function VolumeMixer({ dilutionString }: VolumeMixerProps) {
               />
               <MixAmountRow label="Water" text={amounts?.water ?? null} />
               <Text className="mt-1 text-sm text-ink-50">
-                {formatDilutionDescription(parsed)}
+                {formatDilutionDescription(parsed, developerPart)}
               </Text>
             </View>
           </>

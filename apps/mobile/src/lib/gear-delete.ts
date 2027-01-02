@@ -24,8 +24,7 @@ export interface DeleteAlertText {
   message: string;
 }
 
-/** Deleting a camera keeps its rolls: their pages and exports then say
- * "Unknown camera" (the roll list leaves the camera out). */
+/** Deleting a camera keeps its rolls, and they keep its name (#540). */
 export function deleteCameraAlert(
   cameraName: string,
   rollCount: number
@@ -37,12 +36,12 @@ export function deleteCameraAlert(
       rollCount === 0
         ? `${lead} No rolls use it.`
         : rollCount === 1
-          ? `${lead} 1 roll used it. It stays in your film log, and its page shows "Unknown camera".`
-          : `${lead} ${rollCount} rolls used it. They stay in your film log, and their pages show "Unknown camera".`,
+          ? `${lead} 1 roll used it. It stays in your film log and keeps the camera's name.`
+          : `${lead} ${rollCount} rolls used it. They stay in your film log and keep the camera's name.`,
   };
 }
 
-/** Deleting a lens keeps its frames, which then show no lens. */
+/** Deleting a lens keeps its frames, and they keep its name. */
 export function deleteLensAlert(
   lensName: string,
   frameCount: number
@@ -54,7 +53,7 @@ export function deleteLensAlert(
       frameCount === 0
         ? `${lead} No frames use it.`
         : frameCount === 1
-          ? `${lead} 1 frame used it. It stays in your film log but no longer shows a lens.`
-          : `${lead} ${frameCount} frames used it. They stay in your film log but no longer show a lens.`,
+          ? `${lead} 1 frame used it. It stays in your film log and keeps the lens's name.`
+          : `${lead} ${frameCount} frames used it. They stay in your film log and keep the lens's name.`,
   };
 }

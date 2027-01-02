@@ -1,5 +1,6 @@
 import {
   MAT_CALCULATOR_DEFAULTS,
+  type MeasurementUnit,
   type UseMatCalculatorReturn,
 } from '@dorkroom/logic';
 import { Pressable, Text, View } from 'react-native';
@@ -12,11 +13,12 @@ import { CommonMatSizes, OuterMatFields } from './outer-mat-section';
 
 interface MatControlsProps {
   calc: UseMatCalculatorReturn;
+  unit: MeasurementUnit;
 }
 
 /** The panel's main controls: the outer mat's width and height, and a flip. */
-export function MatCollapsedControls({ calc }: MatControlsProps) {
-  return <OuterMatFields values={calc.values} set={calc.set} />;
+export function MatCollapsedControls({ calc, unit }: MatControlsProps) {
+  return <OuterMatFields values={calc.values} set={calc.set} unit={unit} />;
 }
 
 interface MatExpandedProps extends MatControlsProps {
@@ -24,7 +26,11 @@ interface MatExpandedProps extends MatControlsProps {
 }
 
 /** Everything else: common sizes, the borders as fields, artwork, results, reset. */
-export function MatExpandedControls({ calc, warnings }: MatExpandedProps) {
+export function MatExpandedControls({
+  calc,
+  unit,
+  warnings,
+}: MatExpandedProps) {
   const resetToDefaults = () => {
     calc.set('outerW', MAT_CALCULATOR_DEFAULTS.outerW);
     calc.set('outerH', MAT_CALCULATOR_DEFAULTS.outerH);
@@ -40,16 +46,17 @@ export function MatExpandedControls({ calc, warnings }: MatExpandedProps) {
   return (
     <View className="gap-5">
       <WarningsCard warnings={warnings} />
-      <CommonMatSizes values={calc.values} set={calc.set} />
+      <CommonMatSizes values={calc.values} set={calc.set} unit={unit} />
       <View className="gap-2">
         <SectionLabel>Borders</SectionLabel>
-        <BordersSection values={calc.values} set={calc.set} />
+        <BordersSection values={calc.values} set={calc.set} unit={unit} />
       </View>
       <View className="gap-2">
         <SectionLabel>Artwork and best fit</SectionLabel>
         <ArtworkBestFitSection
           values={calc.values}
           set={calc.set}
+          unit={unit}
           applyBestFit={calc.applyBestFit}
           bestFitPreview={calc.bestFitPreview}
         />

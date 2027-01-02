@@ -39,7 +39,7 @@ export function SettingsScreen() {
       <Screen>
         <LabeledGroup
           title="Units"
-          footer="Applies to Border and Resize. Mat stays in inches for now."
+          footer="Applies to Border, Resize and Mat Cut."
         >
           <View key="unit" className="p-3">
             <SegmentedControl
@@ -49,7 +49,7 @@ export function SettingsScreen() {
               ]}
               value={unit}
               onChange={setUnit}
-              accessibilityHint="Units for lengths in Border and Resize"
+              accessibilityHint="Units for lengths in Border, Resize and Mat Cut"
             />
           </View>
         </LabeledGroup>

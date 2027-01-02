@@ -6,7 +6,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { Directory, File, FileMode, Paths } from 'expo-file-system';
 import { Platform } from 'react-native';
 import { getFavoriteIds, setFavoriteIds } from '@/lib/favorites-store';
-import { PHOTO_DIR } from '@/lib/film-log-photos';
+import { photoDir } from '@/lib/film-log-photos';
 import { storage as filmLogStorage } from '@/lib/film-log-storage';
 import {
   isReadOnly,
@@ -51,15 +51,19 @@ function openSink(file: File): OpenSink {
   };
 }
 
-function folderAt(directory: Directory): FileFolder {
-  const fileAt = (name: string) => new File(directory, name);
+/** The folder is looked up when used: the root layout imports this file, so a
+ * phone that reports no document folder must not fail here. */
+function folderAt(locate: () => Directory): FileFolder {
+  const fileAt = (name: string) => new File(locate(), name);
   const ensure = (): void => {
+    const directory = locate();
     if (!directory.exists) {
       directory.create({ intermediates: true, idempotent: true });
     }
   };
   return {
     list() {
+      const directory = locate();
       const sizes = new Map<string, number>();
       if (!directory.exists) return sizes;
       for (const item of directory.list()) {
@@ -90,7 +94,7 @@ function folderAt(directory: Directory): FileFolder {
   };
 }
 
-const SCRATCH = new Directory(Paths.cache, 'film-log-backup');
+const scratchDir = () => new Directory(Paths.cache, 'film-log-backup');
 
 export const backupDevice: BackupDevice = {
   log: filmLogStorage,
@@ -111,9 +115,9 @@ export const backupDevice: BackupDevice = {
     },
   },
   favorites: { read: getFavoriteIds, write: setFavoriteIds },
-  photos: folderAt(new Directory(PHOTO_DIR)),
-  safety: folderAt(new Directory(Paths.document, 'film-log-safety')),
-  scratch: folderAt(SCRATCH),
+  photos: folderAt(() => new Directory(photoDir())),
+  safety: folderAt(() => new Directory(Paths.document, 'film-log-safety')),
+  scratch: folderAt(scratchDir),
   freeBytes: () => Paths.availableDiskSpace ?? Number.POSITIVE_INFINITY,
   now: () => new Date(),
   appVersion: Constants.expoConfig?.version ?? '',
@@ -124,7 +128,7 @@ export const pause = (): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, 0));
 
 export const scratchUri = (fileName: string): string =>
-  new File(SCRATCH, fileName).uri;
+  new File(scratchDir(), fileName).uri;
 
 // --- Picking a file to restore -------------------------------------------------
 
@@ -179,7 +183,7 @@ export async function saveToFolder(fileName: string): Promise<boolean> {
     return false;
   }
   const target = folder.createFile(fileName, 'application/zip');
-  const source = openSource(new File(SCRATCH, fileName));
+  const source = openSource(new File(scratchDir(), fileName));
   try {
     const sink = openSink(target);
     try {

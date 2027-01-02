@@ -1,5 +1,6 @@
 import { Star } from 'lucide-react-native';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { ScalingText } from '@/components/scaling-text';
 import { Surface } from '@/components/surface';
 import { ToolIcon } from '@/components/tool-icon';
 import { PHASE_ACCENT } from '@/theme/accents';
@@ -42,10 +43,12 @@ export function ToolTileContent({
         // sizes (the wide tile's text runs to the right edge).
         style={{ paddingRight: textClearance }}
       >
-        <Text className="text-left text-base font-semibold text-white">
+        <ScalingText className="text-left text-base font-semibold text-white">
           {tool.label}
-        </Text>
-        <Text className="text-left text-sm text-ink-60">{secondary}</Text>
+        </ScalingText>
+        <ScalingText className="text-left text-sm text-ink-60">
+          {secondary}
+        </ScalingText>
       </View>
       {favorite ? (
         <View

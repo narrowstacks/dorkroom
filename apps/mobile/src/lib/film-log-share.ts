@@ -7,7 +7,7 @@ import { shouldIgnoreExportTap } from '@/lib/export-tap-guard';
 import { csvFileName, gpxFileName, rollToCsv } from '@/lib/film-log-csv';
 import { buildRollGpx } from '@/lib/film-log-gpx';
 import { getCameras, getLenses, getRolls } from '@/lib/film-log-storage';
-import { cameraDisplayName } from '@/lib/gear-display';
+import { rollCameraName } from '@/lib/gear-display';
 import { shareFile } from '@/lib/share-file';
 import type { FilmRoll } from '@/schemas/film-log.schema';
 
@@ -104,10 +104,7 @@ function shareRollFile(rollId: string, format: RollExport): Promise<void> {
     if (!roll) {
       return { title: 'Export failed', message: 'That roll no longer exists.' };
     }
-    const camera = getCameras().find(
-      (candidate) => candidate.id === roll.cameraId
-    );
-    const cameraName = camera ? cameraDisplayName(camera) : 'Unknown camera';
+    const cameraName = rollCameraName(roll, getCameras()) ?? 'Unknown camera';
     const lensNames = new Map(getLenses().map((lens) => [lens.id, lens.name]));
     const file = format.build(roll, {
       cameraName,
@@ -145,32 +142,6 @@ const GPX_EXPORT: RollExport = {
     return { fileName: gpxFileName(roll, names.cameraName), contents: gpx };
   },
 };
-
-const JSON_EXPORT: FileKind = {
-  what: 'JSON file',
-  mimeType: 'application/json',
-  uti: 'public.json',
-};
-
-/** Writes the full log as pretty JSON and opens the share sheet with the file
- * (as text it could pass the size Android allows between apps). Never throws: a
- * failure shows an alert. */
-export function shareRollsAsJson(): Promise<void> {
-  return shareExport(JSON_EXPORT, () => {
-    const payload = buildRollsExport({
-      rolls: getRolls(),
-      cameras: getCameras(),
-      lenses: getLenses(),
-      customBrands: getCustomBrands(),
-      customMounts: getCustomMounts(),
-      exportedAt: new Date().toISOString(),
-    });
-    return {
-      fileName: 'dorkroom-film-log.json',
-      contents: JSON.stringify(payload, null, 2),
-    };
-  });
-}
 
 /** Writes one roll as a CSV to the cache and opens the share sheet with it.
  * Never throws: a failure shows an alert. */

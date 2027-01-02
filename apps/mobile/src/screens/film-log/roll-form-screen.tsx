@@ -20,7 +20,7 @@ import {
   ROLL_STATUS_OPTIONS,
 } from '@/lib/film-log-options';
 import { addRoll, updateRoll } from '@/lib/film-log-storage';
-import { cameraDisplayName } from '@/lib/gear-display';
+import { rollCameraOptions } from '@/lib/gear-display';
 import { rollFormStatusPatch } from '@/lib/roll-lifecycle';
 import type { FilmStock } from '@/schemas/film-log.schema';
 import { usePhaseHue } from '@/theme/use-phase-accent';
@@ -58,8 +58,8 @@ export function RollFormScreen() {
     films.find((f) => f.id === id);
 
   const cameraOptions = useMemo(
-    () => cameras.map((c) => ({ label: cameraDisplayName(c), value: c.id })),
-    [cameras]
+    () => rollCameraOptions(cameras, existing),
+    [cameras, existing]
   );
   const backOptions = useMemo(
     () => (camera?.backs ?? []).map((b) => ({ label: b, value: b })),
@@ -90,7 +90,8 @@ export function RollFormScreen() {
       filmStockName: resolveFilmStockName(stock, form.filmStockId, existing),
       process: form.process,
       iso: Number.isFinite(ei) && ei > 0 ? ei : undefined,
-      back: showBacks ? form.back : undefined,
+      // A deleted camera cannot say whether it has backs, so the roll keeps its.
+      back: showBacks || !camera ? form.back : undefined,
       notes: sanitizeText(form.notes, 2000),
     };
     // The same status rule as Mark as shot / developed, so the dates agree.
@@ -114,7 +115,7 @@ export function RollFormScreen() {
     router.back();
   };
 
-  if (cameras.length === 0) {
+  if (cameras.length === 0 && !existing) {
     return (
       <Screen>
         <Surface className="gap-3">

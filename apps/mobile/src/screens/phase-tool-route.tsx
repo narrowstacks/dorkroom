@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
-import { Text, View } from 'react-native';
 import { getToolScreen } from '@/lib/tool-screens';
 import { getScreenToolForPhase, type Phase } from '@/lib/tools';
+import { NotFoundScreen } from '@/screens/not-found-screen';
 
 /**
  * The body of a phase's `[tool].tsx`: the tool's screen, or the not-found
@@ -12,11 +12,7 @@ export function PhaseToolRoute({ phase }: { phase: Phase }) {
   const meta = getScreenToolForPhase(phase, tool);
   const ScreenComponent = meta ? getToolScreen(meta.id) : undefined;
   if (!ScreenComponent) {
-    return (
-      <View className="flex-1 items-center justify-center">
-        <Text className="text-ink-60">Unknown tool.</Text>
-      </View>
-    );
+    return <NotFoundScreen />;
   }
   // Each tool is its own screen in the stack (the layout makes the route
   // singular by tool id), so one instance is never reused for another tool.

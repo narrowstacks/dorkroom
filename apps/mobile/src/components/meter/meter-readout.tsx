@@ -6,11 +6,11 @@ import {
   type Animated,
   PanResponder,
   StyleSheet,
-  Text,
   View,
   type ViewStyle,
 } from 'react-native';
 import { AppSymbol } from '@/components/app-symbol';
+import { ScalingText } from '@/components/scaling-text';
 /* eslint-enable react-doctor/rn-prefer-reanimated, react-doctor/rn-no-panresponder */
 import { readoutText as MONO } from '@/theme/tokens';
 import {
@@ -145,7 +145,7 @@ function StatBody({
         },
       ]}
     >
-      <Text
+      <ScalingText
         maxFontSizeMultiplier={METER_MAX_FONT_SCALE}
         // "APERTURE" is wider than its cell at some text sizes; it broke in two.
         numberOfLines={1}
@@ -155,9 +155,9 @@ function StatBody({
         className="uppercase text-ink-80"
       >
         {caption}
-      </Text>
+      </ScalingText>
       <View style={styles.valueLine}>
-        <Text
+        <ScalingText
           maxFontSizeMultiplier={METER_MAX_FONT_SCALE}
           numberOfLines={1}
           adjustsFontSizeToFit
@@ -168,9 +168,9 @@ function StatBody({
           }
         >
           {value}
-        </Text>
+        </ScalingText>
       </View>
-      <Text
+      <ScalingText
         maxFontSizeMultiplier={METER_MAX_FONT_SCALE}
         // Over (amber) or under (blue), the same pair as push/pull.
         style={[
@@ -183,7 +183,7 @@ function StatBody({
         className={errorColor ? undefined : 'text-ink-70'}
       >
         {error?.text ?? '+0.0'}
-      </Text>
+      </ScalingText>
       {/* Bottom-right affordance, clear of the big digits. The lock shows only
           when the value is truly locked and can't be scrubbed here — ISO pinned
           to the roll's EI (unlock via the EI pill). Aperture/shutter are
@@ -199,13 +199,13 @@ function StatBody({
         </View>
       ) : null}
       {draggable && !disabled ? (
-        <Text
+        <ScalingText
           maxFontSizeMultiplier={METER_MAX_FONT_SCALE}
           style={[MONO, SHADOW, styles.dragHint, styles.affordance]}
           className="text-ink-70"
         >
           ↔
-        </Text>
+        </ScalingText>
       ) : null}
     </View>
   );
@@ -482,13 +482,13 @@ export function MeterReadout({
   return (
     <View style={{ gap: 8 }}>
       {priorityLabel ? (
-        <Text
+        <ScalingText
           maxFontSizeMultiplier={METER_MAX_FONT_SCALE}
           style={[MONO, SHADOW, styles.priorityLabel]}
           className="uppercase text-ink-80"
         >
           {priorityLabel}
-        </Text>
+        </ScalingText>
       ) : null}
       <View style={styles.row}>
         <View
@@ -524,7 +524,7 @@ export function MeterReadout({
         />
       </View>
       {ev === null && evNote ? (
-        <Text
+        <ScalingText
           accessibilityLiveRegion="polite"
           maxFontSizeMultiplier={METER_MAX_FONT_SCALE}
           numberOfLines={1}
@@ -533,9 +533,9 @@ export function MeterReadout({
           className="text-center text-xs text-ink-80"
         >
           {evNote}
-        </Text>
+        </ScalingText>
       ) : outOfRange ? (
-        <Text
+        <ScalingText
           maxFontSizeMultiplier={METER_MAX_FONT_SCALE}
           style={[MONO, SHADOW]}
           className="text-center text-xs text-amber-400"
@@ -544,7 +544,7 @@ export function MeterReadout({
           {shutter.locked
             ? '⚠ out of range (ƒ/1–ƒ/64)'
             : '⚠ out of range (1/8000s–30s)'}
-        </Text>
+        </ScalingText>
       ) : null}
     </View>
   );

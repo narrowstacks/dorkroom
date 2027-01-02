@@ -9,6 +9,10 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 
 ### Added
 
+- **One broken screen no longer takes the app down.** If a screen fails, it says so and offers Try again, and the rest of the app keeps working. Report on GitHub opens a report in your browser with the error and app version filled in; nothing from your film log goes with it, and you can read it before sending. A link to a page the app does not have now offers to open it on dorkroom.art. (#538, #536)
+
+- **An app icon and a dark launch screen.** Dorkroom has its own icon, with dark and tinted versions, and opens on black instead of a white flash, so it is safe to launch in a dim room. (#531)
+
 - **Dorkroom on Android.** The calculators, recipes, Film Log, Process Timer screens and settings now lay out for Android, with Material icons, a tab bar that always shows its labels, and the running timer above it on every tab.
 
 - **Menus and long presses on Android.** The More menu, adding a favorite and every action on a logged frame open as a sheet from the bottom. Back closes the sheet and leaves you on the same screen.
@@ -75,6 +79,8 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 
 ### Changed
 
+- **Mat Cut follows your metric setting.** With Metric chosen in Settings, sizes, borders, the drawing and the cutter settings read in centimeters, you type centimeters, and dragging a border moves in millimeters. Fractions of an inch work as before in Imperial. (#541)
+
 - **The Meter tells you why there is no reading.** A line under the values says whether it is still reading the light, the camera does not report its exposure, or nothing is coming from the camera. If a camera cannot meter a single spot, the Meter says so and goes back to the whole scene.
 
 - **Exporting the whole film log shares a file.** You now get `dorkroom-film-log.json` in the share sheet instead of a long piece of text.
@@ -103,6 +109,18 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 - **Home opens the app and is the Search tab.** It is the last tab, labelled Search, and the app still opens on it. The Border calculator no longer opens at launch: find it from Search, from the Print tab, or from the Border shortcut. (#528)
 
 ### Fixed
+
+- **Changing the text size while the app is open keeps text whole.** Values on the Meter no longer go blank, and tool tiles and buttons on Shoot, Develop and Print are no longer clipped until you reopen the app. (#761)
+
+- **The recipe list reads out the dilution.** VoiceOver now says it after the developer, so two recipes that differ only by dilution no longer sound the same. (#787)
+
+- **The Volume Mixer says stock for powder developers.** Under a D-76 1+1 mix it now reads "1 part stock + 1 part water" instead of calling the stock solution concentrate. (#786)
+
+- **A recipe opened without a connection no longer spins forever.** If recipes have never loaded and cannot be fetched, a recipe's own page now says so and offers Retry, as the recipe list does. (#783)
+
+- **Deleting a camera or lens no longer erases its name from your rolls.** Rolls and frames that used it keep the name on their pages, in Search, in widgets and in every export, and you can still edit them. Rolls whose camera you deleted in an earlier version still say "Unknown camera". (#540)
+
+- **The Calculate Reciprocity action in Shortcuts works.** Choose your film and the seconds you metered, and it opens Reciprocity with the corrected time worked out. Before, it only said it was coming soon. (#539)
 
 - **No made-up settings in your film log.** Logging a frame from the Meter before it had a reading stored a shutter speed or aperture nobody measured. That value is now left empty.
 

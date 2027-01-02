@@ -1,7 +1,10 @@
 import { fileURLToPath } from 'node:url';
 import { getConfig } from 'expo/config';
 import { describe, expect, it } from 'vitest';
-import { toBundleShortVersion } from '../../app.config';
+import {
+  requireApiKeyForInstallableBuild,
+  toBundleShortVersion,
+} from '../../app.config';
 import appJson from '../../app.json';
 import pkg from '../../package.json';
 
@@ -48,5 +51,50 @@ describe('toBundleShortVersion', () => {
     '-1.2',
   ])('rejects %j', (bad) => {
     expect(() => toBundleShortVersion(bad)).toThrow(/Invalid app version/);
+  });
+});
+
+describe('requireApiKeyForInstallableBuild', () => {
+  const store = { EAS_BUILD: 'true', EAS_BUILD_PROFILE: 'production' };
+  const check = (env: Record<string, string>) => () =>
+    requireApiKeyForInstallableBuild(env);
+
+  it.each(['production', 'preview'])(
+    'stops a %s build with no key, and says which variable and profile',
+    (profile) => {
+      const run = check({ ...store, EAS_BUILD_PROFILE: profile });
+      expect(run).toThrow('EXPO_PUBLIC_DORKROOM_API_KEY');
+      expect(run).toThrow(`"${profile}"`);
+    }
+  );
+
+  it.each(['', '   ', 'dk_f_xxxxxxxxxxxxxxxxxxxxxxxx'])(
+    'treats %j as no key',
+    (key) => {
+      expect(check({ ...store, EXPO_PUBLIC_DORKROOM_API_KEY: key })).toThrow();
+    }
+  );
+
+  it('lets a build with a key through', () => {
+    expect(
+      check({ ...store, EXPO_PUBLIC_DORKROOM_API_KEY: 'dk_f_example' })
+    ).not.toThrow();
+  });
+
+  it('lets a build that reads another API through', () => {
+    expect(
+      check({
+        ...store,
+        EXPO_PUBLIC_DORKROOM_API_URL: 'https://dorkroom.art/api',
+      })
+    ).not.toThrow();
+  });
+
+  it('leaves the development profile alone', () => {
+    expect(check({ ...store, EAS_BUILD_PROFILE: 'development' })).not.toThrow();
+  });
+
+  it('leaves prebuild, Metro and the tests alone', () => {
+    expect(check({})).not.toThrow();
   });
 });

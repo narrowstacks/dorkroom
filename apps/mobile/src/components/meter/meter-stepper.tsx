@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
+import { ScalingText } from '@/components/scaling-text';
 import { readoutText as MONO } from '@/theme/tokens';
 import { GlassPill } from './glass-pill';
 
@@ -34,14 +35,14 @@ export function MeterStepper({
         hitSlop={12}
         style={styles.button}
       >
-        <Text style={[MONO, SHADOW, styles.buttonText]}>−</Text>
+        <ScalingText style={[MONO, SHADOW, styles.buttonText]}>−</ScalingText>
       </Pressable>
-      <Text
+      <ScalingText
         style={[MONO, SHADOW, styles.label]}
         className="font-semibold tracking-wider text-white"
       >
         {label}
-      </Text>
+      </ScalingText>
       <Pressable
         onPress={onIncrement}
         accessibilityRole="button"
@@ -49,7 +50,7 @@ export function MeterStepper({
         hitSlop={12}
         style={styles.button}
       >
-        <Text style={[MONO, SHADOW, styles.buttonText]}>＋</Text>
+        <ScalingText style={[MONO, SHADOW, styles.buttonText]}>＋</ScalingText>
       </Pressable>
     </GlassPill>
   );

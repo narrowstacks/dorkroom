@@ -40,6 +40,23 @@ export function resolveDilution(
   return getKnownCombinationDilution(combination, developer);
 }
 
+/** The dilution in words for VoiceOver and TalkBack, which can read "1:50" as a
+ * time and skip the sign in "1+1": "1 to 50", "1 plus 1". */
+export function spokenDilution(dilution: string | null): string {
+  if (dilution === null) return UNKNOWN_DILUTION.toLowerCase();
+  return dilution
+    .replace(/(\d)\s*:\s*(?=\d)/g, '$1 to ')
+    .replace(/(\d)\s*\+\s*(?=\d)/g, '$1 plus ');
+}
+
+/** What the mixer measures out. A powder developer is mixed to stock first, so
+ * its ratio counts parts of stock; anything else is poured as concentrate. */
+export function developerPartOf(
+  developer?: Pick<Developer, 'type'>
+): 'concentrate' | 'stock' {
+  return /powder/i.test(developer?.type ?? '') ? 'stock' : 'concentrate';
+}
+
 export interface PushPullDisplay {
   /** Signed magnitude label, e.g. "+1", "-2", "+0.5". */
   label: string;

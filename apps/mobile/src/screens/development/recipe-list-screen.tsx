@@ -13,9 +13,9 @@ import {
 import { FilmDeveloperBar } from '@/components/development/film-developer-bar';
 import { OptionPickerSheet } from '@/components/development/option-picker-sheet';
 import { RecipeCard } from '@/components/development/recipe-card';
+import { RecipesLoadFailed } from '@/components/development/recipes-load-failed';
 import { SearchBar } from '@/components/development/search-bar';
 import { useBackdropStyle } from '@/components/gradient-background';
-import { NeutralButton } from '@/components/neutral-button';
 import { TabBarScrollView } from '@/components/tab-bar-scroll-view';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { useScrollBackdrop } from '@/hooks/use-scroll-backdrop';
@@ -215,15 +215,11 @@ export function RecipeListScreen() {
   if (recipes.error && !recipes.isLoaded) {
     return (
       <View className="flex-1" style={backdrop}>
-        <View className="flex-1 items-center justify-center gap-3 px-8">
-          <Text className="text-center text-base text-ink-70">
-            Couldn’t load recipes. Check your connection and try again.
-          </Text>
-          <NeutralButton
-            onPress={() => {
+        <View className="flex-1 justify-center">
+          <RecipesLoadFailed
+            onRetry={() => {
               void recipes.forceRefresh();
             }}
-            label="Retry"
           />
         </View>
       </View>

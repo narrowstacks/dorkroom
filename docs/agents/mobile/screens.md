@@ -65,3 +65,10 @@
 - Display strings bind counts and " · " separators with no-break spaces
   (`frameCountDisplay`, `joinFacts`); every accessibility label built from one
   goes through `spokenText` so VoiceOver never gets them.
+- Text that can be on screen while the system text size changes uses
+  `ScalingText` (`src/components/scaling-text.tsx`) in place of `Text`: React
+  Native 0.86 measures again in copies React does not know about, and the next
+  render brings back the old sizes with the new text, clipped or blank (#761).
+  The hubs, the Meter, `Button` and `Readout` use it; the cause was read from
+  React Native's source and the fix has not been checked on a device yet. Other
+  text can move over with an import change once it has.

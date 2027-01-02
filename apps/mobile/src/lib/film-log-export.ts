@@ -4,7 +4,7 @@
 // with the code that shipped.
 import { formatAperture, formatShutterSpeed } from '@dorkroom/logic';
 import { frameLensName } from '@/lib/camera-lenses';
-import { cameraDisplayName } from '@/lib/gear-display';
+import { rollCameraName } from '@/lib/gear-display';
 import type {
   Camera,
   CustomBrand,
@@ -34,10 +34,6 @@ export function buildRollsExport({
   customMounts = [],
   exportedAt,
 }: ExportInput) {
-  const cameraName = (id: string | undefined) => {
-    const camera = cameras.find((candidate) => candidate.id === id);
-    return camera ? cameraDisplayName(camera) : undefined;
-  };
   const lensName = (id: string) => lenses.find((lens) => lens.id === id)?.name;
 
   return {
@@ -51,7 +47,7 @@ export function buildRollsExport({
     customMounts,
     rolls: rolls.map((roll) => ({
       ...roll,
-      cameraName: cameraName(roll.cameraId),
+      cameraName: rollCameraName(roll, cameras),
       shots: roll.shots.map((shot) => ({
         ...shot,
         lensName: frameLensName(shot, lensName),

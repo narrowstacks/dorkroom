@@ -50,6 +50,7 @@
     "expo-quick-actions": "^6.0.2",
     "expo-router": "~57.0.29",
     "expo-sharing": "~57.0.27",
+    "expo-splash-screen": "~57.0.10",
     "expo-status-bar": "~57.0.1",
     "expo-symbols": "~57.0.3",
     "expo-system-ui": "~57.0.4",

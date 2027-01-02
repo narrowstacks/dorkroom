@@ -7,6 +7,7 @@ import { CollapsibleSection } from '@/components/development/collapsible-section
 import { LinkRow } from '@/components/development/link-row';
 import { PushPullBadge } from '@/components/development/push-pull-badge';
 import {
+  developerPartOf,
   formatRecipeTemp,
   formatRecipeTime,
   officialTagLabel,
@@ -15,6 +16,7 @@ import {
   stopsText,
   UNKNOWN_DILUTION,
 } from '@/components/development/recipe-format';
+import { RecipesLoadFailed } from '@/components/development/recipes-load-failed';
 import { VolumeMixer } from '@/components/development/volume-mixer';
 import { ResultRow } from '@/components/result-row';
 import { Screen } from '@/components/screen';
@@ -50,6 +52,20 @@ export function RecipeDetailScreen() {
   }, [openedUuid]);
 
   if (!recipes.isLoaded && !combination) {
+    // `error` is set only while the data has never loaded, and clears on retry.
+    if (recipes.error) {
+      return (
+        <Screen>
+          <View className="py-16">
+            <RecipesLoadFailed
+              onRetry={() => {
+                void recipes.forceRefresh();
+              }}
+            />
+          </View>
+        </Screen>
+      );
+    }
     return (
       <Screen>
         <View className="items-center py-16">
@@ -221,7 +237,10 @@ export function RecipeDetailScreen() {
           </Text>
         </CollapsibleSection>
       ) : (
-        <VolumeMixer dilutionString={dilution} />
+        <VolumeMixer
+          dilutionString={dilution}
+          developerPart={developerPartOf(developer)}
+        />
       )}
 
       {film?.description?.trim() ? (

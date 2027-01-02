@@ -1,7 +1,7 @@
 import { frameLensName } from '@/lib/camera-lenses';
 import { rollRowText } from '@/lib/film-log-list';
 import { formatCameraFormat, joinFacts } from '@/lib/film-log-options';
-import { cameraDisplayName } from '@/lib/gear-display';
+import { cameraDisplayName, rollCameraName } from '@/lib/gear-display';
 import type { Camera, FilmRoll, Lens } from '@/schemas/film-log.schema';
 
 export interface RollMatch {
@@ -77,12 +77,7 @@ export function matchFilmLog(
   );
   if (tokens.length === 0) return { rolls: [], cameras: [] };
 
-  const cameraById = new Map(data.cameras.map((c) => [c.id, c]));
   const lensById = new Map(data.lenses.map((l) => [l.id, l]));
-  const cameraName = (id: string) => {
-    const camera = cameraById.get(id);
-    return camera ? cameraDisplayName(camera) : undefined;
-  };
 
   const rolls = data.rolls
     .map((roll, index) => ({ roll, index }))
@@ -94,7 +89,7 @@ export function matchFilmLog(
       const haystack = [
         roll.name,
         roll.filmStockName,
-        cameraName(roll.cameraId),
+        rollCameraName(roll, data.cameras),
         ...lensNames,
         roll.notes,
         roll.iso !== undefined ? String(roll.iso) : undefined,
@@ -110,7 +105,7 @@ export function matchFilmLog(
     )
     .slice(0, MAX_ROLLS)
     .map(({ roll }) => {
-      const text = rollRowText(roll, cameraName(roll.cameraId), '');
+      const text = rollRowText(roll, rollCameraName(roll, data.cameras), '');
       return {
         rollId: roll.id,
         title: text.title,

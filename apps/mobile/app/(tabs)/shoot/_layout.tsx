@@ -8,6 +8,8 @@ import { STANDARD_TITLE } from '@/theme/stack-header-options';
 // A deep link builds the stack with the hub underneath the tool.
 export const unstable_settings = { initialRouteName: 'index' };
 
+export { AppErrorBoundary as ErrorBoundary } from '@/components/error-view';
+
 // Film Log's screens sit flat in this stack rather than in a nested one, so a
 // push from the hub always has the hub to go back to and there is one header.
 export default function ShootLayout() {
