@@ -1,15 +1,13 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { memo, useCallback, useMemo, useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 import { FlatList, Text, View } from 'react-native';
 import {
   FirstRollEmptyState,
   NoMatchEmptyState,
 } from '@/components/film-log/film-log-empty-state';
+import { FilmLogHeaderItems } from '@/components/film-log/film-log-header-items';
 import { RollRow } from '@/components/film-log/roll-row';
 import { PresetChipRow } from '@/components/preset-chip-row';
-import { offersSafelightButton } from '@/components/safelight/offer';
-import { SafelightButton } from '@/components/safelight/safelight-button';
-import { useSafelight } from '@/components/safelight/safelight-provider';
 import { TabBarScrollView } from '@/components/tab-bar-scroll-view';
 import { useCameras, useRolls } from '@/hooks/use-film-log';
 import { useScrollBackdrop } from '@/hooks/use-scroll-backdrop';
@@ -29,59 +27,11 @@ import {
   rollDateLabel,
   rollRowText,
 } from '@/lib/film-log-list';
-import { shareRollsAsJson } from '@/lib/film-log-share';
 import { cameraDisplayName } from '@/lib/gear-display';
 import { LINK_OPENED_PARAM } from '@/lib/link-prefill';
 import type { FilmRoll } from '@/schemas/film-log.schema';
-import { usePhase } from '@/theme/phase-context';
 
 const openNewRoll = () => router.push('/shoot/film-log/roll-form');
-const openGear = () => router.push('/shoot/film-log/gear');
-
-interface HeaderItemsProps {
-  hasRolls: boolean;
-}
-
-/**
- * The header's right side: `+` (New roll) and a More menu, native bar items.
- * They replace the stack's `headerRight`, so the safelight switch the phase
- * stack would put there is added back here while the stack offers it.
- */
-// Memoized: its only prop changes rarely, so a chip tap does not re-register
-// the bar items. Its own hooks (phase, safelight) still re-render it.
-const FilmLogHeaderItems = memo(function FilmLogHeaderItems({
-  hasRolls,
-}: HeaderItemsProps) {
-  const phase = usePhase();
-  const { on } = useSafelight();
-  return (
-    <Stack.Toolbar placement="right">
-      {/* With no rolls the empty state's own New roll button is the action. */}
-      <Stack.Toolbar.Button
-        icon="plus"
-        accessibilityLabel="New roll"
-        hidden={!hasRolls}
-        onPress={openNewRoll}
-      />
-      <Stack.Toolbar.Menu icon="ellipsis" accessibilityLabel="More">
-        <Stack.Toolbar.MenuAction icon="camera" onPress={openGear}>
-          Cameras & lenses
-        </Stack.Toolbar.MenuAction>
-        <Stack.Toolbar.MenuAction
-          icon="square.and.arrow.up"
-          disabled={!hasRolls}
-          subtitle={hasRolls ? undefined : 'Add a roll first.'}
-          onPress={() => void shareRollsAsJson()}
-        >
-          Export all data
-        </Stack.Toolbar.MenuAction>
-      </Stack.Toolbar.Menu>
-      <Stack.Toolbar.View hidden={!offersSafelightButton(phase, on)}>
-        <SafelightButton />
-      </Stack.Toolbar.View>
-    </Stack.Toolbar>
-  );
-});
 
 export function FilmListScreen() {
   const backdrop = useScrollBackdrop();
@@ -205,7 +155,7 @@ export function FilmListScreen() {
         />
       </TabBarScrollView>
       {/* Renders no view: it sets the header's bar items. */}
-      <FilmLogHeaderItems hasRolls={rolls.length > 0} />
+      <FilmLogHeaderItems hasRolls={rolls.length > 0} onNewRoll={openNewRoll} />
     </>
   );
 }

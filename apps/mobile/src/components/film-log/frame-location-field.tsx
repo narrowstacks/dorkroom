@@ -13,15 +13,13 @@ import {
   describeLocation,
   isUsableLocation,
 } from '@/lib/frame-location-format';
+import { openLocationSettings } from '@/lib/open-location-settings';
+import { LOCATION_DENIED, LOCATION_SERVICES_OFF } from '@/lib/platform-copy';
 import type { ShotLocationFields } from '@/schemas/film-log.schema';
 import { usePhaseHue } from '@/theme/use-phase-accent';
 
 type Notice = 'denied' | 'servicesOff' | 'unavailable' | 'timeout' | null;
 
-const DENIED_TEXT =
-  'Location is turned off for Dorkroom. Turn it on in Settings.';
-const SERVICES_OFF_TEXT =
-  'Location Services are off for this iPhone. Turn them on in Settings, under Privacy & Security.';
 const UNAVAILABLE_TEXT = "Couldn't get a location. Try again.";
 const TIMEOUT_TEXT =
   'Still no location. Try again somewhere with a clearer view of the sky.';
@@ -37,9 +35,9 @@ interface FrameLocationFieldProps {
 function noticeText(notice: Exclude<Notice, null>): string {
   switch (notice) {
     case 'denied':
-      return DENIED_TEXT;
+      return LOCATION_DENIED;
     case 'servicesOff':
-      return SERVICES_OFF_TEXT;
+      return LOCATION_SERVICES_OFF;
     case 'timeout':
       return TIMEOUT_TEXT;
     case 'unavailable':
@@ -52,7 +50,7 @@ const announce = (message: string) =>
 
 /**
  * "Add location" for one frame. Nothing is looked up until the user taps it,
- * the first tap is what raises iOS's permission prompt, and the result is only
+ * the first tap is what raises the system's permission prompt, and the result is only
  * handed to `onChange`: the parent decides whether it is ever stored. Foreground
  * only, no place-name lookup.
  */
@@ -147,7 +145,11 @@ export function FrameLocationField({
           <Text className="text-sm text-ink-60">{noticeText(notice)}</Text>
           <Button
             label="Open Settings"
-            onPress={() => void Linking.openSettings()}
+            onPress={() =>
+              void (notice === 'servicesOff'
+                ? openLocationSettings()
+                : Linking.openSettings())
+            }
           />
         </View>
       ) : notice ? (

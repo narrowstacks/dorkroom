@@ -12,6 +12,25 @@ const source = readFileSync(
   'utf8'
 );
 
+const android = readFileSync(
+  join(fileURLToPath(new URL('.', import.meta.url)), 'frame-row.android.tsx'),
+  'utf8'
+);
+
+describe('FrameRow accessibility on Android', () => {
+  it('labels the Pressable itself and offers the same actions', () => {
+    expect(android).toMatch(/accessibilityLabel=\{text\.accessibilityLabel\}/);
+    expect(android).toMatch(/accessibilityActions=\{actions\}/);
+    expect(android).toMatch(/onLongPress=/);
+    expect(android).toMatch(/View photo/);
+    expect(android).toMatch(/Show roll map/);
+  });
+
+  it('never uses what only iOS has', () => {
+    expect(android).not.toMatch(/onAccessibilityTap|Link\.Menu/);
+  });
+});
+
 describe('FrameRow accessibility', () => {
   it('puts the VoiceOver button on a view outside the Link', () => {
     expect(source).toMatch(

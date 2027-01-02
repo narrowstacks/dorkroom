@@ -15,10 +15,13 @@ import {
 // `ToolTile` renders native views that cannot load under vitest, so the wiring
 // that keeps a tile reachable by VoiceOver with `Link.Menu` is checked in the
 // source, as for `FrameRow` (frame-row-a11y.test.ts).
-const source = readFileSync(
-  join(fileURLToPath(new URL('.', import.meta.url)), 'tool-tile.tsx'),
-  'utf8'
-);
+const read = (file: string) =>
+  readFileSync(
+    join(fileURLToPath(new URL('.', import.meta.url)), file),
+    'utf8'
+  );
+const source = read('tool-tile.tsx');
+const android = read('tool-tile.android.tsx');
 
 describe('ToolTile accessibility', () => {
   it('puts the VoiceOver button on a view outside the Link', () => {
@@ -50,7 +53,9 @@ describe('ToolTile accessibility', () => {
   });
 
   it('pads the text clear of the star', () => {
-    expect(source).toMatch(/paddingRight: textClearance/);
+    expect(read('tool-tile-content.tsx')).toMatch(
+      /paddingRight: textClearance/
+    );
   });
 
   it('opens the tool on an accessibility tap, and on a tap through the Link', () => {
@@ -58,6 +63,18 @@ describe('ToolTile accessibility', () => {
       /onAccessibilityTap=\{\(\) => router\.push\(href\)\}/
     );
     expect(source).toMatch(/<Link href=\{href\} push asChild>/);
+  });
+});
+
+describe('ToolTile accessibility on Android', () => {
+  it('labels the Pressable itself and offers the toggle as an action', () => {
+    expect(android).toMatch(/accessibilityLabel=\{toolTileLabel\(/);
+    expect(android).toMatch(/accessibilityActions=\{actions\}/);
+    expect(android).toMatch(/onLongPress=/);
+  });
+
+  it('never uses what only iOS has', () => {
+    expect(android).not.toMatch(/onAccessibilityTap|Link\.Menu/);
   });
 });
 
