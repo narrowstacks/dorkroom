@@ -103,13 +103,13 @@ class TroubledScanner extends ReplayTransport {
     this.#wrong = this.#trouble === 'unplugged-after-image';
   }
 
-  override async waitForSignal() {
+  override async waitForSignal(limitMs: number) {
     this.#signals++;
     if (this.#trouble === 'no-signal' && this.#signals === 2) {
       this.#wrong = true;
       return null;
     }
-    return super.waitForSignal();
+    return super.waitForSignal(limitMs);
   }
 
   override async sleep(ms: number) {

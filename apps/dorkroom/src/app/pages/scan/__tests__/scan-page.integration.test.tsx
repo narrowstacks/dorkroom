@@ -294,7 +294,9 @@ describe('ScanPage', () => {
     expect(screen.getByText('Scanning again for dust')).toBeInTheDocument();
     finish({ ...filmScan(600), dust: { repaired: 0.0123, skipped: false } });
     expect(
-      await screen.findByText('Dust removal repaired 1.2% of the picture.')
+      await screen.findByText(
+        'Dust and scratches that the infrared pass found were removed.'
+      )
     ).toBeInTheDocument();
   });
 

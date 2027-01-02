@@ -22,7 +22,6 @@ const TIERS = [
     label: 'Small prints',
     use: 'Postcards and small enlargements.',
   },
-  { upTo: 2400, label: 'Medium prints', use: 'A good everyday size.' },
   {
     upTo: 3600,
     label: 'Full detail',
@@ -107,7 +106,7 @@ export function describeDust({
   if (skipped) {
     return 'Dust removal was skipped. This film blocks infrared, as black and white silver film and Kodachrome do.';
   }
-  const percent = repaired * 100;
-  if (percent === 0) return 'Dust removal found nothing to repair.';
-  return `Dust removal repaired ${percent < 0.1 ? 'less than 0.1' : percent.toFixed(1)}% of the picture.`;
+  return repaired === 0
+    ? 'The infrared pass found no dust to remove.'
+    : 'Dust and scratches that the infrared pass found were removed.';
 }

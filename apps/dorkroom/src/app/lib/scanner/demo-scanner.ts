@@ -1,7 +1,8 @@
+import { STATUS } from './gl845';
 import { openOpticFilm8200i, OPTICFILM_8200I } from './opticfilm-8200i';
 import { parseRecording } from './recording-file';
 import { type Recording, ReplayTransport } from './replay-transport';
-import type { FilmScanner } from './types';
+import type { ControlSetup, FilmScanner } from './types';
 
 const RECORDING_URL = '/scanner/opticfilm-8200i-600dpi.bin';
 /** Slows image reads to a pace that the eye can follow. */
@@ -18,7 +19,18 @@ async function loadRecording(): Promise<Recording> {
   );
 }
 
+/** Register 0x41 with the carriage at home and the motor off. */
+const AT_HOME = Uint8Array.of(STATUS.atHome, 0x55);
+const isStatusRead = ({ request, index }: ControlSetup) =>
+  request === 4 && index >> 8 === 0x41;
+
 class DemoTransport extends ReplayTransport {
+  override async controlIn(setup: ControlSetup, length: number) {
+    // The recording stops before the carriage is back.
+    if (this.finished && isStatusRead(setup)) return AT_HOME.slice();
+    return super.controlIn(setup, length);
+  }
+
   override async bulkIn(length: number) {
     await new Promise((resolve) => setTimeout(resolve, READ_PAUSE_MS));
     return super.bulkIn(length);

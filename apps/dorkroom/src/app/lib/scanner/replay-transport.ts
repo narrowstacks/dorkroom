@@ -205,7 +205,7 @@ export class ReplayTransport implements ScannerTransport {
     return data;
   }
 
-  async waitForSignal() {
+  async waitForSignal(_limitMs: number): Promise<number | null> {
     this.#leaveBulkIn();
     const step = this.#nextCommand();
     if (step?.t !== 'ii') throw this.#mismatch('a wait for a signal', step);
@@ -213,7 +213,7 @@ export class ReplayTransport implements ScannerTransport {
     return fromHex(step.d)[0];
   }
 
-  async sleep() {
+  async sleep(_ms: number): Promise<void> {
     // A recording is always ready.
   }
 
