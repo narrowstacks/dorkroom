@@ -41,6 +41,16 @@
             "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryDiskSpace",
             "NSPrivacyAccessedAPITypeReasons": ["E174.1", "85F4.1"]
           }
+        ],
+        "NSPrivacyCollectedDataTypes": [
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeDeviceID",
+            "NSPrivacyCollectedDataTypeLinked": false,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          }
         ]
       }
     },
@@ -152,6 +162,7 @@
       "./plugins/with-ios-status-bar-forwarding",
       "./plugins/with-widget-interaction-hold",
       "./plugins/with-local-notifications-only",
+      "./plugins/with-android-foreground-only",
       "expo-system-ui",
       [
         "expo-splash-screen",
@@ -167,7 +178,8 @@
         "expo-image-picker",
         {
           "photosPermission": "Choose a photo from your library to attach to a frame in your film log or to convert a negative to a positive.",
-          "cameraPermission": "Dorkroom uses the camera to meter the light in your scene and to photograph negatives for the inverter."
+          "cameraPermission": "Dorkroom uses the camera to meter the light in your scene and to photograph negatives for the inverter.",
+          "microphonePermission": "Dorkroom does not use the microphone or record sound."
         }
       ],
       [

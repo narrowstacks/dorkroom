@@ -44,4 +44,10 @@ line says so.
   the store reads the keys again on the `focus` app state event.
 - Permissions: the ones libraries add and the app never uses are listed in
   `android.blockedPermissions`, and `expo-audio` has background playback turned
-  off, which also drops its service. Saving a photo needs no permission.
+  off, which also drops its service. `plugins/with-android-foreground-only`
+  drops `expo-location`'s. Saving a photo needs no permission. A new permission
+  also goes in `apps/mobile/scripts/store-rules.json` with its reason, or CI
+  fails.
+- `expo-application` and `expo-media-library` are not linked on Android: nothing
+  imports them there, and they bring a proprietary Google library and media
+  permissions.
