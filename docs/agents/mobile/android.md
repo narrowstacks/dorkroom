@@ -37,5 +37,5 @@ design with Material habits. Nothing here has a light mode either.
   frames to scale on the phone and fetches nothing. Coordinates leave only
   when the user taps "Open in Maps", which sends a `geo:` link to the map app.
   `expo-maps` is not linked on Android (`expo.autolinking` in `package.json`).
-- Text that names a system part (Settings, Photos, silent mode) comes from
-  `src/lib/platform-copy.ts`.
+- Text that names a system part comes from a module with an Android twin, such as
+  `src/lib/platform-copy.ts` or `LIBRARY_NAME` in `src/lib/save-to-library.ts`.

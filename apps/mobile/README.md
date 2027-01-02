@@ -2,7 +2,7 @@
 
 iOS and Android app for Dorkroom (Expo + Expo Router), reusing `@dorkroom/logic` and
 `@dorkroom/api` from source. Targets **iOS 26** with Liquid Glass styling, and
-Android 7 (API 24) and up. How Android differs is in
+Android 8 (API 26) and up. How Android differs is in
 [`docs/agents/mobile/android.md`](../../docs/agents/mobile/android.md).
 
 ## Requirements
