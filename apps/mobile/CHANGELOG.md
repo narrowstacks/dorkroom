@@ -81,6 +81,7 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 
 ### Fixed
 
+- **Blade readings match the print in Border.** With a horizontal offset, the left and right blade readings were swapped compared with the drawing. They now follow the print as drawn, and portrait paper that is smaller than its easel slot is corrected the same way. If you wrote down readings for a print like that, set them again. (#807)
 - **A dilution with a name but no ratio no longer reads as Stock.** Recipes now show the name, such as "Dilution B", and the Volume Mixer gives no amounts for it, instead of telling you to pour undiluted developer. (fixes #785)
 - **Shutter speeds just under a second read as times.** A speed such as 0.8 seconds shows as 0.8", not 1/1.
 
