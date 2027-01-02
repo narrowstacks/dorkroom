@@ -143,13 +143,14 @@ const allows = (platform: string, entry: AllowlistEntry, finding: Finding) =>
 
 /**
  * A line of text cut off by the edge of a list, where the picture holds no ink
- * to measure: Google's tool then compares the background with itself. The same
+ * to measure, or only a few pixels of the field's border. The same
  * text is measured on the screenful that shows it whole.
  */
-const hasNoInk = ({ check, detail }: Finding) =>
+const hasNoInk = ({ check, detail, bounds }: Finding) =>
   check === 'TextContrastCheck' &&
   detail.includes('only partially visible') &&
-  Number(/contrast ratio is (\d+\.\d+)/.exec(detail)?.[1]) < 1.1;
+  (Number(/contrast ratio is (\d+\.\d+)/.exec(detail)?.[1]) < 1.1 ||
+    Number(/ x (\d+) dp\]/.exec(bounds)?.[1]) <= 4);
 
 export interface AuditReport {
   lines: string[];

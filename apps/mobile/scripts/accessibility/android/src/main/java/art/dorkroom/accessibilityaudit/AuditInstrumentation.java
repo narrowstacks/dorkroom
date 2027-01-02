@@ -196,6 +196,7 @@ public final class AuditInstrumentation extends Instrumentation {
         }
         ViewHierarchyElement element = result.getElement();
         if (checkName.startsWith("TextContrast") && isDisabled(element)) continue;
+        if (checkName.startsWith("SpeakableTextPresent") && hasLabel(root, element)) continue;
         String described = element == null ? "(no element given)" : describe(element);
         String bounds = element == null ? "" : bounds(element);
         // The same element shows again on the next screenful. One with no name
@@ -223,6 +224,18 @@ public final class AuditInstrumentation extends Instrumentation {
       if (!e.isEnabled()) return true;
     }
     return false;
+  }
+
+  /**
+   * Google's framework knows only a label that points at its field (labelFor). React Native points
+   * the field at its label (labeledBy), which is what TalkBack reads, so that is looked up here.
+   */
+  private static boolean hasLabel(AccessibilityNodeInfo root, ViewHierarchyElement element) {
+    String id = element == null ? null : element.getResourceName();
+    if (id == null) return false;
+    AccessibilityNodeInfo field = find(root, node -> id.equals(node.getViewIdResourceName()));
+    AccessibilityNodeInfo name = field == null ? null : field.getLabeledBy();
+    return name != null && !label(name).trim().isEmpty();
   }
 
   private static String message(AccessibilityHierarchyCheckResult result) {
