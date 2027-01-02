@@ -1,3 +1,10 @@
+/* The viewport height for inline styles. The legacy build lowers `dvh` to `vh`
+   for Kindle in this stylesheet only, so an inline `100dvh` is ignored there
+   and leaves the element with no height. Inline styles read this instead. */
+:root {
+  --viewport-height: 100dvh;
+}
+
 @layer base {
   html,
   body {

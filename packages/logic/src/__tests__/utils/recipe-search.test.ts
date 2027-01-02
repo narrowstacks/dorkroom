@@ -439,6 +439,33 @@ describe('searchRecipes', () => {
       expect(ids('hp5 hc-110 dilution b')).toEqual(['hp5-hc110-400']);
     });
 
+    it('finds a dilution by its name when it has no ratio, never as stock', () => {
+      const named: Developer = {
+        ...hc110,
+        dilutions: [{ id: '2', name: 'Dilution B', dilution: '' }],
+      };
+      const view = row('named', hp5, named);
+      const namedIndex = buildRecipeIndex(
+        [
+          {
+            ...view,
+            combination: {
+              ...view.combination,
+              customDilution: null,
+              dilutionId: '2',
+            },
+          },
+        ],
+        FILMS,
+        [named]
+      );
+      const found = (query: string) =>
+        searchRecipes(query, namedIndex).hits.map((hit) => hit.dilution);
+      expect(found('hp5 hc-110 dilution b')).toEqual(['Dilution B']);
+      expect(found('hp5 hc-110')).toEqual(['Dilution B']);
+      expect(found('hp5 hc-110 stock')).toEqual([]);
+    });
+
     it('finds nothing at a dilution not published for the film', () => {
       expect(ids('tri-x xtol 1+3')).toEqual([]);
     });

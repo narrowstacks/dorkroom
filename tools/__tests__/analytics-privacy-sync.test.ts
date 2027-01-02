@@ -264,6 +264,22 @@ describe('analytics events stay in sync with the privacy policy', () => {
  * shapes that used to slip past them: a named property type and a quoted key
  * in the interface, and a quoted or hyphenated name in either document.
  */
+describe('the Referer header', () => {
+  /**
+   * The analytics scripts post to our own origin, where the default policy
+   * would send the page's full address, search included, past `redact.ts`.
+   */
+  it('carries the origin only, on every page', () => {
+    const policies = Array.from(
+      read(join(REPO_ROOT, 'vercel.json')).matchAll(
+        /"referrer-policy":\s*"([^"]*)"/gi
+      ),
+      ([, policy]) => policy
+    );
+    expect(policies).toEqual(['strict-origin']);
+  });
+});
+
 describe('privacy-sync parsers', () => {
   const catalog = (members: string) =>
     `export interface AnalyticsEvents {\n${members}\n}\n`;

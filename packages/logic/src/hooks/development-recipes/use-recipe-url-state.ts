@@ -11,6 +11,7 @@ import type {
   UrlValidationConfig,
   UrlValidationResult,
 } from '../../types/development-recipes-url';
+import { buildFilmSlugIndex } from '../../utils/film-alias-resolver';
 import type { ImportedCustomRecipe } from './use-custom-recipe-sharing';
 import { useCustomRecipeSharing } from './use-custom-recipe-sharing';
 
@@ -132,15 +133,11 @@ export const readRecipeUrlSearchQuery = (search: RecipeUrlSearch): string =>
   parseSearchParams(search).q ?? '';
 
 /**
- * Find a film entity by slug helper.
+ * Find a film by its slug or an alias. A film's own slug wins over an alias.
  */
 export const slugToFilm = (slug: string, films: Film[]): Film | null => {
   if (!slug || !films.length) return null;
-  return (
-    films.find(
-      (film) => film.slug === slug || film.aliases.some((a) => a.slug === slug)
-    ) || null
-  );
+  return buildFilmSlugIndex(films).get(slug) ?? null;
 };
 
 /**

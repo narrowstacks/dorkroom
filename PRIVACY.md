@@ -22,10 +22,24 @@ Both are cookieless, and neither builds a profile of you across sites or visits.
 
 Every URL is stripped of its query string and hash before it is sent. That
 matters here because Dorkroom encodes real work in URLs: a shared border preset
-carries your print dimensions, and the film and recipe pages carry what you
-searched for. None of that reaches the analytics service. The redaction runs in
+carries your print dimensions, and the home, film and recipe pages carry what
+you searched for. None of that reaches the analytics service. The redaction runs in
 [`redact.ts`](apps/dorkroom/src/app/lib/analytics/redact.ts) and is wired up in
-[`main.tsx`](apps/dorkroom/src/main.tsx).
+[`main.tsx`](apps/dorkroom/src/main.tsx) and
+[`__root.tsx`](apps/dorkroom/src/routes/__root.tsx).
+
+## What the page address holds
+
+What you search for on the home, film and recipe pages, and the numbers in a
+link you share, are kept in the page's address. That is what brings them back when you press Back, reload, or send someone the
+link. It also means they are in your browser's history, and in any link you
+copy from the address bar.
+
+Typing a search sends its text nowhere. If you reload the page, or open a link
+or bookmark with a search in it, your browser asks our web host, Vercel, for
+that address, as it does on any website. The search is then part of the
+request, and the host can keep it in its ordinary request logs. We do not add
+it to analytics.
 
 ## Every event we record
 
@@ -45,7 +59,7 @@ The catalog below is generated from, and must stay in sync with,
 | `theme_changed` | You switch themes. | Which theme you switched to. |
 | `units_changed` | You switch between imperial and metric, or change volume units. | Which setting, and which unit. |
 | `search_no_results` | A search returns nothing. | Which page, and how many filters were active. Never the search text. |
-| `home_search` | A search on the home page settles (once per search, not per keystroke). | What kind of answer it showed (a recipe, a calculator, a list of matches, or nothing) and how many matches it listed. Never the search text. |
+| `home_search` | A search on the home page settles (once per search, not per keystroke). One brought back by the page address, as after a reload, is not counted. | What kind of answer it showed (a recipe, a calculator, a list of matches, or nothing) and how many matches it listed. Never the search text. |
 | `nav_search` | A search from the search button in the navigation bar settles (once per search, not per keystroke). | What kind of answer it showed (a recipe, a calculator, a list of matches, or nothing) and how many matches it listed. Never the search text. |
 | `detail_opened` | You open a film or recipe detail view. | Whether it was a film or a recipe. |
 | `film_recipe_opened` | You click a development recipe on a film's page. | Nothing else; which film or recipe is not sent. |
@@ -61,7 +75,9 @@ session or a person.
 
 - Accounts, names, email addresses, or any way to contact you.
 - Cookies. Dorkroom sets none, for analytics or anything else.
-- Anything you type: search terms, recipe names, notes, or print dimensions.
+- Anything you type, in analytics: search terms, recipe names, notes, or print
+  dimensions. See [What the page address holds](#what-the-page-address-holds)
+  for the one place a search can show up.
 - Your saved recipes, favorites, and presets. These live in your browser and are
   never uploaded.
 - IP addresses or device fingerprints stored against your activity.

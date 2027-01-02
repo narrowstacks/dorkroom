@@ -50,7 +50,7 @@ export interface FilmResultsProps {
   /** Recipe count for a film; 0 for films that cannot show recipes. */
   getRecipeCount: (film: Film) => number;
   isLoading?: boolean;
-  /** Height of the scroll container. Defaults to calc(100dvh - 280px). */
+  /** Height of the scroll container. Defaults to DEFAULT_CONTAINER_HEIGHT. */
   height?: string;
   onClearFilters?: () => void;
   hasActiveFilters?: boolean;

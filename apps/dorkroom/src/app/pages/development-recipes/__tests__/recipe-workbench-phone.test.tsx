@@ -904,26 +904,51 @@ describe('a picker sheet before the catalogue is here', () => {
     await prompt();
     fireEvent.click(button(/^Film/));
     const dialog = await sheet('Film');
-    expect(within(dialog).getByRole('status')).toHaveTextContent(
-      'Loading recipes…'
-    );
+    expect(within(dialog).getByText('Loading recipes…')).toBeVisible();
     expect(within(dialog).queryByText(/to choose from/)).toBeNull();
   });
 
-  it('says the load failed, not that there is nothing to choose', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() => Promise.reject(new Error('network down')))
-    );
-    renderWorkbench({ client: createClient() });
-    await screen.findByRole('button', { name: 'Retry' }, { timeout: 15000 });
-    fireEvent.click(button(/^Film/));
-    const dialog = await sheet('Film');
-    expect(within(dialog).getByRole('status')).toHaveTextContent(
-      'The recipe catalogue did not load.'
-    );
-    expect(within(dialog).queryByText(/to choose from/)).toBeNull();
-  }, 20000);
+  it.each(['Film', 'Developer'])(
+    'says the load failed in the %s sheet, with a Retry that works (#702)',
+    async (name) => {
+      const down = vi.fn(() => Promise.reject(new Error('network down')));
+      vi.stubGlobal('fetch', down);
+      const client = createClient();
+      renderWorkbench({ client });
+      await screen.findByRole('button', { name: 'Retry' }, { timeout: 15000 });
+      fireEvent.click(button(new RegExp(`^${name}`)));
+      const dialog = await sheet(name);
+      expect(
+        within(dialog).getByText('The recipe catalogue did not load.')
+      ).toBeVisible();
+      expect(within(dialog).queryByText(/to choose from/)).toBeNull();
+
+      const fetched = down.mock.calls.length;
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Retry' }));
+      await waitFor(() =>
+        expect(down.mock.calls.length).toBeGreaterThan(fetched)
+      );
+      const retry = await within(dialog).findByRole(
+        'button',
+        { name: 'Retry' },
+        { timeout: 15000 }
+      );
+
+      retry.focus();
+      seedCatalogue(client);
+      await within(dialog).findAllByRole('listitem');
+      expect(
+        within(dialog).queryByRole('button', { name: 'Retry' })
+      ).toBeNull();
+      expect(within(dialog).queryByText(/did not load/)).toBeNull();
+      await waitFor(() =>
+        expect(document.activeElement).toBe(
+          within(within(dialog).getByRole('list')).getAllByRole('button')[0]
+        )
+      );
+    },
+    40000
+  );
 });
 
 describe('the phone with a failed catalogue', () => {

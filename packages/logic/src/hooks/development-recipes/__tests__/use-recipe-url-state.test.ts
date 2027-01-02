@@ -10,6 +10,7 @@ import {
   applyRecipeUrlParams,
   readRecipeUrlSearchQuery,
   type RecipeFilterState,
+  slugToFilm,
   useRecipeUrlState,
   validateUrlParams,
 } from '../use-recipe-url-state';
@@ -127,6 +128,25 @@ describe('useRecipeUrlState', () => {
     mockLocation.search = '';
     mockReplaceState.mockClear();
     vi.clearAllMocks();
+  });
+
+  it.each([
+    ['listed first', false],
+    ['listed last', true],
+  ])('reads a slug as the film that owns it, %s', (_name, isLast) => {
+    const owner = mockFilms[0];
+    const claimant = {
+      ...owner,
+      slug: 'other',
+      aliases: [
+        { slug: 'hp5', name: 'HP5' },
+        { slug: 'old-other', name: 'Old Other' },
+      ],
+    };
+    const films = isLast ? [claimant, owner] : [owner, claimant];
+    expect(slugToFilm('hp5', films)).toBe(owner);
+    expect(slugToFilm('old-other', films)).toBe(claimant);
+    expect(slugToFilm('unknown', films)).toBeNull();
   });
 
   it('should handle "view" parameter for favorites', () => {
