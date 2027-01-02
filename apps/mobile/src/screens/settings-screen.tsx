@@ -89,13 +89,11 @@ export function SettingsScreen() {
           <ToolListRow
             key="backup"
             label="Back up film log"
-            accessoryText="›"
             onPress={() => router.push('/film-log-backup')}
           />
           <ToolListRow
             key="restore"
             label="Restore film log"
-            accessoryText="›"
             onPress={() => router.push('/film-log-restore')}
           />
         </LabeledGroup>
@@ -109,35 +107,30 @@ export function SettingsScreen() {
           <ToolListRow
             key="privacy"
             label="Privacy Policy"
-            accessoryText="›"
-            external
+            target="browser"
             onPress={() => Linking.openURL(PRIVACY_URL)}
           />
           <ToolListRow
             key="support"
             label="Support"
-            accessoryText="›"
-            external
+            target="browser"
             onPress={() => Linking.openURL(SUPPORT_URL)}
           />
           <ToolListRow
             key="licenses"
             label="Open-source licenses"
-            accessoryText="›"
             onPress={() => router.push('/licenses')}
           />
           <ToolListRow
             key="github"
             label="GitHub"
-            accessoryText="›"
-            external
+            target="browser"
             onPress={() => Linking.openURL(REPO_URL)}
           />
           <ToolListRow
             key="newsletter"
             label="Newsletter"
-            accessoryText="›"
-            external
+            target="browser"
             onPress={() => Linking.openURL('https://news.dorkroom.art')}
           />
         </LabeledGroup>

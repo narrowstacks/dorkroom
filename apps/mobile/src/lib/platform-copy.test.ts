@@ -16,11 +16,10 @@ describe('platform copy', () => {
     }
   );
 
-  it('keeps the safelight caveats on both', () => {
+  it('opens with the safelight caveats on both', () => {
     for (const footer of [ios.SAFELIGHT_FOOTER, android.SAFELIGHT_FOOTER]) {
-      expect(footer).toContain('Not tested as safe for photographic paper.');
-      expect(footer).toContain(
-        'Red light is not safe for film or color paper.'
+      expect(footer).toMatch(
+        /^Not tested as safe for photographic paper\. Red light is not safe for film or color paper\. /
       );
     }
   });

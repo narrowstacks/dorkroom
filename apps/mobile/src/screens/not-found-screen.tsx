@@ -1,7 +1,7 @@
 import { router, usePathname } from 'expo-router';
 import { Linking, Text } from 'react-native';
 import { Button } from '@/components/button';
-import { Screen } from '@/components/screen';
+import { CenteredScreen } from '@/components/centered-screen';
 import { HOME_ROUTE } from '@/lib/tools';
 import { websiteUrl } from '@/lib/website-link';
 
@@ -9,7 +9,7 @@ import { websiteUrl } from '@/lib/website-link';
 export function NotFoundScreen() {
   const page = websiteUrl(usePathname());
   return (
-    <Screen>
+    <CenteredScreen>
       <Text
         accessibilityRole="header"
         className="text-2xl font-bold text-white"
@@ -27,6 +27,6 @@ export function NotFoundScreen() {
         onPress={() => void Linking.openURL(page).catch(() => undefined)}
       />
       <Button label="Go to Search" onPress={() => router.replace(HOME_ROUTE)} />
-    </Screen>
+    </CenteredScreen>
   );
 }

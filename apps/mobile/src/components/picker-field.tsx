@@ -4,6 +4,7 @@ import {
   OptionPickerSheet,
   type PickerOption,
 } from '@/components/development/option-picker-sheet';
+import { PickerChevron } from '@/components/picker-chevron';
 import { isLargeTextScale } from '@/lib/dynamic-type';
 
 interface PickerFieldProps<T extends string | number> {
@@ -63,7 +64,7 @@ export function PickerField<T extends string | number>({
             </Text>
           ) : null}
         </View>
-        <Text className="text-ink-70">▾</Text>
+        <PickerChevron />
       </Pressable>
       <OptionPickerSheet
         visible={open}

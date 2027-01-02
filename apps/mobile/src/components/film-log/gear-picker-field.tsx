@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { BottomSheet } from '@/components/bottom-sheet';
 import { SearchBar } from '@/components/development/search-bar';
+import { PickerChevron } from '@/components/picker-chevron';
 import { usePhaseHue } from '@/theme/use-phase-accent';
 import { MAX_BODY_SHARE } from './form-sheet-layout';
 import { type GearOption, pickerRows } from './gear-picker-logic';
@@ -158,7 +159,7 @@ export function GearPickerField({
         >
           {valueLabel ?? placeholder}
         </Text>
-        <Text className="text-ink-70">▾</Text>
+        <PickerChevron />
       </Pressable>
 
       <BottomSheet visible={open} title={label} onClose={close}>

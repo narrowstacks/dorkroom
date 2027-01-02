@@ -84,6 +84,12 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 - **Mat Cut follows your metric setting.** With Metric chosen in Settings, sizes, borders, the drawing and the cutter settings read in centimeters, you type centimeters, and dragging a border moves in millimeters. Fractions of an inch work as before in Imperial. (#541)
 - **Everything you tap is a full-size target.** Buttons, chips, rows and steppers across the app are now at least 44 points on iOS and 48 on Android, so small ones such as Filters, the stage arrows in the timer and the clear buttons are easier to hit.
 
+- **Start your first roll without a detour.** With no camera saved, New roll lets you add one right there and then carries on with the roll.
+
+- **A book marks the Film Log.** The film strip icon is gone from the app, its widgets and its controls.
+
+- **Notes under settings and lists are larger.**
+
 - **Small grey and red text is easier to read.** Labels, hints, placeholders, chevrons and the rose accent are a little lighter on the dark cards, and the same text is brighter in Safelight mode, which stays pure red on black.
 
 - **Large text sizes reach the results.** Calculator answers, the Process Timer and the Meter now grow further with your text size. At the largest sizes the Meter shows its values two by two, recipe figures and button rows stack, and names wrap instead of being cut off.
