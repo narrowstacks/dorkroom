@@ -144,5 +144,6 @@ Why the other types stay empty:
   calendar, contacts, web browsing) is never asked for.
 
 `android:allowBackup` is on, so Android can put the app's data in the backup of
-the person's own Google Account. That is the system's backup, not collection by
+the person's own Google Account, without photos
+(`plugins/with-android-backup-rules`). That is the system's backup, not collection by
 the app, and the privacy policy says so.

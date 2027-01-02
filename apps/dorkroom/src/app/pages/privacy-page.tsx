@@ -146,7 +146,7 @@ const APP_PRACTICES = [
   },
   {
     title: "Your device's own backups.",
-    body: "If you have device backups turned on, iOS can include the app's data, the film log and its photos among it, in your iCloud or computer backup, and Android can include it in the backup kept with your Google Account or copy it when you set up a new phone. Apple or Google handles those backups, you turn them on or off in your device's settings, and we cannot see them.",
+    body: "If you have device backups turned on, iOS can include the app's data, the film log and its photos among it, in your iCloud or computer backup, and Android can include it, without the photos, in the backup kept with your Google Account or copy it, usually with the photos, when you set up a new phone. Apple or Google handles those backups, you turn them on or off in your device's settings, and we cannot see them.",
   },
   {
     title: 'Location.',

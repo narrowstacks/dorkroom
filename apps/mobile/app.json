@@ -163,6 +163,7 @@
       "./plugins/with-widget-interaction-hold",
       "./plugins/with-local-notifications-only",
       "./plugins/with-android-foreground-only",
+      "./plugins/with-android-backup-rules",
       "expo-system-ui",
       [
         "expo-splash-screen",
