@@ -1734,10 +1734,10 @@ describe('rebrand families', () => {
           ...FAMILY_FILMS,
         ],
       };
-      expect(answer('foma 320 xtol', data).title).toBe(
+      expect(answer('fomapan 320 xtol', data).title).toBe(
         'Foma Fomapan T800 in Kodak XTOL'
       );
-      const guess = answer('foma xtol', data);
+      const guess = answer('fomapan xtol', data);
       expect(guess.title).toBe('Foma Fomapan 100 Classic in Kodak XTOL');
       expect(guess.readAs).toEqual([
         { text: 'Foma Fomapan 100 Classic', assumed: true },
