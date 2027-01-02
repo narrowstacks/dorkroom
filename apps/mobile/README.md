@@ -196,11 +196,18 @@ in `app.json`, so submissions skip the export-compliance prompt.
 
 - The film log (rolls, shots, gear), attached photos, settings and optional
   frame locations are stored on the device, in the app's own data (which iOS
-  backups include). Nothing is sent to the developer, and the app does not
-  collect data: it has no accounts and no analytics.
+  backups include). None of it is sent to the developer, and the app has no
+  accounts and no analytics.
+- The app's only requests to Dorkroom download the public film, developer and
+  recipe lists from `api.dorkroom.art`. Each carries `X-Client-Id`, an ID made
+  up on first launch and used only to rate limit per install. The API passes
+  it and the IP address to Unkey for that. The public policy is
+  [`PRIVACY.md`](../../PRIVACY.md); the App Store answers are drafted in
+  [`docs/app-privacy.md`](docs/app-privacy.md).
 - Permissions, each asked for at the moment you use the feature that needs it:
-  camera (the Meter and the negative inverter), photos (choosing a photo to
-  attach or convert, saving captures), notifications (Process Timer alerts) and
+  camera (the Meter and the negative inverter), add-only access to Photos
+  (saving captures and converted negatives; choosing a photo uses the system
+  picker and needs no permission), notifications (Process Timer alerts) and
   location, while the app is in use only (when you tap "Add location" on a
   frame). Location is never read in the background and never looked up on its
   own, and the app does not turn coordinates into a place name.
