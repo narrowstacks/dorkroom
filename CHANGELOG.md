@@ -43,6 +43,7 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 
 ### Fixed
 
+- **Calculator fields no longer guess at a typo.** Reciprocity asks you to check a time such as "1m30", "-30s" or "30s 30s" instead of using part of it, and shows the seconds of times over an hour. A dilution with no developer in it, such as 0+10, gives no mixing amounts, and Mat Cut refuses a negative reveal written as a decimal, as it did for a fraction.
 - **/development recovers better.** A failed refresh no longer claims the recipes did not load: they stay usable, with a short note and Retry. The Film and Developer sheets on phones have a Retry too, and a custom recipe opens once you fix its missing film or developer. (fixes #701, #702, #782)
 - **A shared recipe's Close button stays on screen.** On short windows the dialog now scrolls inside instead of running off the top. (fixes #703)
 - **Page load timings no longer include what you searched for.** The timing service was sent the full page address, which on /films and /development could hold your search or filters. It now gets the page only, as page views always have. The privacy page says plainly what a page address holds. (#549)

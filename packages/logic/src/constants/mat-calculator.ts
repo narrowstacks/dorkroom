@@ -93,7 +93,7 @@ export function stripMatSuffix(str: string, marks: readonly string[]): string {
  * "1-1/2" or "1–1/2") and fraction glyphs ("3½", "3 ½"), each with an optional
  * trailing inch mark (`"`, `″`, iOS smart quotes `”`/`“`, `′′`, `''` or
  * `in`). Returns NaN for empty input, a zero
- * denominator, or any text left over, so a typo never reads as a truncated
+ * denominator, a negative number, or any text left over, so a typo never reads as a truncated
  * number.
  */
 export function parseMatInput(str: string | number): number {
@@ -108,7 +108,9 @@ export function parseMatInput(str: string | number): number {
   if (mixed) return Number(mixed[1]) + ratio(mixed[2], mixed[3]);
   const fraction = s.match(/^(\d+)\/(\d+)$/);
   if (fraction) return ratio(fraction[1], fraction[2]);
-  return parseDecimalInput(s);
+  // No measurement on a mat is negative, and the fractions above refuse a minus.
+  const decimal = parseDecimalInput(s);
+  return decimal < 0 ? NaN : decimal;
 }
 
 /**

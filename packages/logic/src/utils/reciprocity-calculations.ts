@@ -169,7 +169,7 @@ const roundToOneDecimal = (value: number): number =>
  * ```typescript
  * const short = formatReciprocityTime(15.5); // '15.5s'
  * const medium = formatReciprocityTime(125); // '2m 5s'
- * const long = formatReciprocityTime(3600); // '1h'
+ * const long = formatReciprocityTime(3661); // '1h 1m 1s'
  * ```
  */
 export const formatReciprocityTime = (seconds: number): string => {
@@ -200,17 +200,36 @@ export const formatReciprocityTime = (seconds: number): string => {
 
   // Decompose from the same rounded total used for branch selection: an
   // input like 3599.99 rounds into this branch, but flooring the *raw*
-  // seconds would yield the impossible "0h 59m". Flooring the rounded total
-  // needs no further carry -- its minutes remainder is always below 60.
-  const hours = Math.floor(roundedTotal / 3600);
-  const minutes = Math.floor((roundedTotal % 3600) / 60);
-  return minutes === 0 ? `${hours}h` : `${hours}h ${minutes}m`;
+  // seconds would yield the impossible "0h 59m". From an hour up the tenths
+  // are noise, so it is rounded to whole seconds first, which also means no
+  // part can carry into the next.
+  const whole = Math.round(roundedTotal);
+  const hours = Math.floor(whole / 3600);
+  const minutes = Math.floor((whole % 3600) / 60);
+  const secondsLeft = whole % 60;
+  return [
+    `${hours}h`,
+    minutes > 0 ? `${minutes}m` : '',
+    secondsLeft > 0 ? `${secondsLeft}s` : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 };
+
+// One number with its unit: "30s", "1,5 m", "2 hours". Digit runs are bounded
+// (`\d{1,9}`) rather than `\d+`: exposure times never need nine digits, and the
+// bound keeps the match linear.
+const TIME_GROUP_SOURCE =
+  '\\d{1,9}(?:[.,]\\d{1,9})?\\s*(?:h(?:ours?|rs?)?|m(?:inutes?|ins?)?|s(?:econds?|ecs?)?)';
+const TIME_GROUP = new RegExp(TIME_GROUP_SOURCE, 'g');
+const TIME_GROUPS = new RegExp(`^(?:${TIME_GROUP_SOURCE}\\s*)+$`);
 
 /**
  * Parses reciprocity time input from various string formats.
  * Supports formats like '30s', '2m 30s', '1h 30m', or plain numbers, with
- * either "." or "," as the decimal separator ('1,5m').
+ * either "." or "," as the decimal separator ('1,5m'). Units may be words
+ * ('2 min 5 sec') and in any order, each at most once. The whole text must be a
+ * time: anything left over makes it null, never a shorter time.
  *
  * @param input - Time string to parse
  * @returns Parsed time in seconds, or null if parsing fails
@@ -220,7 +239,7 @@ export const formatReciprocityTime = (seconds: number): string => {
  * const minutes = parseReciprocityTime('2m 30s'); // 150
  * const hours = parseReciprocityTime('1h 30m'); // 5400
  * const plain = parseReciprocityTime('45'); // 45
- * const invalid = parseReciprocityTime('abc'); // null
+ * const invalid = parseReciprocityTime('1m30'); // null
  * ```
  */
 export const parseReciprocityTime = (input: string): number | null => {
@@ -236,29 +255,24 @@ export const parseReciprocityTime = (input: string): number | null => {
     return Number.isNaN(plain) ? null : plain;
   }
 
+  // The groups must be the whole text: reading only the part that looks like a
+  // time would turn "1m30" into 1 minute and "-30s" into 30 seconds.
+  if (!TIME_GROUPS.test(cleaned)) {
+    return null;
+  }
+
   let seconds = 0;
-  let valid = false;
-
-  // Digit runs are bounded (`\d{1,9}`) rather than `\d+`: exposure times never
-  // need nine digits, and the bound keeps these unanchored matches linear
-  // (unbounded `\d+` next to `\s*` is a polynomial-ReDoS pattern).
-  const hourMatch = cleaned.match(/(\d{1,9}([.,]\d{1,9})?)\s*h/);
-  if (hourMatch) {
-    seconds += parseDecimalInput(hourMatch[1]) * 3600;
-    valid = true;
+  const seen = new Set<string>();
+  for (const group of cleaned.match(TIME_GROUP) ?? []) {
+    const unit = /[hms]/.exec(group)?.[0] ?? '';
+    // "30s 30s" is a typo, not a minute.
+    if (seen.has(unit)) {
+      return null;
+    }
+    seen.add(unit);
+    const secondsPerUnit = unit === 'h' ? 3600 : unit === 'm' ? 60 : 1;
+    seconds +=
+      parseDecimalInput(group.slice(0, group.indexOf(unit))) * secondsPerUnit;
   }
-
-  const minuteMatch = cleaned.match(/(\d{1,9}([.,]\d{1,9})?)\s*m(?!s)/);
-  if (minuteMatch) {
-    seconds += parseDecimalInput(minuteMatch[1]) * 60;
-    valid = true;
-  }
-
-  const secondMatch = cleaned.match(/(\d{1,9}([.,]\d{1,9})?)\s*s/);
-  if (secondMatch) {
-    seconds += parseDecimalInput(secondMatch[1]);
-    valid = true;
-  }
-
-  return valid ? seconds : null;
+  return seconds;
 };

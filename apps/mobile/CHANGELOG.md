@@ -84,6 +84,7 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 
 ### Fixed
 
+- **Calculator fields no longer guess at a typo.** Reciprocity does not use part of a time such as "1m30", "-30s" or "30s 30s", and shows the seconds of times over an hour. A dilution with no developer in it, such as 0+10, gives no mixing amounts, and Mat Cut refuses a negative reveal written as a decimal, as it did for a fraction.
 - **Photos and roll titles in the Film Log say what is wrong instead of showing nothing.** A photo that is no longer on the device says so, a photo that cannot be added tells you why it may have failed, and a roll with no name or film is called "Roll".
 - **Export all data includes the films you added yourself.**
 - **Editing a roll or frame keeps its holder or back after you delete the camera.**
