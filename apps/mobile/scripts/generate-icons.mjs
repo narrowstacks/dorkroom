@@ -65,15 +65,58 @@ const font = readFileSync(
   )
 ).toString('base64');
 
+/**
+ * The Border screen's own drawing (`border-drawing.tsx`) with a real result: a
+ * 3:2 image on 8x10 paper with a half-inch minimum border is 9 by 6 inches, so
+ * the blades go to 9 and 6. One inch is `inch` pixels.
+ */
+function borderResult({ x, y, inch }) {
+  const [paperW, paperH, printW, printH] = [10, 8, 9, 6].map((n) => n * inch);
+  const left = (paperW - printW) / 2;
+  const top = (paperH - printH) / 2;
+  const [right, bottom] = [left + printW, top + printH];
+  const [midX, midY] = [paperW / 2, paperH / 2];
+  const strip = 5;
+  const tick = 34;
+  const tag = (cx, cy, w, h) =>
+    `<rect x="${cx - w / 2}" y="${cy - h / 2}" width="${w}" height="${h}" rx="7" fill="#111113"/>`;
+  const reading = (cx, cy, text) =>
+    `<text x="${cx}" y="${cy + 7}" text-anchor="middle" fill="#ffffff" font-size="20" font-weight="600">${text}</text>`;
+  // Points up; turned for the other sides.
+  const arrow = (cx, cy, turn) =>
+    `<path d="M0 6V-6M-4 -2L0 -6L4 -2" transform="translate(${cx} ${cy}) rotate(${turn})" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+  return (
+    `<g transform="translate(${x} ${y})">` +
+    `<rect width="${paperW}" height="${paperH}" rx="9" fill="#232326"/>` +
+    // The paper the top and bottom blades leave uncovered.
+    `<path d="M${left} 0H${right}V${strip}H${left}ZM${left} ${paperH - strip}H${right}V${paperH}H${left}Z" fill="#a3a3a3"/>` +
+    `<rect x="${left}" y="${top}" width="${printW}" height="${printH}" fill="#48484b"/>` +
+    `<path d="M${left} ${midY - tick / 2}v${tick}M${right} ${midY - tick / 2}v${tick}M${midX - tick / 2} ${top}h${tick}M${midX - tick / 2} ${bottom}h${tick}" stroke="#fb7185" stroke-width="4" stroke-linecap="round"/>` +
+    tag(left + 46, midY, 66, 34) +
+    arrow(left + 28, midY, -90) +
+    reading(left + 55, midY, '9″') +
+    tag(right - 46, midY, 66, 34) +
+    reading(right - 55, midY, '9″') +
+    arrow(right - 28, midY, 90) +
+    tag(midX, top + 38, 54, 54) +
+    arrow(midX, top + 25, 0) +
+    reading(midX, top + 49, '6″') +
+    tag(midX, bottom - 38, 54, 54) +
+    reading(midX, bottom - 49, '6″') +
+    arrow(midX, bottom - 25, 180) +
+    `<text x="${midX}" y="${paperH + 36}" text-anchor="middle" fill="#a1a1aa" font-size="19" font-weight="500">9″ × 6″ image on 8×10 paper</text>` +
+    '</g>'
+  );
+}
+
 const featureGraphic = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 500">
 <style>@font-face{font-family:Brand;src:url(data:font/woff2;base64,${font});font-weight:100 900}text{font-family:Brand}</style>
 <defs><linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${DARK_GROUND[0]}"/><stop offset="1" stop-color="${DARK_GROUND[1]}"/></linearGradient></defs>
 <rect width="1024" height="500" fill="url(#ground)"/>
-<path d="M0 404c110-44 226-42 340 0s236 44 346 6 220-46 338-8V500H0Z" fill="#e11d48"/>
-<circle cx="912" cy="322" r="20" fill="#fb7185"/><circle cx="960" cy="250" r="12" fill="#fb7185"/><circle cx="922" cy="196" r="8" fill="#fb7185"/>
-<g transform="translate(206 214) scale(12.5) translate(-12 -12)">${mark(ON_DARK)}</g>
-<text x="350" y="216" fill="#fafaf9" font-size="92" font-weight="750" letter-spacing="-2">Dorkroom</text>
-<text x="354" y="284" font-size="36" font-weight="600"><tspan fill="#facc15">Meter it.</tspan><tspan fill="#2dd4bf" dx="12">Develop it.</tspan><tspan fill="#fb7185" dx="12">Print it.</tspan></text>
+<g transform="translate(116 238) scale(7) translate(-12 -12)">${mark(ON_DARK)}</g>
+<text x="196" y="250" fill="#fafaf9" font-size="72" font-weight="750" letter-spacing="-1.5">Dorkroom</text>
+<text x="199" y="300" font-size="25" font-weight="600"><tspan fill="#facc15">Meter it.</tspan><tspan fill="#2dd4bf" dx="8">Develop it.</tspan><tspan fill="#fb7185" dx="8">Print it.</tspan></text>
+${borderResult({ x: 610, y: 88, inch: 36 })}
 </svg>`;
 
 const OUTPUTS = [
