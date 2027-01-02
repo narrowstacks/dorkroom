@@ -37,7 +37,6 @@ interface UseCalculatorSharingReturn {
   isShareModalOpen: boolean;
   isSaveBeforeShareOpen: boolean;
   shareUrls: { webUrl: string } | null;
-  isGeneratingShareUrl: boolean;
   isSharing: boolean;
   canShareNatively: boolean;
   canCopyToClipboard: boolean;
@@ -74,7 +73,6 @@ export function useCalculatorSharing({
   const [shareUrls, setShareUrls] = useState<{
     webUrl: string;
   } | null>(null);
-  const [isGeneratingShareUrl, setIsGeneratingShareUrl] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
 
   const canShareNatively = shouldUseWebShare();
@@ -90,8 +88,6 @@ export function useCalculatorSharing({
   };
 
   const handleShareClick = async () => {
-    setIsGeneratingShareUrl(true);
-
     try {
       // A saved preset is shared under its own name; unsaved settings under
       // the name typed so far, or after asking for one.
@@ -108,14 +104,10 @@ export function useCalculatorSharing({
     } catch (error) {
       debugError('Error during share URL generation:', error);
       openShareModal(null);
-    } finally {
-      setIsGeneratingShareUrl(false);
     }
   };
 
   const handleSaveAndShare = async (name: string) => {
-    setIsGeneratingShareUrl(true);
-
     try {
       onAddPreset({
         id: `user-${Date.now()}`,
@@ -128,8 +120,6 @@ export function useCalculatorSharing({
       debugError('Error during save and share:', error);
       setIsSaveBeforeShareOpen(false);
       openShareModal(null);
-    } finally {
-      setIsGeneratingShareUrl(false);
     }
   };
 
@@ -179,7 +169,6 @@ export function useCalculatorSharing({
     isShareModalOpen,
     isSaveBeforeShareOpen,
     shareUrls,
-    isGeneratingShareUrl,
     isSharing,
     canShareNatively,
     canCopyToClipboard,

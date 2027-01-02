@@ -1,5 +1,24 @@
+import { fileURLToPath } from 'node:url';
+import { getConfig } from 'expo/config';
 import { describe, expect, it } from 'vitest';
 import { toBundleShortVersion } from '../../app.config';
+import appJson from '../../app.json';
+import pkg from '../../package.json';
+
+describe('the config Expo resolves', () => {
+  // Expo's own reader, which merges app.config.ts over app.json.
+  const { exp } = getConfig(fileURLToPath(new URL('../..', import.meta.url)));
+
+  it('takes the version from package.json, with none left in app.json', () => {
+    expect(appJson.expo).not.toHaveProperty('version');
+    expect(exp.version).toBe(toBundleShortVersion(pkg.version));
+  });
+
+  it('keeps the rest of app.json, with every plugin in order', () => {
+    expect(exp).toMatchObject(appJson.expo);
+    expect(exp.plugins).toEqual(appJson.expo.plugins);
+  });
+});
 
 describe('toBundleShortVersion', () => {
   it('keeps an unpadded CalVer as is', () => {

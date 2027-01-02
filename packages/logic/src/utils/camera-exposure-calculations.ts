@@ -216,6 +216,7 @@ export const calculateExposureValue = (
  * @example
  * formatShutterSpeed(0.008) // "1/125"
  * formatShutterSpeed(2) // '2"'
+ * formatShutterSpeed(0.8) // '0.8"'
  * formatShutterSpeed(0.003) // "1/333"
  */
 export const formatShutterSpeed = (seconds: number): string => {
@@ -226,7 +227,14 @@ export const formatShutterSpeed = (seconds: number): string => {
     return `${rounded}"`;
   }
 
+  // A long fraction of a second falls between whole denominators: cameras mark
+  // 0.8 s as 0.8", not 1/1.
   const denominator = roundToPrecision(1 / seconds, 0);
+  const isCoarse = Math.abs(seconds * denominator - 1) > 0.05;
+  if (denominator === 1 || (seconds >= 0.25 && isCoarse)) {
+    return `${roundToPrecision(seconds, 1)}"`;
+  }
+
   return `1/${denominator}`;
 };
 

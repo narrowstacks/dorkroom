@@ -1,7 +1,4 @@
-/**
- * Camera-side answers: lens equivalents, and spotting camera-exposure
- * questions (answered by a link to the Camera Exposure calculator).
- */
+/** Lens equivalents. Exposing in camera is `camera-exposure.ts`. */
 
 import { SENSOR_FORMAT_MAP } from '../../constants/lens-calculator-defaults';
 import { lensCalculatorLink } from '../../schemas/lens-calculator.schema';
@@ -16,7 +13,6 @@ import { blank } from './query';
 import type { HomeAnswer } from './types';
 
 type LensAnswer = Extract<HomeAnswer, { kind: 'lens' }>;
-type CameraExposureAnswer = Extract<HomeAnswer, { kind: 'camera_exposure' }>;
 
 /** How each lens-calculator format is written, most specific first. */
 const FORMAT_PATTERNS: readonly (readonly [string, RegExp])[] = [
@@ -138,42 +134,6 @@ export function lensAnswer(reading: LensReading): LensAnswer {
           targetFormat: target.id,
         }),
       },
-    },
-  };
-}
-
-/**
- * Anything plausibly about exposing in camera: an f-number, EV, sunny 16,
- * aperture or shutter talk.
- */
-const CAMERA_EXPOSURE =
-  /\bf\s*\/\s*\d|\bf\d+(?:\.\d+)?\b|\bev\b|\bsunny\s*16\b|\bapertures?\b|\bshutter\b|\bequivalent exposures?\b|\bexposure value\b|\bcamera exposure\b|\blight meter\b/;
-
-/** A shutter fraction ("1/125"); only read so when no print size is in the query. */
-const SHUTTER_FRACTION =
-  /(?:^|\s)1\/(?:\d{3,4}|15|30|60)(?:\s*s(?:ec)?)?(?:\s|$)/;
-
-export function isCameraExposure(text: string, hasSizes: boolean): boolean {
-  return (
-    CAMERA_EXPOSURE.test(text) || (!hasSizes && SHUTTER_FRACTION.test(text))
-  );
-}
-
-export function cameraExposureAnswer(): CameraExposureAnswer {
-  return {
-    kind: 'camera_exposure',
-    title: 'Camera Exposure calculator',
-    badge: 'Camera',
-    readAs: [],
-    figure: null,
-    facts: [],
-    notes: [
-      'Balance aperture, shutter speed and ISO, find equivalent exposures, and compare settings in EV.',
-    ],
-    footnote: null,
-    link: {
-      label: 'Open Camera Exposure',
-      target: { to: '/exposure', search: {} },
     },
   };
 }

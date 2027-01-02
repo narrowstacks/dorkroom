@@ -1,5 +1,9 @@
 import type { Developer, Film } from '@dorkroom/api';
-import { type CustomRecipeFormData, useCustomRecipes } from '@dorkroom/logic';
+import {
+  type CustomRecipeFormData,
+  recipeIdOf,
+  useCustomRecipes,
+} from '@dorkroom/logic';
 import { ResponsiveModal } from '@dorkroom/ui';
 import {
   CustomRecipeForm,
@@ -8,8 +12,8 @@ import {
 import type { FC } from 'react';
 import {
   convertRecipeToFormData,
-  CUSTOM_RECIPE_FORM_DEFAULT,
-  getCombinationIdentifier,
+  type CustomRecipeStart,
+  startCustomRecipeFormData,
 } from '../utils/recipeUtils';
 
 export interface CustomRecipeModalProps {
@@ -17,6 +21,8 @@ export interface CustomRecipeModalProps {
   onClose: () => void;
   isMobile: boolean;
   editingRecipe: DevelopmentCombinationView | null;
+  /** What a new recipe starts from. */
+  start: CustomRecipeStart;
   isSubmitting: boolean;
   onSubmit: (data: CustomRecipeFormData) => Promise<void>;
   filmOptions: Array<{ label: string; value: string }>;
@@ -30,6 +36,7 @@ export const CustomRecipeModal: FC<CustomRecipeModalProps> = ({
   onClose,
   isMobile,
   editingRecipe,
+  start,
   isSubmitting,
   onSubmit,
   filmOptions,
@@ -39,14 +46,13 @@ export const CustomRecipeModal: FC<CustomRecipeModalProps> = ({
 }) => {
   const title = editingRecipe ? 'Edit custom recipe' : 'Add custom recipe';
   const { customRecipes } = useCustomRecipes();
-  const storedRecipe = editingRecipe
-    ? customRecipes.find(
-        (r) => r.id === getCombinationIdentifier(editingRecipe.combination)
-      )
+  const source = editingRecipe ?? start.view;
+  const storedRecipe = source
+    ? customRecipes.find((r) => r.id === recipeIdOf(source))
     : undefined;
   const initialValue = editingRecipe
     ? convertRecipeToFormData(editingRecipe, storedRecipe)
-    : CUSTOM_RECIPE_FORM_DEFAULT;
+    : startCustomRecipeFormData(start, storedRecipe);
 
   return (
     <ResponsiveModal
@@ -57,7 +63,7 @@ export const CustomRecipeModal: FC<CustomRecipeModalProps> = ({
       mobileSize="lg"
       mobileMaxHeight="100dvh"
       isMobile={isMobile}
-      drawerBodyClassName="pb-24"
+      drawerBodyClassName="pb-0"
     >
       <CustomRecipeForm
         initialValue={initialValue}

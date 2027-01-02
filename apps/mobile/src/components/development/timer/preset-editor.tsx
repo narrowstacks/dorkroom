@@ -2,11 +2,13 @@ import * as Haptics from 'expo-haptics';
 import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { GlassCard } from '@/components/glass-card';
+import { Button } from '@/components/button';
+import { CommitButton } from '@/components/commit-button';
 import { LabeledTextField } from '@/components/labeled-text-field';
 import { PresetChipRow } from '@/components/preset-chip-row';
 import { SectionLabel } from '@/components/section-label';
 import { Stepper } from '@/components/stepper';
+import { Surface } from '@/components/surface';
 import {
   AGITATION_PRESETS,
   agitationLabel,
@@ -98,9 +100,9 @@ export function PresetEditor({
         const { minutes, seconds } = durationToParts(stage.durationSeconds);
         const pattern = stage.agitationPattern;
         return (
-          <GlassCard key={stage.id} className="gap-3">
+          <Surface key={stage.id} className="gap-3">
             <View className="flex-row items-center justify-between">
-              <Text className="text-sm font-semibold text-white/80">
+              <Text className="text-sm font-semibold text-ink-80">
                 Stage {index + 1}
               </Text>
               <View className="flex-row gap-1">
@@ -132,7 +134,7 @@ export function PresetEditor({
             />
 
             <PresetChipRow
-              accent="green"
+              accent="teal"
               options={KIND_OPTIONS}
               value={stage.kind}
               onSelect={(kind) => patch(index, { kind })}
@@ -140,7 +142,7 @@ export function PresetEditor({
 
             <View className="flex-row gap-3">
               <View className="flex-1 gap-1">
-                <Text className="text-sm text-white/60">Minutes</Text>
+                <Text className="text-sm text-ink-60">Minutes</Text>
                 <Stepper
                   label={`Stage ${index + 1} minutes`}
                   value={String(minutes)}
@@ -157,7 +159,7 @@ export function PresetEditor({
                 />
               </View>
               <View className="flex-1 gap-1">
-                <Text className="text-sm text-white/60">Seconds</Text>
+                <Text className="text-sm text-ink-60">Seconds</Text>
                 <Stepper
                   label={`Stage ${index + 1} seconds`}
                   value={String(seconds)}
@@ -181,9 +183,9 @@ export function PresetEditor({
             />
 
             <View className="gap-1">
-              <Text className="text-sm text-white/60">Agitation</Text>
+              <Text className="text-sm text-ink-60">Agitation</Text>
               <PresetChipRow
-                accent="green"
+                accent="teal"
                 options={AGITATION_OPTIONS}
                 value={pattern?.id ?? ''}
                 onSelect={(id) => {
@@ -206,7 +208,7 @@ export function PresetEditor({
               {pattern?.id === 'custom' ? (
                 <View className="flex-row gap-3 pt-2">
                   <View className="flex-1 gap-1">
-                    <Text className="text-sm text-white/60">Initial (s)</Text>
+                    <Text className="text-sm text-ink-60">Initial (s)</Text>
                     <Stepper
                       label={`Stage ${index + 1} initial agitation, seconds`}
                       value={String(pattern.params.initialSeconds)}
@@ -226,7 +228,7 @@ export function PresetEditor({
                     />
                   </View>
                   <View className="flex-1 gap-1">
-                    <Text className="text-sm text-white/60">Agitate (s)</Text>
+                    <Text className="text-sm text-ink-60">Agitate (s)</Text>
                     <Stepper
                       label={`Stage ${index + 1} agitate, seconds`}
                       value={String(pattern.params.agitateSeconds)}
@@ -246,7 +248,7 @@ export function PresetEditor({
                     />
                   </View>
                   <View className="flex-1 gap-1">
-                    <Text className="text-sm text-white/60">Every (s)</Text>
+                    <Text className="text-sm text-ink-60">Every (s)</Text>
                     <Stepper
                       label={`Stage ${index + 1} agitate every, seconds`}
                       value={String(pattern.params.intervalSeconds)}
@@ -268,29 +270,26 @@ export function PresetEditor({
                 </View>
               ) : null}
               {pattern ? (
-                <Text className="text-xs text-white/50">
+                <Text className="text-xs text-ink-50">
                   {agitationSummary(pattern)}
                 </Text>
               ) : null}
             </View>
-          </GlassCard>
+          </Surface>
         );
       })}
 
-      <Pressable
+      <Button
+        label="Add stage"
+        icon={<Plus size={18} color="#ffffff" />}
         onPress={() => {
           Haptics.selectionAsync();
           onChangeStages(appendStage(stages));
         }}
-        accessibilityRole="button"
         accessibilityLabel="Add stage"
-        className="flex-row items-center justify-center gap-2 rounded-xl bg-white/10 py-3"
-      >
-        <Plus size={18} color="#ffffff" />
-        <Text className="text-base font-semibold text-white">Add stage</Text>
-      </Pressable>
+      />
 
-      <GlassCard className="gap-3">
+      <Surface className="gap-3">
         <LabeledTextField
           label="Save as preset"
           value={presetName}
@@ -298,22 +297,12 @@ export function PresetEditor({
           placeholder="Preset name"
           onSubmitEditing={handleSave}
         />
-        <Pressable
+        <CommitButton
           onPress={handleSave}
-          accessibilityRole="button"
-          accessibilityLabel="Save preset"
-          accessibilityState={{
-            disabled: presetName.trim() === '' || stages.length === 0,
-          }}
-          className={`items-center rounded-xl bg-rose-600 py-3 ${
-            presetName.trim() === '' || stages.length === 0 ? 'opacity-30' : ''
-          }`}
-        >
-          <Text className="text-base font-semibold text-white">
-            Save preset
-          </Text>
-        </Pressable>
-      </GlassCard>
+          label="Save preset"
+          disabled={presetName.trim() === '' || stages.length === 0}
+        />
+      </Surface>
     </View>
   );
 }
@@ -372,7 +361,7 @@ function IconButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled }}
-      className={`h-9 w-9 items-center justify-center rounded-lg bg-white/10 ${disabled ? 'opacity-30' : ''}`}
+      className={`h-9 w-9 items-center justify-center rounded-lg border-hw border-line bg-surface ${disabled ? 'opacity-30' : ''}`}
     >
       <Icon size={18} color="#ffffff" />
     </Pressable>

@@ -44,9 +44,9 @@ export interface StorageManager<T> {
   read: () => T;
   /**
    * Write data to localStorage
-   * Silently fails if storage is unavailable (logs warning)
+   * Never throws: logs and returns false if the data was not stored
    */
-  write: (data: T) => void;
+  write: (data: T) => boolean;
   /**
    * Remove data from localStorage
    */
@@ -138,18 +138,20 @@ export function createStorageManager<T>(
     }
   };
 
-  const write = (data: T): void => {
+  const write = (data: T): boolean => {
     const storage = getLocalStorage();
     if (!storage) {
       debugWarn(`[${context}] localStorage unavailable, cannot persist data`);
-      return;
+      return false;
     }
 
     try {
       storage.setItem(storageKey, JSON.stringify(data));
+      return true;
     } catch (error) {
       debugError(`[${context}] Failed to persist data:`, error);
       // Don't throw - allow UI to continue working even if persistence fails
+      return false;
     }
   };
 

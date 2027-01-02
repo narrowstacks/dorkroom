@@ -72,6 +72,31 @@ const ISO_BY_OPTION = new Map<string, number>(
   STANDARD_ISOS.map((i) => [`ISO ${i.value}`, i.value])
 );
 
+/**
+ * A marked scale's options plus the current value when it is not on the scale
+ * (a link's f/3.5 or ISO 125), in order. Without it the picker would show its
+ * first option while the result used the real value.
+ */
+function optionsWithCurrent(
+  options: readonly { value: string; label: string }[],
+  valueByOption: ReadonlyMap<string, number>,
+  key: string,
+  current: number
+) {
+  if (valueByOption.has(key)) return [...options];
+  const [first, second] = valueByOption.values();
+  const ascending = first < second;
+  const after = [...valueByOption.values()].findIndex((value) =>
+    ascending ? value > current : value < current
+  );
+  const at = after === -1 ? options.length : after;
+  return [
+    ...options.slice(0, at),
+    { value: key, label: key },
+    ...options.slice(at),
+  ];
+}
+
 function toSolveFor(value: string): SolveFor | undefined {
   return solveForOptions.find((option) => option.value === value)?.value;
 }
@@ -439,6 +464,9 @@ function ExposureSettingsCard({
   values: CameraExposureFormState;
   set: UseCameraExposureCalculator['set'];
 }) {
+  const apertureKey = apertureToKey(values.aperture);
+  const shutterKey = shutterSpeedToKey(values.shutterSpeed);
+  const isoKey = isoToKey(values.iso);
   return (
     <CalculatorCard
       title="Exposure settings"
@@ -448,32 +476,47 @@ function ExposureSettingsCard({
         <div className="grid gap-3 sm:grid-cols-3">
           <Select
             label="Aperture"
-            selectedValue={apertureToKey(values.aperture)}
+            selectedValue={apertureKey}
             onValueChange={(v) =>
               set('aperture', APERTURE_BY_OPTION.get(v) ?? values.aperture)
             }
-            items={apertureOptions}
+            items={optionsWithCurrent(
+              apertureOptions,
+              APERTURE_BY_OPTION,
+              apertureKey,
+              values.aperture
+            )}
             ariaLabel="Aperture"
           />
           <Select
             label="Shutter speed"
-            selectedValue={shutterSpeedToKey(values.shutterSpeed)}
+            selectedValue={shutterKey}
             onValueChange={(v) =>
               set(
                 'shutterSpeed',
                 SHUTTER_SPEED_BY_OPTION.get(v) ?? values.shutterSpeed
               )
             }
-            items={shutterSpeedOptions}
+            items={optionsWithCurrent(
+              shutterSpeedOptions,
+              SHUTTER_SPEED_BY_OPTION,
+              shutterKey,
+              values.shutterSpeed
+            )}
             ariaLabel="Shutter speed"
           />
           <Select
             label="ISO"
-            selectedValue={isoToKey(values.iso)}
+            selectedValue={isoKey}
             onValueChange={(v) =>
               set('iso', ISO_BY_OPTION.get(v) ?? values.iso)
             }
-            items={isoOptions}
+            items={optionsWithCurrent(
+              isoOptions,
+              ISO_BY_OPTION,
+              isoKey,
+              values.iso
+            )}
             ariaLabel="ISO"
           />
         </div>

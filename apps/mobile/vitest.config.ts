@@ -45,6 +45,35 @@ export default defineConfig({
           new URL('./src/test/react-native-nitro-modules.ts', import.meta.url)
         ),
       },
+      // Native-module entry points the timer's Live Activity code reaches. `expo`
+      // reports every optional native module as missing (so the no-op path is
+      // taken); expo-widgets and expo-maps must never be imported without their
+      // native modules, so their stand-ins throw; expo-notifications is only
+      // called at run time.
+      {
+        find: /^expo$/,
+        replacement: fileURLToPath(
+          new URL('./src/test/expo.ts', import.meta.url)
+        ),
+      },
+      {
+        find: /^expo-widgets$/,
+        replacement: fileURLToPath(
+          new URL('./src/test/expo-widgets.ts', import.meta.url)
+        ),
+      },
+      {
+        find: /^expo-maps$/,
+        replacement: fileURLToPath(
+          new URL('./src/test/expo-maps.ts', import.meta.url)
+        ),
+      },
+      {
+        find: /^expo-notifications$/,
+        replacement: fileURLToPath(
+          new URL('./src/test/expo-notifications.ts', import.meta.url)
+        ),
+      },
     ],
   },
   test: {

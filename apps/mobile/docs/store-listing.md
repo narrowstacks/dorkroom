@@ -21,25 +21,30 @@ Dorkroom is a toolbox for analog photographers, in the darkroom and out in
 the field.
 
 - Light meter: meter the scene with the camera in aperture or shutter
-  priority, with matrix or spot metering and film-log integration.
-- Film log: track rolls, cameras, lenses and shots, with reference photos from
-  the meter. Export your log.
+  priority, with matrix or spot metering, and log the frame as you take it.
+- Film log: track rolls, cameras, lenses and frames, with reference photos
+  from the meter and, when you ask for it, where you took them. See a roll's
+  frames on a map, and export them as CSV or GPX.
 - Development recipes: browse film and developer combinations from the
   Dorkroom database, with agitation patterns.
 - Process timer: a multi-stage countdown for develop, stop, fix, wash and
-  custom steps, with saved presets.
-- Negative inverter: photograph a negative on a light table, or pick one from
-  Photos, and get the positive, with film base detection, crop, rotate and
-  flip, and exposure, contrast, warmth, tint and saturation adjustments.
-- Border calculator: work out print and mat borders, including best fit.
-- Exposure and reciprocity calculators: stops, thirds of a stop, and
-  reciprocity compensation.
-- Resize calculator for enlarger and print sizes.
+  custom steps, with saved presets. It keeps counting on the Lock Screen and
+  in the Dynamic Island.
+- Negative inverter: see a negative on a light table as a positive, live, or
+  pick one from Photos. Film base detection, crop, rotate and flip, and
+  exposure, contrast, warmth, tint and saturation adjustments.
+- Border and mat cut calculators: blade readings and window sizes drawn to
+  scale, with borders you can drag.
+- Print exposure, resize, camera exposure, lens and reciprocity calculators.
+- Safelight mode: the app in deep red on black. Not tested as safe for
+  photographic paper.
 
-Pin the tools you use most to the tab bar, jump straight into the meter,
-border, exposure or reciprocity calculators from Home Screen quick actions,
-and use Dorkroom links to open tools directly. Calculations run on your
-device, and the film log never leaves it; the app is open source.
+Type a question such as "hp5 at 800 in dd-x" in Search to get the answer
+straight away. Keep your favorite tools at the bottom of Search or in a Home
+Screen widget, and start a timer or log a frame from Control Center.
+
+Calculations run on your device, and your film log stays there unless you
+export it. The app is open source.
 
 Requires iOS 26.
 

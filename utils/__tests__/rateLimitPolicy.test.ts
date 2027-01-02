@@ -72,7 +72,7 @@ describe('documented limits match the policy', () => {
       ],
     ],
     [
-      'api/CLAUDE.md',
+      'docs/agents/api/rate-limits.md',
       [
         `${CLIENT_RATE_LIMIT} req/min for \`client:<id>\``,
         `${CLIENT_IP_RATE_LIMIT} req/min \`ip:<ip>\``,
@@ -80,13 +80,18 @@ describe('documented limits match the policy', () => {
         `Anonymous rate limiting by client IP (${ANONYMOUS_RATE_LIMIT} req/min)`,
         `burst cap of ${ANONYMOUS_UPSTREAM_RATE_LIMIT} req/min`,
         `cap of ${ANONYMOUS_UPSTREAM_DAILY_LIMIT} req/day`,
-        `a ${OG_UPSTREAM_RATE_LIMIT}/min burst cap (\`OG_UPSTREAM_RATE_LIMIT\`)`,
-        `${OG_UPSTREAM_DAILY_LIMIT} a day (\`OG_UPSTREAM_DAILY_LIMIT\`)`,
         `${UNKEY_CLIENT_TIMEOUT_MS} ms timeout`,
         `${RATE_LIMIT_REQUEST_OPTIONS.timeoutMs} ms timeout and no retries`,
       ],
     ],
-    ['packages/api/CLAUDE.md', [`own ${CLIENT_RATE_LIMIT} req/min budget`]],
+    [
+      'docs/agents/api/link-previews.md',
+      [
+        `a ${OG_UPSTREAM_RATE_LIMIT}/min burst cap (\`OG_UPSTREAM_RATE_LIMIT\`)`,
+        `${OG_UPSTREAM_DAILY_LIMIT} a day (\`OG_UPSTREAM_DAILY_LIMIT\`)`,
+      ],
+    ],
+    ['docs/agents/api-client.md', [`own ${CLIENT_RATE_LIMIT} req/min budget`]],
   ])('%s', (path, phrases) => {
     const text = read(path);
     for (const phrase of phrases) {
