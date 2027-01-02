@@ -278,10 +278,12 @@ const text = (value: JsonValue | undefined): string | undefined =>
 const strings = (value: JsonValue | undefined): string[] =>
   Array.isArray(value) ? value.filter(isJsonText) : [];
 
-const without = (object: JsonObject, keys: readonly string[]): JsonObject =>
-  Object.fromEntries(
-    Object.entries(object).filter(([key]) => !keys.includes(key))
+const without = (object: JsonObject, keys: readonly string[]): JsonObject => {
+  const dropped = new Set(keys);
+  return Object.fromEntries(
+    Object.entries(object).filter(([key]) => !dropped.has(key))
   );
+};
 
 /** The text export wrote names and labels beside the ids, for people to read.
  * They are not part of a record, so they are dropped. */

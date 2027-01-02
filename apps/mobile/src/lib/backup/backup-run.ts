@@ -41,6 +41,7 @@ import {
   type PhoneState,
   planImport,
 } from './import-plan';
+import { inTurn } from './in-turn';
 import type { BackupDevice, FileFolder, OpenSource } from './ports';
 import {
   createZipWriter,
@@ -167,7 +168,7 @@ export async function runBackup(
     );
     scratch.remove(SCRATCH_DOCUMENT);
     report();
-    for (const photo of built.photos) {
+    await inTurn(built.photos.values(), async (photo) => {
       await using(device.photos.open(photo.name), (source) =>
         zip.add(`${PHOTO_FOLDER}${photo.name}`, source, {
           signal,
@@ -180,7 +181,7 @@ export async function runBackup(
       );
       photosDone += 1;
       report();
-    }
+    });
     zip.finish();
     sink.close();
   } catch (error) {
@@ -487,9 +488,9 @@ async function copyPhotos(
       photosTotal: plan.photos.length,
       fraction: total > 0 ? Math.min(1, bytesDone / total) : 1,
     });
-  for (const { from, to } of plan.photos) {
+  await inTurn(plan.photos.values(), async ({ from, to }) => {
     const entry = opened.photos.get(from);
-    if (!entry) continue;
+    if (!entry) return;
     try {
       await using(photos.create(to), (sink) =>
         extractEntry(file, entry, sink, {
@@ -508,7 +509,7 @@ async function copyPhotos(
     }
     photosDone += 1;
     report();
-  }
+  });
   return damaged;
 }
 

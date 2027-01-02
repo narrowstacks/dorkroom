@@ -19,6 +19,7 @@
 // ZIP64 is read and written, for archives over 4 GB.
 import { Inflate, strFromU8, strToU8 } from 'fflate';
 import { crc32 } from './crc32';
+import { repeat } from './in-turn';
 
 /** Random access to a file's bytes. `read` may return fewer at the end. */
 export interface ByteSource {
@@ -178,10 +179,10 @@ export function createZipWriter(sink: PatchableSink, now: Date): ZipWriter {
       );
       let crc = 0;
       let size = 0;
-      for (;;) {
+      await repeat(() => {
         throwIfAborted(signal);
         const chunk = source.read(size, CHUNK);
-        if (chunk.length === 0) break;
+        if (chunk.length === 0) return false;
         crc = crc32(chunk, crc);
         write(chunk);
         size += chunk.length;
@@ -189,8 +190,8 @@ export function createZipWriter(sink: PatchableSink, now: Date): ZipWriter {
           throw new ZipError('too-large', 'A file over 4 GB cannot be added');
         }
         onBytes?.(chunk.length);
-        await pause?.();
-      }
+        return true;
+      }, pause);
       if (size < source.size) {
         throw new ZipError('damaged', 'A file ended early while being read');
       }
@@ -440,8 +441,11 @@ export async function extractEntry(
   const inflate =
     entry.method === DEFLATED ? new Inflate((bytes) => receive(bytes)) : null;
   const step = inflate ? INFLATE_CHUNK : CHUNK;
-  let sinceWritten = 0;
-  for (let read = 0; read < entry.compressedSize;) {
+  let read = 0;
+  const perPause = Math.max(1, CHUNK / 4 / step);
+  /** Says whether there is more. */
+  const receiveNext = (): boolean => {
+    if (read >= entry.compressedSize) return false;
     throwIfAborted(signal);
     const length = Math.min(step, entry.compressedSize - read);
     const chunk = readExactly(source, start + read, length);
@@ -457,12 +461,13 @@ export async function extractEntry(
       receive(chunk);
     }
     onBytes?.(length);
-    sinceWritten += length;
-    if (sinceWritten >= CHUNK / 4) {
-      sinceWritten = 0;
-      await pause?.();
-    }
-  }
+    return read < entry.compressedSize;
+  };
+  await repeat(() => {
+    let more = true;
+    for (let n = 0; more && n < perPause; n += 1) more = receiveNext();
+    return more;
+  }, pause);
   if (size !== entry.size || crc !== entry.crc) {
     throw new ZipError('damaged', 'A file in the archive is damaged');
   }
