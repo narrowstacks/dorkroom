@@ -149,6 +149,63 @@ describe('computeBorderLayout', () => {
     expect(calculation.lastValidMinBorder).toBe(0.5);
   });
 
+  it.each([
+    { isLandscape: true, horizontalOffset: 1, verticalOffset: -0.5 },
+    { isLandscape: true, horizontalOffset: -1, verticalOffset: 1 },
+    { isLandscape: false, horizontalOffset: 1, verticalOffset: -0.5 },
+  ])(
+    'reads each blade as twice its distance from the paper centre: %o (#807)',
+    (values) => {
+      const { calculation: c } = computeBorderLayout(
+        {
+          ...initialState,
+          ...values,
+          minBorder: 2,
+          enableOffset: true,
+          ignoreMinBorder: true,
+        },
+        { viewport }
+      );
+      expect(c.clampedHorizontalOffset).toBe(values.horizontalOffset);
+      expect(c.leftBladeReading).toBeCloseTo(c.paperWidth - 2 * c.leftBorder);
+      expect(c.rightBladeReading).toBeCloseTo(c.paperWidth - 2 * c.rightBorder);
+      expect(c.topBladeReading).toBeCloseTo(c.paperHeight - 2 * c.topBorder);
+      expect(c.bottomBladeReading).toBeCloseTo(
+        c.paperHeight - 2 * c.bottomBorder
+      );
+    }
+  );
+
+  it('reads the blades from the slot centre for portrait paper smaller than its slot (#807)', () => {
+    const { calculation: c } = computeBorderLayout(
+      {
+        ...initialState,
+        paperSize: 'custom',
+        lastValidCustomPaperWidth: 4,
+        lastValidCustomPaperHeight: 6,
+        isLandscape: false,
+        minBorder: 0.5,
+        enableOffset: true,
+        ignoreMinBorder: true,
+        horizontalOffset: 0.25,
+        verticalOffset: 0,
+      },
+      { viewport }
+    );
+    expect(c.easelSize).toMatchObject({ width: 7, height: 5 });
+    expect([c.leftBorder, c.rightBorder]).toEqual([0.25, 0.75]);
+    expect([c.topBorder, c.bottomBorder]).toEqual([2, 2]);
+    // Worked by hand. Seen as the image, the 5 wide by 7 tall slot has its
+    // centre at 2.5 across and 3.5 down. The paper lies against the slot's
+    // right and top edges, so it starts 1 in from the left. The print runs from
+    // 1.25 to 4.25 across and 2 to 4 down; each blade reads twice its
+    // distance from the centre.
+    expect(c.leftBladeReading).toBeCloseTo(2.5);
+    expect(c.rightBladeReading).toBeCloseTo(3.5);
+    expect(c.topBladeReading).toBeCloseTo(3);
+    expect(c.bottomBladeReading).toBeCloseTo(1);
+  });
+
   it('ignores offsets while they are disabled', () => {
     const base = {
       ...initialState,
