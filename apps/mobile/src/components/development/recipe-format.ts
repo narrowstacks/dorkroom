@@ -89,6 +89,9 @@ export const OFFICIAL_TAG_COLORS = new Map([
   ['official-jch', '#5eead4'],
 ]);
 export const DEFAULT_TAG_COLOR = '#a1a1aa';
+/** How strongly a pill is filled with its own colour: as much as leaves every
+ * label above at 4.5:1 on it. */
+export const TAG_FILL_ALPHA = 0.1;
 
 export function officialTagColor(tag: string): string {
   return OFFICIAL_TAG_COLORS.get(tag.toLowerCase()) ?? DEFAULT_TAG_COLOR;

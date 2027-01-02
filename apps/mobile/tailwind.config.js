@@ -1,3 +1,7 @@
+const { platformSelect } = require('nativewind/theme');
+
+const TOUCH = platformSelect({ ios: '44px', android: '48px' });
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: ['./app/**/*.{ts,tsx}', './src/**/*.{ts,tsx}'],
@@ -21,6 +25,7 @@ module.exports = {
         selected: 'var(--sl-selected)',
         'selected-ink': 'var(--sl-selected-ink)',
         ok: 'var(--sl-ok)',
+        danger: 'var(--sl-danger)',
         paper: 'var(--sl-paper)',
         'paper-ink': 'var(--sl-paper-ink)',
         'paper-print': 'var(--sl-paper-print)',
@@ -39,6 +44,11 @@ module.exports = {
       borderWidth: {
         hw: 'var(--sl-bw)',
       },
+      // The smallest a control may be: 44pt on iOS, 48dp on Android. Use
+      // `min-h-touch` / `min-w-touch`, never `min-h-11`: NativeWind's rem is 14,
+      // so that is 38.5. Kept equal to src/theme/touch-target.ts by a test.
+      minHeight: { touch: TOUCH },
+      minWidth: { touch: TOUCH },
     },
   },
   plugins: [],

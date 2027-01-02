@@ -1,8 +1,9 @@
+import { ACCENT } from '@/theme/accents';
 import { RED_LEVEL, redOf, SAFELIGHT } from '@/theme/safelight';
 
 /**
  * The single source of truth for the semantic colour variables: each token's
- * NORMAL value (exactly the Tailwind colour it replaced) and its SAFELIGHT value.
+ * NORMAL value and its SAFELIGHT value.
  *
  * Both maps below are handed to NativeWind `vars()` by `SafelightRoot`, ALWAYS
  * one or the other from the very first render: react-native-css-interop remounts
@@ -43,6 +44,8 @@ export const SAFELIGHT_TOKENS = {
   '--sl-selected': { normal: '#ffffff', safelight: 'transparent' },
   '--sl-selected-ink': { normal: '#0b0b0c', safelight: SAFELIGHT.text },
   '--sl-ok': { normal: '#6ee7b7', safelight: SAFELIGHT.textSecondary },
+  // Destructive labels, error text and Home's inline links: Print's rose.
+  '--sl-danger': { normal: ACCENT.rose, safelight: SAFELIGHT.text },
 
   // The Border and Mat drawings: dim paper, black image area and window.
   '--sl-paper': { normal: '#a3a3a3', safelight: redOf(RED_LEVEL.paper) },
@@ -56,16 +59,18 @@ export const SAFELIGHT_TOKENS = {
   '--sl-easel-print': { normal: '#3f3f46', safelight: '#000000' },
   '--sl-window': { normal: '#161618', safelight: '#000000' },
 
-  // Alpha text. Body and labels are at least secondary under the mode;
-  // anything readable is at least tertiary; faint is for decoration only.
+  // Alpha text. Every level from 80 to 40 reaches 4.5:1 on the lightest surface
+  // text sits on (a surface inside a surface, in a card or a sheet), in both
+  // modes, and each is dimmer than the one above it. 30 is for chevrons and
+  // other marks: 3:1, never text. `contrast.test.ts` computes all of them.
   '--sl-ink-80': { normal: white(0.8), safelight: SAFELIGHT.text },
   '--sl-ink-70': { normal: white(0.7), safelight: SAFELIGHT.textSecondary },
-  '--sl-ink-60': { normal: white(0.6), safelight: SAFELIGHT.textSecondary },
-  '--sl-ink-55': { normal: white(0.55), safelight: SAFELIGHT.textSecondary },
-  '--sl-ink-50': { normal: white(0.5), safelight: SAFELIGHT.textSecondary },
-  '--sl-ink-45': { normal: white(0.45), safelight: SAFELIGHT.textTertiary },
-  '--sl-ink-40': { normal: white(0.4), safelight: SAFELIGHT.textTertiary },
-  '--sl-ink-30': { normal: white(0.3), safelight: SAFELIGHT.textFaint },
+  '--sl-ink-60': { normal: white(0.65), safelight: SAFELIGHT.textSecondary },
+  '--sl-ink-55': { normal: white(0.62), safelight: SAFELIGHT.textSecondary },
+  '--sl-ink-50': { normal: white(0.6), safelight: SAFELIGHT.textSecondary },
+  '--sl-ink-45': { normal: white(0.585), safelight: SAFELIGHT.textTertiary },
+  '--sl-ink-40': { normal: white(0.575), safelight: SAFELIGHT.textTertiary },
+  '--sl-ink-30': { normal: white(0.42), safelight: SAFELIGHT.textFaint },
 } as const satisfies Record<`--sl-${string}`, Token>;
 
 function pick(mode: keyof Token): Record<string, string> {

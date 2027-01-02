@@ -3,7 +3,7 @@
 <resources>
   <color name="dorkroom_shoot">#facc15</color>
   <color name="dorkroom_develop">#2dd4bf</color>
-  <color name="dorkroom_print">#fb7185</color>
+  <color name="dorkroom_print">#fc8596</color>
   <color name="dorkroom_widget_bg">#0b0b0c</color>
   <color name="dorkroom_widget_cell">#1c1c1e</color>
   <color name="dorkroom_widget_ink">#ffffff</color>
