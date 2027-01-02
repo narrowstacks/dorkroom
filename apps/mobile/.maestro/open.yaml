@@ -1,0 +1,12 @@
+# Opens one screen by its link and captures it. Called with PATH and NAME.
+appId: art.dorkroom.mobile
+---
+- openLink: dorkroom:///${PATH}
+# iOS asks before a link opens an app; Android does not.
+- tapOn:
+    text: 'Open'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 4000
+- assertNotVisible: 'Something went wrong.*'
+- takeScreenshot: ${NAME}

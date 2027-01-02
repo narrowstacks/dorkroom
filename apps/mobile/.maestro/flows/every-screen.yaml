@@ -1,0 +1,108 @@
+# Opens every screen that needs no saved data, by link, and captures each one.
+# A crash or an error screen fails the run.
+appId: art.dorkroom.mobile
+---
+- launchApp:
+    clearState: true
+- waitForAnimationToEnd
+- takeScreenshot: launch
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: ''
+      NAME: 01-home
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'settings'
+      NAME: 02-settings
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'favorites'
+      NAME: 03-favorites
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'shoot'
+      NAME: 04-shoot
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'shoot/meter'
+      NAME: 05-meter
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'shoot/film-log'
+      NAME: 06-film-log
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'shoot/film-log/gear'
+      NAME: 07-gear
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'shoot/film-log/roll-form'
+      NAME: 08-roll-form
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'shoot/reciprocity'
+      NAME: 09-reciprocity
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'shoot/camera-exposure'
+      NAME: 10-camera-exposure
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'shoot/lens'
+      NAME: 11-lens
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'develop'
+      NAME: 12-develop
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'develop/recipes'
+      NAME: 13-recipes
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'develop/recipes/timer'
+      NAME: 14-timer
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'develop/negative-inverter'
+      NAME: 15-negative-inverter
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'print'
+      NAME: 16-print
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'print/border'
+      NAME: 17-border
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'print/exposure'
+      NAME: 18-exposure
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'print/resize'
+      NAME: 19-resize
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'print/mat'
+      NAME: 20-mat
