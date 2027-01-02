@@ -118,7 +118,20 @@ not spell out: Kodak's codes `tmx`, `tmy` and `tmz` (T-MAX 100, 400 and P3200),
 `5222` (Eastman Double-X) and the misspelling `rodinol`. A generic word in many
 film names (`plus`, `pro`, `classic`) never names a film on its own.
 
-**Data loading:** the page fetches only `useStats()` on load. Films,
+**The search in the address:** the box's text is kept in `/?q=`
+(`components/search/use-search-query-url.ts`), so Back, a reload and a shared
+link bring the search and its answer back. It is written once typing pauses for
+350 ms, and at any click, so opening an answer straight after typing keeps it.
+Each write replaces the history entry; an empty box removes `q`. The address is
+read when the page opens and when a navigation adds or moves between entries
+(Back, Forward, the nav's Home link, which clears the box), never after the
+page's own writes, so typing cannot be undone by it. `homeSearchSchema` collapses
+white space and cuts at 200 characters; a repeated `q` takes the last one, and
+other params (`utm_*`) are kept. The page never takes focus for a restored
+search. The canonical link is always `/`.
+
+**Data loading:** the page fetches only `useStats()` on load, unless the address
+brings a search. Films,
 developers and recipes (the recipes are about 500 KB) load on the first sign
 of interest in searching: focus, pointer over the box, a keystroke, or a Try
 chip. The example and every calculator answer need no data, so first paint
@@ -136,7 +149,8 @@ part, and calculator questions keep working.
   search is used) - the catalog the search reads
 
 **Analytics:** one `home_search` event per settled distinct query (1.5s
-without change, not per keystroke, never for the example), with the kind of
+without change, not per keystroke, never for the example, and not for a search
+restored from the address until it is edited), with the kind of
 answer and the number of matches. Never the query text.
 
 The footer year is set in a mount effect rather than during render, so
@@ -748,7 +762,9 @@ shows only the Try chips (no example answer and no options). Focus starts in
 the box. The arrow keys and Enter work as on the home page: Enter opens the
 top result (the answer, else the first match) and closes the dialog. Escape
 closes the dialog in one press, query or not (it does not clear the box, as
-it does on the home page); the next open starts with an empty box. Following
+it does on the home page); the next open starts with an empty box. Its query
+is not kept in the address, which belongs to the page under it (`/films` and
+`/development` have a search of their own there). Following
 any link from the dialog closes it, including one to the page already open.
 Back and forward to another page close it too (it is open only while the
 pathname is the one it was opened at), while a page's own search param
