@@ -34,6 +34,7 @@ appId: art.dorkroom.mobile
 - stopApp
 - launchApp:
     stopApp: false
+- runFlow: ../wait-for-app.yaml
 - runFlow: check-log.yaml
 - runFlow:
     when:

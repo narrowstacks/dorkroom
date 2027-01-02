@@ -3,6 +3,7 @@ appId: art.dorkroom.mobile
 ---
 - launchApp:
     clearState: true
+- runFlow: ../wait-for-app.yaml
 - runFlow:
     file: ../open.yaml
     env:
@@ -12,6 +13,7 @@ appId: art.dorkroom.mobile
 - stopApp
 - launchApp:
     stopApp: false
+- runFlow: ../wait-for-app.yaml
 - runFlow:
     file: ../open.yaml
     env:

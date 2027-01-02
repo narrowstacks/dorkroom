@@ -1,0 +1,6 @@
+# A link opened while the app is still starting is lost, so every cold start waits for the first screen.
+appId: art.dorkroom.mobile
+---
+- extendedWaitUntil:
+    visible: 'Settings'
+    timeout: 60000

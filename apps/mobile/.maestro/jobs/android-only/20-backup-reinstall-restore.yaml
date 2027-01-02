@@ -33,6 +33,7 @@ appId: art.dorkroom.mobile
     timeout: 15000
 - launchApp:
     clearState: true
+- runFlow: ../../wait-for-app.yaml
 - runFlow:
     file: ../../open.yaml
     env:
@@ -64,6 +65,7 @@ appId: art.dorkroom.mobile
 - stopApp
 - launchApp:
     stopApp: false
+- runFlow: ../../wait-for-app.yaml
 - runFlow: ../check-log.yaml
 - runFlow:
     file: ../../open.yaml

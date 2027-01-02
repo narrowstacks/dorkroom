@@ -45,6 +45,7 @@ appId: art.dorkroom.mobile
 - stopApp
 - launchApp:
     stopApp: false
+- runFlow: ../wait-for-app.yaml
 - runFlow: check-log.yaml
 # Nothing was restored, so there is nothing to undo.
 - runFlow:

@@ -4,6 +4,7 @@ appId: art.dorkroom.mobile
 ---
 - launchApp:
     clearState: true
+- runFlow: ../wait-for-app.yaml
 - waitForAnimationToEnd
 - takeScreenshot: launch
 - runFlow:
