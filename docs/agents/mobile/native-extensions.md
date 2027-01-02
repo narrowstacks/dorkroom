@@ -9,6 +9,10 @@ release-age gate, not for a known bug).
   App ID, the group registered and both IDs added to it, and a profile for each.
   No Push Notifications capability. The first build after adding these is
   interactive (see the `ios-build` skill).
+- Privacy manifest: the extension has its own
+  (`plugins/with-widget-controls/PrivacyInfo.xcprivacy`), because
+  `ios.privacyManifests` in `app.json` covers the app only. A new required-reason
+  API used in the extension goes there.
 - Plugin order: mods run in reverse list order. `expo-widgets` must come after
   `with-local-notifications-only` (the widgets plugin writes `aps-environment`
   regardless, and the strip must run last), and `with-widget-controls` before

@@ -12,6 +12,9 @@ const SWIFT_FILES = [
 // Also compiled into the app, so the buttons' intent runs in the app process
 // (see the file). The extension builds it with EXTENSION_FLAG.
 const SHARED_WITH_APP = ['ControlLinkIntent.swift'];
+// Apple reads one privacy manifest per executable, so the extension carries its
+// own (ITMS-91053 otherwise).
+const PRIVACY_MANIFEST = 'PrivacyInfo.xcprivacy';
 const EXTENSION_FLAG = 'DORKROOM_WIDGET_EXTENSION';
 const EXTENSION_PRODUCT_TYPE = 'com.apple.product-type.app-extension';
 const APP_PRODUCT_TYPE = 'com.apple.product-type.application';
@@ -101,26 +104,38 @@ function sourcesPhase(project, targetKey) {
   return phase;
 }
 
-/** Whether the target's Sources phase already compiles this file reference. */
-function compiles(project, targetKey, ref) {
-  const phase = sourcesPhase(project, targetKey);
+/** The target's Resources build phase, made when it has none (expo-widgets adds none). */
+function resourcesPhase(project, targetKey) {
+  const find = () => {
+    const phases = project.hash.project.objects.PBXResourcesBuildPhase ?? {};
+    const target = project.pbxNativeTargetSection()[targetKey];
+    const entry = target.buildPhases.find((p) => phases[p.value] !== undefined);
+    return entry === undefined ? undefined : phases[entry.value];
+  };
+  const existing = find();
+  if (existing) return existing;
+  project.addBuildPhase([], 'PBXResourcesBuildPhase', 'Resources', targetKey);
+  return find();
+}
+
+/** Whether the phase already holds this file reference. */
+function contains(project, phase, ref) {
   const buildFiles = project.pbxBuildFileSection();
   return phase.files.some((entry) => buildFiles[entry.value]?.fileRef === ref);
 }
 
 /**
- * Compiles `file` (in the ExpoWidgetsTarget group) in a target: the first
+ * Puts `file` (in the ExpoWidgetsTarget group) in a target's phase: the first
  * target to take it creates the file reference, a second one gets a build file
  * for the same reference. Idempotent, also over a project that prebuild reused.
  *
- * Every write goes to the phase `sourcesPhase` found through the target's own
+ * Every write goes to the phase `sourcesPhase` or `resourcesPhase` found through the target's own
  * build phases, never through the xcode package's phase lookup (by the comment
  * "Sources", which can land in another target's phase). The build file is made
  * as `addSourceFile` makes it: a PBXBuildFile entry, then `{ value, comment }`
  * appended to the phase's `files`.
  */
-function addToSources(project, targetKey, groupKey, file) {
-  const phase = sourcesPhase(project, targetKey);
+function addToPhase(project, phase, phaseName, groupKey, file) {
   let ref = fileRefKey(project, groupKey, file);
   if (ref === undefined) {
     // addFile creates the PBXFileReference and adds it to the group, nothing else.
@@ -133,14 +148,14 @@ function addToSources(project, targetKey, groupKey, file) {
       );
     }
     ref = added.fileRef;
-  } else if (compiles(project, targetKey, ref)) {
+  } else if (contains(project, phase, ref)) {
     return;
   }
   const buildFile = {
     uuid: project.generateUuid(),
     fileRef: ref,
     basename: file,
-    group: 'Sources',
+    group: phaseName,
   };
   project.addToPbxBuildFileSection(buildFile);
   phase.files.push({
@@ -166,21 +181,28 @@ function setExtensionFlag(project, targetKey) {
 }
 
 // Stage 2: compile the Swift files in the extension (and the shared one in the
-// app too). Idempotent: a re-run of prebuild over an existing ios/ adds nothing twice.
+// app too) and bundle the extension's privacy manifest. Idempotent: a re-run of prebuild over an existing ios/ adds nothing twice.
 function applyControlSources(project) {
   const extensionKey = extensionTargetKey(project);
   const appKey = appTargetKey(project);
   const groupKey = sourcesGroupKey(project);
   // Checked up front, before anything is added to either target.
-  sourcesPhase(project, extensionKey);
-  sourcesPhase(project, appKey);
+  const extensionSources = sourcesPhase(project, extensionKey);
+  const appSources = sourcesPhase(project, appKey);
   for (const file of SWIFT_FILES) {
-    addToSources(project, extensionKey, groupKey, file);
+    addToPhase(project, extensionSources, 'Sources', groupKey, file);
   }
   for (const file of SHARED_WITH_APP) {
-    addToSources(project, appKey, groupKey, file);
+    addToPhase(project, appSources, 'Sources', groupKey, file);
   }
+  addToPhase(
+    project,
+    resourcesPhase(project, extensionKey),
+    'Resources',
+    groupKey,
+    PRIVACY_MANIFEST
+  );
   setExtensionFlag(project, extensionKey);
 }
 
-module.exports = { applyControlSources, SWIFT_FILES };
+module.exports = { applyControlSources, PRIVACY_MANIFEST, SWIFT_FILES };

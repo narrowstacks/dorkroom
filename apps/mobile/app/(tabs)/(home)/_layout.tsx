@@ -46,6 +46,10 @@ export default function HomeLayout() {
           name="film-log-restore"
           options={{ title: 'Restore', ...STANDARD_TITLE }}
         />
+        <Stack.Screen
+          name="licenses"
+          options={{ title: 'Open-source licenses', ...STANDARD_TITLE }}
+        />
       </Stack>
     </TabFrame>
   );

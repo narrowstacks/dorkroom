@@ -1,0 +1,3 @@
+Google Play services client library, distributed by Google under the Android Software Development Kit License Agreement:
+
+https://developer.android.com/studio/terms.html

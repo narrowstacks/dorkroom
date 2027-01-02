@@ -201,6 +201,25 @@ jobs:
           name: dorkroom-ios-simulator
           path: ${{ runner.temp }}/Dorkroom-simulator.zip
 
+  # Reads the finished builds: permissions, privacy manifests, usage strings,
+  # target API level and 16 KB pages (apps/mobile/scripts/store-rules.json).
+  store-rules:
+    needs: [android-build, ios-build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          name: dorkroom-android-apk
+          path: ${{ runner.temp }}/builds
+      - uses: actions/download-artifact@v7
+        with:
+          name: dorkroom-ios-simulator
+          path: ${{ runner.temp }}/builds
+      - name: Check both builds
+        run: python3 apps/mobile/scripts/check-store-builds.py "$RUNNER_TEMP/builds/app-release.apk" "$RUNNER_TEMP/builds/Dorkroom-simulator.zip"
+
   ios:
     needs: ios-build
     strategy:

@@ -160,7 +160,9 @@ One-time setup:
    put it in `eas.json` as `submit.production.ios.ascAppId`:
    `"submit": { "production": { "ios": { "ascAppId": "<id>" } } }`.
 3. Fill the listing from [`docs/store-listing.md`](docs/store-listing.md) and
-   upload screenshots (sizes are listed there).
+   upload screenshots (sizes are listed there). Everything only the account
+   owner can do, for both stores and in order, is in
+   [`docs/submission-checklist.md`](docs/submission-checklist.md).
 
 4. Run the first production build in your own terminal, without
    `--non-interactive`: it creates App Store signing credentials for two
@@ -223,7 +225,7 @@ in `app.json`, so submissions skip the export-compliance prompt.
   recipe lists from `api.dorkroom.art`. Each carries `X-Client-Id`, an ID made
   up on first launch and used only to rate limit per install. The API passes
   it and the IP address to Unkey for that. The public policy is
-  [`PRIVACY.md`](../../PRIVACY.md); the App Store answers are drafted in
+  [`PRIVACY.md`](../../PRIVACY.md); the answers for both stores are drafted in
   [`docs/app-privacy.md`](docs/app-privacy.md).
 - Permissions, each asked for at the moment you use the feature that needs it:
   camera (the Meter and the negative inverter), add-only access to Photos
@@ -255,6 +257,17 @@ in `app.json`, so submissions skip the export-compliance prompt.
 ## Out of scope (v1)
 
 Custom recipes, favorite recipes, border image overlay.
+
+## Store rules and licenses
+
+- `scripts/store-rules.json` lists the permissions and usage strings a release
+  may hold, each with its reason. CI checks the finished builds against it
+  (`scripts/check-store-builds.py`), along with the privacy manifests, the target
+  API level and 16 KB pages.
+- Settings, Open-source licenses shows `src/lib/licenses/notices.json`. After
+  adding or removing a dependency, run `scripts/generate-notices.mjs` (its
+  header has the commands). Libraries that only CocoaPods or Gradle pull in are
+  listed by hand in `scripts/third-party/native.json`.
 
 ## License
 

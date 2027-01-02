@@ -1,11 +1,15 @@
 const { withDangerousMod, withXcodeProject } = require('@expo/config-plugins');
 const fs = require('node:fs');
 const path = require('node:path');
-const { applyControlSources, SWIFT_FILES } = require('./apply-control-sources');
+const {
+  applyControlSources,
+  PRIVACY_MANIFEST,
+  SWIFT_FILES,
+} = require('./apply-control-sources');
 const { patchIndexSwift } = require('./patch-index-swift');
 
 // Control Center controls (swift/), compiled into the widget extension that
-// expo-widgets generates. expo-widgets has no Control Center support and
+// expo-widgets generates, and that extension's privacy manifest. expo-widgets has no Control Center support and
 // rewrites ios/ExpoWidgetsTarget/ on every prebuild, so this plugin must run
 // AFTER it: list it BEFORE "expo-widgets" in app.json (mods run in reverse list
 // order; src/lib/app-plugin-order.test.ts pins it). The extension's deployment
@@ -33,6 +37,10 @@ function withControlFiles(config) {
           path.join(targetDir, file)
         );
       }
+      fs.copyFileSync(
+        path.join(__dirname, PRIVACY_MANIFEST),
+        path.join(targetDir, PRIVACY_MANIFEST)
+      );
       const source = fs.readFileSync(indexPath, 'utf8');
       const patched = patchIndexSwift(source);
       if (patched !== source) fs.writeFileSync(indexPath, patched);

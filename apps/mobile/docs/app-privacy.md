@@ -1,10 +1,13 @@
-# App Store Connect: App Privacy answers
+# Privacy answers for both stores
 
-Draft answers for the App Privacy questionnaire (App Store Connect, App Privacy).
-The owner answers the questionnaire; this file is only the draft. The answers
-come from the same facts as the iOS section of
+Draft answers for the App Privacy questionnaire (App Store Connect, App Privacy)
+and the Data safety form (Play Console, App content). The owner answers both;
+this file is only the draft. The answers come from the same facts as "The phone
+app" in
 [`PRIVACY.md`](../../../PRIVACY.md), which is the public policy at
 https://dorkroom.art/privacy. If the app's behavior changes, change both.
+
+# App Store: App Privacy
 
 Apple's definition of "collect" is data transmitted off the device in a way that
 lets you and your partners access it for longer than needed to service the
@@ -75,7 +78,8 @@ advertising, and no data is linked with third-party data. Do not add
 | `NSPhotoLibraryAddUsageDescription` | Save meter captures and converted negatives (add-only) |
 | `NSPhotoLibraryUsageDescription` | Declared for the photo picker. The system picker needs no permission, so the app never asks for read access |
 | `NSLocationWhenInUseUsageDescription` | "Add location" on a frame |
-| `NSMicrophoneUsageDescription` | Nothing: the app never asks. `expo-audio` and `expo-image-picker` add it with a generic text |
+| `NSLocalNetworkUsageDescription`, `NSBonjourServices` | Development builds only. `expo-dev-launcher` removes both from a Release build |
+| `NSMicrophoneUsageDescription` | Nothing: the app never asks. `expo-audio` refers to the microphone API, and Apple refuses an upload that does so without the key (ITMS-90683), so the text says the app does not record |
 
 Notifications have no Info.plist key. The app asks for them the first time a
 Process Timer run starts.
@@ -93,15 +97,52 @@ app target:
 | SystemBootTime | 35F9.1 | React Native |
 | DiskSpace | E174.1, 85F4.1 | `expo-file-system` |
 
-`NSPrivacyTracking` is false and `NSPrivacyCollectedDataTypes` is empty (Expo's
-defaults). If the answer above stays Yes, add a matching
-`NSPrivacyCollectedDataTypes` entry (`NSPrivacyCollectedDataTypeDeviceID`, linked
-false, tracking false, purpose
-`NSPrivacyCollectedDataTypePurposeAppFunctionality`).
+`NSPrivacyTracking` is false. `NSPrivacyCollectedDataTypes` holds Device ID, to
+match the answer above (not linked, no tracking, App Functionality). If that
+answer becomes No, remove it from `app.json`.
 
-**Open: the widget extension has no privacy manifest.** `ios.privacyManifests`
-covers the app target only. The extension (`ExpoWidgetsTarget`) also reads the App
-Group's UserDefaults (`SafelightControl.swift` and `expo-widgets`), and neither
-`expo-widgets` nor `plugins/with-widget-controls` gives it a `PrivacyInfo.xcprivacy`.
-Check the first upload for a missing-reason notice (ITMS-91053) that names the
-extension.
+The widget extension has its own manifest,
+`plugins/with-widget-controls/PrivacyInfo.xcprivacy`, because Apple reads one per
+executable and `ios.privacyManifests` covers the app only. It declares the App
+Group's UserDefaults (1C8F.1) and what React Native, linked into the extension,
+uses. The `store-rules` job in `.github/workflows/mobile-screens.yml` checks that
+both are in the built app.
+
+# Google Play: Data safety
+
+Google counts data as collected when the app sends it off the device. Data that
+stays on the device, or that leaves it because the person chose to send it
+somewhere, is not declared.
+
+| Question | Answer | Evidence |
+| --- | --- | --- |
+| Does your app collect or share any of the required user data types? | Yes | The client ID below |
+| Is all of the user data collected by your app encrypted in transit? | Yes | The one server is `https://api.dorkroom.art` (`PUBLIC_API_BASE_URL`, `packages/api/src/dorkroom/client.ts`) |
+| Which account creation methods does your app support? | My app does not allow users to create an account | No sign-in code |
+| Do you provide a way for users to request that their data is deleted? | No | There is no account, and the ID cannot be traced to a person who asks |
+
+Select one data type, **Device or other IDs**, and leave all others empty:
+
+| Question | Answer | Evidence |
+| --- | --- | --- |
+| Collected or shared? | Collected, not shared | `X-Client-Id` (`src/lib/client-id.ts`) goes to Dorkroom's API. Unkey gets it as a service provider that counts requests for Dorkroom (`applyClientIdentityRateLimit`, `utils/withHandler.ts`) |
+| Processed ephemerally? | No | How long Unkey keeps its counts cannot be checked from this repo |
+| Required, or can users choose? | Required | Sent with every request |
+| Why is it collected? | App functionality; Fraud prevention, security, and compliance | It limits requests per install |
+
+Why the other types stay empty:
+
+- **Location.** One reading on "Add location", saved in the film log on the
+  phone (`src/lib/frame-location.ts`). "Open in Maps" hands one place to a map
+  app, only when the person taps it (`geoUri`, `src/lib/frame-plot.ts`).
+- **Photos and videos, Files and docs.** The system photo picker, the camera and
+  the backup file are all read and written on the phone. Nothing uploads them.
+- **App activity, App info and performance.** No analytics and no crash SDK.
+  "Report on GitHub" opens the browser with text the person can read, change and
+  decide to send (`src/lib/error-report.ts`).
+- **Everything else** (personal info, financial, health, messages, audio,
+  calendar, contacts, web browsing) is never asked for.
+
+`android:allowBackup` is on, so Android can put the app's data in the backup of
+the person's own Google Account. That is the system's backup, not collection by
+the app, and the privacy policy says so.

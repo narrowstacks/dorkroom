@@ -654,7 +654,10 @@ not.
 **Features:**
 
 - The short version, then what we use, every event we record, what we never
-  collect, opting out, and checking our work
+  collect, the phone app (iOS and Android), opting out, who to contact, and
+  checking our work
+- Both app stores link to this page as the app's privacy policy, so it keeps
+  the title "Privacy policy" and a contact address
 - A table of every custom analytics event, rendered from the page's own
   `TRACKED_EVENTS` array
 

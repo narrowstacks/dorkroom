@@ -23,8 +23,6 @@ const REPO_URL = 'https://github.com/narrowstacks/dorkroom';
 const PRIVACY_URL = 'https://dorkroom.art/privacy';
 // Questions go to GitHub Discussions, the channel CONTRIBUTING.md names.
 const SUPPORT_URL = `${REPO_URL}/discussions`;
-// The repo's AGPLv3 license text. Dependencies carry their own licenses.
-const LICENSES_URL = `${REPO_URL}/blob/main/LICENSE`;
 
 export function SettingsScreen() {
   const version = Constants.expoConfig?.version;
@@ -126,8 +124,7 @@ export function SettingsScreen() {
             key="licenses"
             label="Open-source licenses"
             accessoryText="›"
-            external
-            onPress={() => Linking.openURL(LICENSES_URL)}
+            onPress={() => router.push('/licenses')}
           />
           <ToolListRow
             key="github"
