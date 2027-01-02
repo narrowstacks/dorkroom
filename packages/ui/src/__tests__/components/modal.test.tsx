@@ -187,6 +187,26 @@ describe('Modal', () => {
     });
   });
 
+  // jsdom has no layout, so this pins the classes that keep Close on screen.
+  it('caps the panel to the screen and lets only the body shrink (#703)', () => {
+    render(
+      <Modal {...defaultProps} title="Shared" footer={<span>Actions</span>}>
+        <p>Body</p>
+      </Modal>
+    );
+    expect(screen.getByRole('dialog')).toHaveClass(
+      'flex',
+      'flex-col',
+      'max-h-[calc(100dvh-2rem)]'
+    );
+    expect(screen.getByText('Body').parentElement).toHaveClass(
+      'min-h-0',
+      'overflow-y-auto'
+    );
+    expect(screen.getByText('Actions').parentElement).toHaveClass('shrink-0');
+    expect(screen.getByText('Shared').parentElement).toHaveClass('shrink-0');
+  });
+
   describe('focus', () => {
     const body = (
       <>

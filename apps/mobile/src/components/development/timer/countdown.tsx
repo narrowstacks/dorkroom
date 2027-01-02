@@ -10,6 +10,8 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { ResultCard } from '@/components/result-card';
+import { useAnnounceResult } from '@/hooks/use-announce-result';
+import { timerAnnouncement } from '@/lib/announce-result';
 import {
   agitationStateAt,
   agitationSummary,
@@ -48,6 +50,8 @@ const STATUS_HINT = new Map<TimerStatus, string>([
   ['completed', 'Process complete'],
 ]);
 
+const TIMER_ANNOUNCE_DELAY_MS = 200;
+
 /** The hero countdown card: stage name, big M:SS readout, and an animated bar. */
 export function Countdown({
   stage,
@@ -84,6 +88,15 @@ export function Countdown({
     pattern !== null && agitation.agitating && status === 'running';
   const showNextAgitation =
     pattern !== null && !agitatingNow && agitation.nextWindowInSeconds != null;
+  // Sooner than a calculator result: nobody is typing, and agitation is timed.
+  useAnnounceResult(
+    timerAnnouncement({
+      status,
+      stageName: stage ? stageDisplayName(stage) : null,
+      agitating: pattern ? agitation.agitating : null,
+    }),
+    { delayMs: TIMER_ANNOUNCE_DELAY_MS }
+  );
   const tint = useSelectionTint('teal');
   const teal = useAccentColor('teal');
   // Under safelight the track is an outline-level red and the fill the bright one.
@@ -91,7 +104,7 @@ export function Countdown({
 
   // Pulse the AGITATE pill while a window is active so it can't be missed on a
   // counter in a dim room. Honors Reduce Motion — skip the loop, keep the pill
-  // static (the accessibilityLiveRegion below still carries the a11y signal).
+  // static (the announcement above still carries the a11y signal).
   const pulse = useSharedValue(1);
   const reducedMotion = useReducedMotion();
   useEffect(() => {
@@ -162,7 +175,6 @@ export function Countdown({
 
         {agitatingNow ? (
           <Animated.View
-            accessibilityLiveRegion="polite"
             accessibilityLabel={`Agitate now, ${Math.ceil(agitation.windowRemainingSeconds)} seconds left`}
             className="flex-row items-center self-start rounded-full border px-3 py-1.5"
             style={[

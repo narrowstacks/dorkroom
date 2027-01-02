@@ -20,6 +20,8 @@ import { LabeledTextField } from '@/components/labeled-text-field';
 import { PresetChipRow } from '@/components/preset-chip-row';
 import { SegmentedControl } from '@/components/segmented-control';
 import { Stepper } from '@/components/stepper';
+import { useAnnounceResult } from '@/hooks/use-announce-result';
+import { mixAnnouncement } from '@/lib/announce-result';
 import { mixAmounts } from './mix-amounts';
 
 interface VolumeMixerProps {
@@ -91,6 +93,8 @@ export function VolumeMixer({ dilutionString }: VolumeMixerProps) {
     () => (parsed && !stock ? mixAmounts(volumeMl, parsed, unit) : null),
     [parsed, stock, volumeMl, unit]
   );
+
+  useAnnounceResult(mixAnnouncement(amounts, unit));
 
   const onToggleUnit = (next: VolumeUnit) => {
     if (next === unit) return;

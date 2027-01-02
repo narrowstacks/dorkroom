@@ -3,6 +3,7 @@
 // lib/stored-collection.ts: records that fail their schema are skipped on read
 // and moved to `<key>.quarantine` before a write replaces them (issue #532).
 import { createMMKV } from 'react-native-mmkv';
+import type { z } from 'zod';
 import {
   cleanGearName,
   knownBrand,
@@ -12,7 +13,12 @@ import {
 import { deletePhotoFile } from '@/lib/film-log-photos';
 import { generateId } from '@/lib/id';
 import { rollStatusPatch } from '@/lib/roll-lifecycle';
-import { parseCollection, writeCollection } from '@/lib/stored-collection';
+import { openVersionedStore, type StoreOpenResult } from '@/lib/schema-version';
+import {
+  isReadOnly,
+  parseCollection,
+  writeCollection,
+} from '@/lib/stored-collection';
 import {
   cameraSchema,
   customBrandSchema,
@@ -43,6 +49,33 @@ export const KEYS = {
   customBrands: 'customBrands',
   customMounts: 'customMounts',
 } as const;
+
+// Every collection in the store, so one added to KEYS without a schema here
+// does not compile and cannot be left out of a migration.
+const SCHEMAS = {
+  rolls: filmRollSchema,
+  cameras: cameraSchema,
+  lenses: lensSchema,
+  customFilms: filmStockSchema,
+  customBrands: customBrandSchema,
+  customMounts: customMountSchema,
+} satisfies Record<(typeof KEYS)[keyof typeof KEYS], z.ZodType>;
+
+/** Migrates what is stored to the current format, or marks the store read-only
+ * when a newer app version wrote it. Exported for its tests. */
+export const openFilmLog = (): StoreOpenResult =>
+  openVersionedStore(
+    storage,
+    Object.entries(SCHEMAS).map(([key, schema]) => ({ key, schema }))
+  );
+
+// Runs here, at module load, so it is done before any hook reads.
+export const storeOpenResult = openFilmLog();
+
+/** True when a newer app version wrote the film log. Every write is dropped,
+ * so callers must also skip side effects such as deleting photo files that
+ * the protected records still reference. */
+export const isFilmLogReadOnly = (): boolean => isReadOnly(storage);
 
 function nowIso(): string {
   return new Date().toISOString();
@@ -107,6 +140,7 @@ export function updateRoll(
 
 /** In camera to Shot: the roll leaves the Meter, `finishedAt` is set if unset. */
 export function markRollShot(id: string): boolean {
+  if (isFilmLogReadOnly()) return false;
   const roll = getRolls().find((r) => r.id === id);
   if (!roll || roll.status !== 'active') return false;
   updateRoll(id, rollStatusPatch(roll, 'finished', nowIso()));
@@ -117,6 +151,7 @@ export function markRollShot(id: string): boolean {
  * too, as the form allows). Keeps a development record the roll already has
  * (set back to Shot and marked again), else records only the date. */
 export function markRollDevelopedByHand(id: string): boolean {
+  if (isFilmLogReadOnly()) return false;
   const roll = getRolls().find((r) => r.id === id);
   if (!roll || roll.status === 'developed') return false;
   updateRoll(id, rollStatusPatch(roll, 'developed', nowIso()));
@@ -130,6 +165,7 @@ export function markRollDeveloped(
   id: string,
   development: RollDevelopment
 ): boolean {
+  if (isFilmLogReadOnly()) return false;
   const roll = getRolls().find((r) => r.id === id);
   if (!roll || roll.status === 'developed') return false;
   updateRoll(id, {
@@ -141,6 +177,7 @@ export function markRollDeveloped(
 }
 
 export function deleteRoll(id: string): void {
+  if (isFilmLogReadOnly()) return;
   const target = getRolls().find((r) => r.id === id);
   target?.shots.forEach((s) => {
     if (s.photo) void deletePhotoFile(s.photo.fileName);
@@ -154,6 +191,9 @@ export function addShot(
   rollId: string,
   shot: Omit<Shot, 'id'>
 ): Shot | undefined {
+  // Undefined tells the caller nothing was stored, so a capture is not
+  // reported as logged and its photo file is not kept for a missing frame.
+  if (isFilmLogReadOnly()) return undefined;
   const created: Shot = { ...shot, id: generateId() };
   let added = false;
   setRolls(
@@ -187,6 +227,7 @@ export function updateShot(
 }
 
 export function removeShot(rollId: string, shotId: string): void {
+  if (isFilmLogReadOnly()) return;
   const photo = getRolls()
     .find((r) => r.id === rollId)
     ?.shots.find((s) => s.id === shotId)?.photo;
@@ -209,6 +250,7 @@ export function setShotPhoto(
   shotId: string,
   photo: ShotPhoto
 ): void {
+  if (isFilmLogReadOnly()) return;
   const prev = getRolls()
     .find((r) => r.id === rollId)
     ?.shots.find((s) => s.id === shotId)?.photo;

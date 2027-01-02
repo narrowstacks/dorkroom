@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  getCombinationDilution,
   getKnownCombinationDilution,
   getNamedDilution,
 } from '../../utils/combination-dilution';
+import { isStockDilution, parseDilution } from '../../utils/dilution-parser';
 
 describe('getKnownCombinationDilution', () => {
   const developer = { dilutions: [{ id: '2', name: 'B', dilution: '1+4' }] };
@@ -50,6 +52,45 @@ describe('getKnownCombinationDilution', () => {
         undefined
       )
     ).toBe('Stock');
+  });
+});
+
+describe('a listed dilution with no ratio', () => {
+  const read = (name: string, dilution = '') => {
+    const recipe = { customDilution: null, dilutionId: '1' };
+    const developer = { dilutions: [{ id: '1', name, dilution }] };
+    return {
+      known: getKnownCombinationDilution(recipe, developer),
+      label: getCombinationDilution(recipe, developer),
+      named: getNamedDilution(recipe, developer),
+    };
+  };
+
+  it.each(['B', 'Dilution B', 'Working solution', 'Replenished stock'])(
+    'reads "%s" as its name, with nothing to mix from',
+    (name) => {
+      for (const ratio of ['', '   ']) {
+        const { known, label, named } = read(` ${name} `, ratio);
+        expect(known).toBe(name);
+        expect(label).toBe(name);
+        expect(isStockDilution(label)).toBe(false);
+        expect(parseDilution(label)).toBeNull();
+        // It is already the label, so it is not said again beside it.
+        expect(named).toBeNull();
+      }
+    }
+  );
+
+  it('is Stock when that is its name', () => {
+    expect(read('Stock').known).toBe('Stock');
+  });
+
+  it('is mixed by its name when the name is the ratio', () => {
+    expect(read('1+31').known).toBe('1+31');
+  });
+
+  it('is not known when it has no name either', () => {
+    expect(read(' ', ' ').known).toBeNull();
   });
 });
 

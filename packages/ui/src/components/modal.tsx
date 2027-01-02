@@ -138,7 +138,7 @@ export function Modal({
         aria-labelledby={title ? titleId : ariaLabelledBy}
         tabIndex={-1}
         className={cn(
-          'dialog-frame relative z-10 m-0 max-h-none w-full rounded-2xl border p-6 shadow-xl backdrop-blur-lg animate-scale-fade-in',
+          'dialog-frame relative z-10 m-0 flex max-h-[calc(100dvh-2rem)] w-full flex-col rounded-2xl border p-6 shadow-xl backdrop-blur-lg animate-scale-fade-in',
           SIZE_CLASSES[size],
           className
         )}
@@ -159,7 +159,7 @@ export function Modal({
           </button>
         )}
         {title && (
-          <div className="mb-4 pr-10">
+          <div className="mb-4 shrink-0 pr-10">
             <h2
               id={titleId}
               className="text-lg font-semibold"
@@ -169,9 +169,11 @@ export function Modal({
             </h2>
           </div>
         )}
+        {/* The part that shrinks, so that a tall footer cannot push the panel, and
+            its Close, past the top of the screen. */}
         <div
           className={cn(
-            'max-h-[calc(100dvh-12rem)] space-y-4 overflow-y-auto text-sm',
+            'max-h-[calc(100dvh-12rem)] min-h-0 space-y-4 overflow-y-auto text-sm',
             bodyClassName
           )}
           style={{ color: 'var(--color-text-secondary)' }}
@@ -179,7 +181,9 @@ export function Modal({
           {children}
         </div>
         {footer && (
-          <div className="mt-6 flex flex-col gap-2 pb-20">{footer}</div>
+          <div className="mt-6 flex shrink-0 flex-col gap-2 pb-20">
+            {footer}
+          </div>
         )}
       </dialog>
     </div>,

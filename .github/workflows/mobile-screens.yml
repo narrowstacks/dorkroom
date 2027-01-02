@@ -19,7 +19,7 @@ permissions:
 
 concurrency:
   group: mobile-screens-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   EXPO_PUBLIC_DORKROOM_API_URL: https://dorkroom.art/api
@@ -28,7 +28,7 @@ env:
   CI: '1'
 
 jobs:
-  android:
+  android-build:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -67,6 +67,18 @@ jobs:
         with:
           name: dorkroom-android-apk
           path: apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+
+  # Apart from the build, so a failed flow can be run again in a few minutes.
+  android:
+    needs: android-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          name: dorkroom-android-apk
+          path: apps/mobile/android/app/build/outputs/apk/release
       - name: Install Maestro and WebP tools
         run: |
           curl -fsSL https://get.maestro.mobile.dev | bash
@@ -98,7 +110,7 @@ jobs:
           name: captures-android
           path: ${{ runner.temp }}/captures
 
-  ios:
+  ios-build:
     runs-on: macos-26
     timeout-minutes: 120
     steps:
@@ -129,6 +141,21 @@ jobs:
         with:
           name: dorkroom-ios-simulator
           path: ${{ runner.temp }}/Dorkroom-simulator.zip
+
+  ios:
+    needs: ios-build
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          name: dorkroom-ios-simulator
+          path: ${{ runner.temp }}
+      - name: Unpack the Simulator app
+        run: |
+          mkdir -p apps/mobile/ios/build/Build/Products/Release-iphonesimulator
+          ditto -x -k "$RUNNER_TEMP/Dorkroom-simulator.zip" apps/mobile/ios/build/Build/Products/Release-iphonesimulator
       - name: Install Maestro and WebP tools
         run: |
           curl -fsSL https://get.maestro.mobile.dev | bash

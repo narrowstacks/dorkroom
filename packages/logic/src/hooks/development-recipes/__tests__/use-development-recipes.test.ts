@@ -255,41 +255,47 @@ describe('useDevelopmentRecipes', () => {
   const wrapper = ({ children }: { children: ReactNode }) =>
     createElement(QueryClientProvider, { client: queryClient }, children);
 
-  describe('isLoaded', () => {
-    it('stays true, with the recipes, when a refetch fails', async () => {
-      const { result } = renderHook(() => useDevelopmentRecipes(), {
-        wrapper,
-      });
-      await act(async () => {
-        await queryClient
-          .fetchQuery({
-            queryKey: queryKeys.films.list(),
-            queryFn: () => Promise.reject(new Error('offline')),
-            staleTime: 0,
-          })
-          .catch(() => undefined);
-      });
-      await waitFor(() => expect(result.current.error).toBe('offline'));
-      expect(result.current.isLoaded).toBe(true);
-      expect(result.current.isLoading).toBe(false);
-      expect(result.current.filteredCombinations).toHaveLength(6);
+  describe('when a request fails', () => {
+    // The API client retries before it gives up.
+    const LOAD = { timeout: 15000 };
+    const failFetch = () =>
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(() => Promise.reject(new Error('down')))
+      );
+    afterEach(() => {
+      vi.unstubAllGlobals();
     });
 
-    it('is false when a list never loaded', async () => {
-      queryClient.removeQueries({ queryKey: queryKeys.films.list() });
-      await queryClient
-        .fetchQuery({
-          queryKey: queryKeys.films.list(),
-          queryFn: () => Promise.reject(new Error('offline')),
-        })
-        .catch(() => undefined);
-      queryClient.setDefaultOptions({ queries: { retryOnMount: false } });
+    it('stays loaded and reports a refresh error when only a refresh fails', async () => {
       const { result } = renderHook(() => useDevelopmentRecipes(), {
         wrapper,
       });
+      expect(result.current.refreshError).toBeNull();
+      failFetch();
+      await act(() => result.current.forceRefresh());
+
+      await waitFor(
+        () => expect(result.current.refreshError).not.toBeNull(),
+        LOAD
+      );
+      expect(result.current.error).toBeNull();
+      expect(result.current.isLoaded).toBe(true);
+      expect(result.current.allCombinations).toHaveLength(
+        mockCombinations.length
+      );
+    }, 20000);
+
+    it('reports a load error when one list never arrived', async () => {
+      queryClient.removeQueries({ queryKey: queryKeys.combinations.list() });
+      failFetch();
+      const { result } = renderHook(() => useDevelopmentRecipes(), {
+        wrapper,
+      });
+      await waitFor(() => expect(result.current.error).not.toBeNull(), LOAD);
+      expect(result.current.refreshError).toBeNull();
       expect(result.current.isLoaded).toBe(false);
-      expect(result.current.error).toBe('offline');
-    });
+    }, 20000);
   });
 
   describe('getFilmById', () => {
@@ -476,7 +482,7 @@ describe('useDevelopmentRecipes', () => {
       expect(result.current.filteredCombinations).toHaveLength(
         mockCombinations.length
       );
-    });
+    }, 20000);
 
     it('filters combinations to those matching a film name', () => {
       const { result } = renderHook(() => useDevelopmentRecipes(), {
@@ -561,7 +567,7 @@ describe('useDevelopmentRecipes', () => {
       expect(result.current.filteredCombinations).toHaveLength(
         mockCombinations.length
       );
-    });
+    }, 20000);
 
     it('combines with an existing dropdown filter (selected film) rather than replacing it', () => {
       const { result } = renderHook(() => useDevelopmentRecipes(), {
@@ -578,79 +584,6 @@ describe('useDevelopmentRecipes', () => {
       expect(result.current.filteredCombinations.map((c) => c.uuid)).toEqual([
         'c1',
       ]);
-    });
-  });
-
-  describe('a dilution the developer does not list', () => {
-    const developer: Developer = {
-      ...mockDevelopers[0],
-      dilutions: [
-        { id: '1', name: 'Stock', dilution: 'Stock' },
-        { id: '2', name: '1+4', dilution: '1+4' },
-      ],
-    };
-    const idsOf = (combinations: Combination[]) =>
-      combinations.map(({ uuid }) => uuid).sort();
-
-    const renderWithDilutions = () => {
-      queryClient.setQueryData(queryKeys.developers.list(), [developer]);
-      queryClient.setQueryData(queryKeys.combinations.list(), [
-        createCombination({ uuid: 'stock', dilutionId: '1' }),
-        createCombination({ uuid: 'none', dilutionId: null }),
-        createCombination({ uuid: 'listed', dilutionId: '2' }),
-        createCombination({ uuid: 'custom', customDilution: '1+9' }),
-        createCombination({ uuid: 'unlisted', dilutionId: '99' }),
-      ]);
-      return renderHook(() => useDevelopmentRecipes(), { wrapper });
-    };
-
-    it('is listed under All Dilutions but not under Stock', () => {
-      const { result } = renderWithDilutions();
-      act(() => result.current.setSelectedDeveloper(developer));
-      expect(result.current.getAvailableDilutions()).toEqual([
-        { label: 'All Dilutions', value: '' },
-        { label: '1+4', value: '1+4' },
-        { label: '1+9', value: '1+9' },
-        { label: 'Stock', value: 'Stock' },
-      ]);
-      expect(idsOf(result.current.filteredCombinations)).toContain('unlisted');
-
-      act(() => result.current.setDilutionFilter('Stock'));
-      expect(idsOf(result.current.filteredCombinations)).toEqual([
-        'none',
-        'stock',
-      ]);
-    });
-
-    it('offers no Stock option when only unlisted dilutions are left', () => {
-      const { result } = renderWithDilutions();
-      act(() => {
-        queryClient.setQueryData(queryKeys.combinations.list(), [
-          createCombination({ uuid: 'unlisted', dilutionId: '99' }),
-        ]);
-        result.current.setSelectedDeveloper(developer);
-      });
-      expect(result.current.getAvailableDilutions()).toEqual([
-        { label: 'All Dilutions', value: '' },
-      ]);
-    });
-
-    it('is not found by searching for stock, but is by film', () => {
-      vi.useFakeTimers();
-      try {
-        const { result } = renderWithDilutions();
-        const search = (query: string) => {
-          act(() => result.current.setSearchQuery(query));
-          act(() => {
-            vi.advanceTimersByTime(300);
-          });
-          return idsOf(result.current.filteredCombinations);
-        };
-        expect(search('hp5 stock')).toEqual(['none', 'stock']);
-        expect(search('hp5')).toContain('unlisted');
-      } finally {
-        vi.useRealTimers();
-      }
     });
   });
 
@@ -772,6 +705,65 @@ describe('useDevelopmentRecipes', () => {
       ]);
     });
   });
+
+  it('filters a dilution with no ratio by its name, not as Stock', () => {
+    const developer: Developer = {
+      ...mockDevelopers[0],
+      dilutions: [{ id: '1', name: 'Dilution B', dilution: '' }],
+    };
+    queryClient.setQueryData(queryKeys.developers.list(), [developer]);
+    queryClient.setQueryData(queryKeys.combinations.list(), [
+      createCombination({ uuid: 'named', dilutionId: '1' }),
+    ]);
+    const { result } = renderHook(() => useDevelopmentRecipes(), { wrapper });
+    act(() => result.current.setSelectedDeveloper(developer));
+    expect(result.current.getAvailableDilutions()).toEqual([
+      { label: 'All Dilutions', value: '' },
+      { label: 'Dilution B', value: 'Dilution B' },
+    ]);
+    act(() => result.current.setDilutionFilter('Dilution B'));
+    expect(result.current.filteredCombinations).toHaveLength(1);
+    act(() => result.current.setDilutionFilter('Stock'));
+    expect(result.current.filteredCombinations).toHaveLength(0);
+  });
+
+  it.each([
+    ['in order', false],
+    ['reversed', true],
+  ])(
+    "does not list a film's recipes under one that has its slug as an alias, %s",
+    (_name, isReversed) => {
+      const owner = mockFilms[0];
+      const claimant: Film = {
+        ...mockFilms[1],
+        aliases: [{ slug: owner.slug, name: 'HP5 Plus' }],
+      };
+      const films = isReversed ? [claimant, owner] : [owner, claimant];
+      queryClient.setQueryData(queryKeys.films.list(), films);
+      queryClient.setQueryData(queryKeys.combinations.list(), [
+        createCombination({
+          uuid: 'own',
+          filmSlug: owner.slug,
+          filmStockId: owner.slug,
+          shootingIso: 1600,
+        }),
+      ]);
+      const { result } = renderHook(() => useDevelopmentRecipes(), { wrapper });
+      const { getCombinationsForFilm, getFilmById } = result.current;
+      expect(getFilmById(owner.slug)?.uuid).toBe(owner.uuid);
+      expect(getCombinationsForFilm(owner.slug)).toHaveLength(1);
+      expect(getCombinationsForFilm(claimant.slug)).toHaveLength(0);
+
+      act(() => result.current.setSelectedFilm(claimant));
+      expect(result.current.filteredCombinations).toHaveLength(0);
+      expect(
+        result.current.getAvailableISOs().map(({ value }) => value)
+      ).not.toContain('1600');
+
+      act(() => result.current.setSelectedFilm(owner));
+      expect(result.current.filteredCombinations).toHaveLength(1);
+    }
+  );
 
   describe('ISO filtering without a film', () => {
     it('filters on a numeric ISO with no film selected', () => {

@@ -25,8 +25,10 @@ import { SectionLabel } from '@/components/section-label';
 import { SegmentedControl } from '@/components/segmented-control';
 import { ShareButton } from '@/components/share-button';
 import { StageScreen } from '@/components/stage/stage-screen';
+import { useAnnounceResult } from '@/hooks/use-announce-result';
 import { useLinkOverrides } from '@/hooks/use-link-overrides';
 import { useMeasurementUnit } from '@/hooks/use-measurement-unit';
+import { resizeAnnouncement } from '@/lib/announce-result';
 import { printTimeStep } from '@/lib/next-step';
 import { openToolPath } from '@/lib/open-tool-path';
 import { buildResizeShare } from '@/lib/share-text';
@@ -150,6 +152,8 @@ function ResizeScreenBody() {
     if (!Number.isFinite(diff) || diff === 0) return 'same size';
     return diff > 0 ? 'larger, add exposure' : 'smaller, remove exposure';
   })();
+
+  useAnnounceResult(resizeAnnouncement(newTime));
 
   const lengthStep = measurementUnit === 'imperial' ? 0.25 : 0.5;
   const dimension = (

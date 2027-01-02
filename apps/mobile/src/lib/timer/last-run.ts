@@ -4,6 +4,7 @@
 // on read: anything unreadable is treated as no last run.
 import { z } from 'zod';
 import { TIMER_START_LAST } from '@/lib/next-step';
+import { isReadOnly } from '@/lib/stored-collection';
 import { timerStageSchema } from './presets';
 import { storage } from './presets-storage';
 import type { TimerStage } from './types';
@@ -40,7 +41,8 @@ export function saveLastRun(
   presetId: string,
   title: string | null
 ): void {
-  if (stages.length === 0) return;
+  // A newer app version's store is never written to (lib/schema-version.ts).
+  if (stages.length === 0 || isReadOnly(storage)) return;
   const run: LastRun = { stages, presetId, title };
   storage.set(LAST_RUN_KEY, JSON.stringify(run));
 }

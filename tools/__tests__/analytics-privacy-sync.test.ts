@@ -264,6 +264,50 @@ describe('analytics events stay in sync with the privacy policy', () => {
  * shapes that used to slip past them: a named property type and a quoted key
  * in the interface, and a quoted or hyphenated name in either document.
  */
+describe('the iOS app section', () => {
+  /** `[title, body]` of each bullet under "## The iOS app" in PRIVACY.md. */
+  const inMarkdown = (): string[][] => {
+    const section = read(PRIVACY_MD)
+      .split('\n## The iOS app\n')[1]
+      ?.split('\n## ')[0];
+    return [...(section ?? '').matchAll(/^- \*\*(.+?)\*\* (.+)$/gm)].map(
+      ([, title = '', body = '']) => [title, body]
+    );
+  };
+  /** The same pairs from the page's `IOS_APP_PRACTICES`. */
+  const onPage = (): string[][] => {
+    const list = read(PRIVACY_PAGE)
+      .split('const IOS_APP_PRACTICES = [')[1]
+      ?.split('\n];')[0];
+    return [
+      ...(list ?? '').matchAll(
+        /title:\s*(['"])(.+?)\1,\s*body:\s*(['"])(.+?)\3,\n/g
+      ),
+    ].map(([, , title = '', , body = '']) => [title, body]);
+  };
+
+  it('says the same thing, in the same order, in PRIVACY.md and on the page', () => {
+    expect(inMarkdown().length).toBeGreaterThan(5);
+    expect(onPage()).toEqual(inMarkdown());
+  });
+});
+
+describe('the Referer header', () => {
+  /**
+   * The analytics scripts post to our own origin, where the default policy
+   * would send the page's full address, search included, past `redact.ts`.
+   */
+  it('carries the origin only, on every page', () => {
+    const policies = Array.from(
+      read(join(REPO_ROOT, 'vercel.json')).matchAll(
+        /"referrer-policy":\s*"([^"]*)"/gi
+      ),
+      ([, policy]) => policy
+    );
+    expect(policies).toEqual(['strict-origin']);
+  });
+});
+
 describe('privacy-sync parsers', () => {
   const catalog = (members: string) =>
     `export interface AnalyticsEvents {\n${members}\n}\n`;
