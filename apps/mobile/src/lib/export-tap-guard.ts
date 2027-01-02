@@ -6,7 +6,7 @@ interface TapState {
   /** An export is being prepared. */
   exporting: boolean;
   now: number;
-  /** When `Share.share` was last called (0 if never). */
+  /** When `shareFile` was last called (0 if never). */
   lastShareCall: number;
 }
 
