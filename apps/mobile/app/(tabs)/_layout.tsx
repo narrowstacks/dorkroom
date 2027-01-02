@@ -10,16 +10,18 @@ import { toolIdForPath } from '@/lib/deep-link';
 import { routeQuickAction } from '@/lib/quick-action';
 import { recordToolUse } from '@/lib/recent-store';
 import { tabBarMinimizeBehavior } from '@/lib/tab-bar-minimize';
-import { PHASES } from '@/lib/tools';
+import { type Phase, PHASES } from '@/lib/tools';
 import { ACCENT, PHASE_ACCENT } from '@/theme/accents';
 import { SAFELIGHT } from '@/theme/safelight';
+import { type AppSymbolName, SYMBOLS } from '@/theme/symbols';
+import { TAB_BAR_HOLDS_TIMER, tabBarProps } from '@/theme/tab-bar';
 
-// SF Symbols, so the tab bar needs no image assets.
+// Symbols (SF, or their Material twins), so the bar needs no image assets.
 const PHASE_SYMBOL = {
   shoot: 'camera',
   develop: 'flask',
   print: 'photo.on.rectangle',
-} as const;
+} as const satisfies Record<Phase, AppSymbolName>;
 
 // Home, the `(home)` stack, is the app's initial route (see the Search trigger
 // below). The Shoot, Develop and Print triggers come first in the bar, so
@@ -49,28 +51,13 @@ export default function TabsLayout() {
       // The bar shrinks on scroll only over the long lists (recipes, the film
       // log, a roll), never over a form, a calculator or the camera.
       minimizeBehavior={tabBarMinimizeBehavior(pathname)}
-      // Safelight mode: a black bar with red labels and icons. The multiply
-      // overlay tints the glass regardless; this keeps it as dark as it goes.
-      {...(on
-        ? {
-            backgroundColor: SAFELIGHT.background,
-            blurEffect: 'none' as const,
-            tintColor: SAFELIGHT.text,
-            iconColor: {
-              default: SAFELIGHT.textTertiary,
-              selected: SAFELIGHT.text,
-            },
-            labelStyle: {
-              default: { color: SAFELIGHT.textTertiary },
-              selected: { color: SAFELIGHT.text },
-            },
-          }
-        : {})}
+      {...tabBarProps(on)}
     >
       {/* A running Process Timer, above the bar on every tab. Rendered only
           during a run: removing the element sets the tab bar controller's
-          accessory to nil (react-native-screens' TabsHost). */}
-      {runActive ? (
+          accessory to nil (react-native-screens' TabsHost). Android's bar has no
+          accessory: `TabFrame` shows the timer there. */}
+      {runActive && TAB_BAR_HOLDS_TIMER ? (
         <NativeTabs.BottomAccessory>
           <TimerAccessory />
         </NativeTabs.BottomAccessory>
@@ -82,6 +69,7 @@ export default function TabsLayout() {
           <NativeTabs.Trigger key={phase.id} name={phase.id}>
             <NativeTabs.Trigger.Icon
               sf={PHASE_SYMBOL[phase.id]}
+              md={SYMBOLS[PHASE_SYMBOL[phase.id]].md}
               selectedColor={hue}
             />
             <NativeTabs.Trigger.Label selectedStyle={{ color: hue }}>
@@ -101,6 +89,7 @@ export default function TabsLayout() {
       <NativeTabs.Trigger name="(home)" role="search">
         <NativeTabs.Trigger.Icon
           sf="magnifyingglass"
+          md={SYMBOLS.magnifyingglass.md}
           selectedColor={on ? SAFELIGHT.text : NEUTRAL_SELECTED}
         />
         <NativeTabs.Trigger.Label

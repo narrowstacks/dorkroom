@@ -1,9 +1,10 @@
 import { useNavigation } from 'expo-router';
 import { type RefObject, useCallback, useEffect, useRef } from 'react';
-import type {
-  NativeScrollEvent,
-  NativeSyntheticEvent,
-  TextInput,
+import {
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  Platform,
+  type TextInput,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isAtTop, searchTabPressAction } from '@/lib/home/search-tab-press';
@@ -30,13 +31,15 @@ interface HomeNavigation {
  *
  * Returns the `onScroll` handler for Home's scroll view: it keeps "at top" in
  * a ref, so scrolling never re-renders Home. Home has no header, so its
- * scroll view's adjusted top inset is the top safe-area inset.
+ * scroll view's adjusted top inset is the top safe-area inset (Android's
+ * scroll view starts below the status bar and has none).
  */
 export function useSearchTabFocus(
   input: RefObject<TextInput | null>
 ): (event: NativeSyntheticEvent<NativeScrollEvent>) => void {
   const navigation = useNavigation<HomeNavigation>();
-  const { top } = useSafeAreaInsets();
+  const insets = useSafeAreaInsets();
+  const top = Platform.OS === 'ios' ? insets.top : 0;
   const atTop = useRef(true);
 
   useEffect(() => {

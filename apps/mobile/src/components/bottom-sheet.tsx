@@ -11,7 +11,6 @@ import {
 import Animated, {
   FadeIn,
   SlideInDown,
-  useAnimatedKeyboard,
   useAnimatedStyle,
 } from 'react-native-reanimated';
 import {
@@ -24,6 +23,9 @@ import {
   SafelightRoot,
 } from '@/components/safelight/safelight-overlay';
 import { useSafelight } from '@/components/safelight/safelight-provider';
+import { ModalRoot } from '@/components/window/modal-root';
+import { useModalDismissed } from '@/components/window/use-modal-dismissed';
+import { useKeyboardHeightValue } from '@/hooks/use-keyboard-height-value';
 import {
   SHEET_TITLE_MAX_FONT_SCALE,
   sheetBottomPadding,
@@ -34,7 +36,7 @@ interface BottomSheetProps {
   visible: boolean;
   title: string;
   onClose: () => void;
-  /** Fires after the sheet has fully dismissed (iOS), e.g. to present
+  /** Fires after the sheet has fully dismissed, e.g. to present
    * something else that must not be stacked on it. */
   onDismiss?: () => void;
   children: ReactNode;
@@ -75,6 +77,7 @@ export function BottomSheet(props: BottomSheetProps) {
   useEffect(() => {
     if (visible) Keyboard.dismiss();
   }, [visible]);
+  useModalDismissed(visible, onDismiss);
   return (
     <Modal
       visible={visible}
@@ -87,11 +90,13 @@ export function BottomSheet(props: BottomSheetProps) {
           screen's (a tab's, which includes the tab bar) left an empty band under
           the content. Only the context, not a `SafeAreaProvider`: its native
           view hid every sheet after the first from VoiceOver. */}
-      <SafeAreaInsetsContext.Provider
-        value={initialWindowMetrics?.insets ?? screenInsets}
-      >
-        <BottomSheetBody {...props} />
-      </SafeAreaInsetsContext.Provider>
+      <ModalRoot>
+        <SafeAreaInsetsContext.Provider
+          value={initialWindowMetrics?.insets ?? screenInsets}
+        >
+          <BottomSheetBody {...props} />
+        </SafeAreaInsetsContext.Provider>
+      </ModalRoot>
     </Modal>
   );
 }
@@ -105,19 +110,19 @@ function BottomSheetBody({
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const { on: safelight } = useSafelight();
-  const keyboard = useAnimatedKeyboard();
+  const keyboardHeight = useKeyboardHeightValue();
   // Reading the shared value here means the movement follows the keyboard's own
   // animation curve (smooth + quick).
   const liftStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: -keyboard.height.value }],
+    transform: [{ translateY: -keyboardHeight.value }],
   }));
   const fitStyle = useAnimatedStyle(() => ({
     maxHeight: sheetMaxHeight({
       windowHeight,
       topInset: insets.top,
-      keyboardHeight: keyboard.height.value,
+      keyboardHeight: keyboardHeight.value,
     }),
-    paddingBottom: sheetBottomPadding(insets.bottom, keyboard.height.value),
+    paddingBottom: sheetBottomPadding(insets.bottom, keyboardHeight.value),
   }));
   return (
     <SafelightRoot overlay={false}>

@@ -13,7 +13,6 @@ import { Keyboard, ScrollView, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
-  useAnimatedKeyboard,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -22,6 +21,7 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 import { GlassCard } from '@/components/glass-card';
 import { useSafelight } from '@/components/safelight/safelight-provider';
+import { useKeyboardHeightValue } from '@/hooks/use-keyboard-height-value';
 import { SAFELIGHT } from '@/theme/safelight';
 import { useModeColor } from '@/theme/use-phase-accent';
 import { exclusiveGesture, panGesture, tapGesture } from './gestures';
@@ -142,7 +142,7 @@ export function DetentPanel({
   const [bodyHeight, setBodyHeight] = useState(0);
   const [contentHeight, setContentHeight] = useState(0);
   const { on: safelight } = useSafelight();
-  const keyboard = useAnimatedKeyboard();
+  const keyboardHeight = useKeyboardHeightValue();
   const grabColor = useModeColor('rgba(255,255,255,0.35)', SAFELIGHT.outline);
   const frame = panelFrame(windowWidth);
 
@@ -310,7 +310,7 @@ export function DetentPanel({
   );
 
   const animated = useAnimatedStyle(() => {
-    const bottom = panelBottom(keyboard.height.value, bottomOffset);
+    const bottom = panelBottom(keyboardHeight.value, bottomOffset);
     const room = panelRoom(windowHeight, topLimit, bottom, keep);
     // Until the collapsed block has been measured the panel is laid out tall
     // and off screen: a view with no room is not mounted, so it would never

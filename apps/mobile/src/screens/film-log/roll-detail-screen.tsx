@@ -10,7 +10,6 @@ import { developedDateText } from '@/components/film-log/developed-date';
 import { FrameRow } from '@/components/film-log/frame-row';
 import { PhotoViewer } from '@/components/film-log/photo-viewer';
 import { RollSummary } from '@/components/film-log/roll-summary';
-import { useBackdropStyle } from '@/components/gradient-background';
 import { offersSafelightButton } from '@/components/safelight/offer';
 import { SafelightButton } from '@/components/safelight/safelight-button';
 import { useSafelight } from '@/components/safelight/safelight-provider';
@@ -18,6 +17,7 @@ import { SectionLabel } from '@/components/section-label';
 import { TabBarScrollView } from '@/components/tab-bar-scroll-view';
 import { useCameras, useLenses, useRoll } from '@/hooks/use-film-log';
 import { useMeterRoll } from '@/hooks/use-meter-roll';
+import { useScrollBackdrop } from '@/hooks/use-scroll-backdrop';
 import { frameLensName } from '@/lib/camera-lenses';
 import { frameCountLabel } from '@/lib/film-log-list';
 import { shareRollAsCsv, shareRollAsGpx } from '@/lib/film-log-share';
@@ -153,7 +153,7 @@ function NoFramesEmptyState({
 }
 
 export function RollDetailScreen() {
-  const backdrop = useBackdropStyle();
+  const backdrop = useScrollBackdrop();
   const { rollId } = useLocalSearchParams<{ rollId: string }>();
   const roll = useRoll(rollId);
   const cameras = useCameras();

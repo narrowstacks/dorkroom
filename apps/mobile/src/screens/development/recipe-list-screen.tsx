@@ -18,6 +18,7 @@ import { useBackdropStyle } from '@/components/gradient-background';
 import { NeutralButton } from '@/components/neutral-button';
 import { TabBarScrollView } from '@/components/tab-bar-scroll-view';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
+import { useScrollBackdrop } from '@/hooks/use-scroll-backdrop';
 import { queryOf } from '@/lib/home/destination';
 import { toHref } from '@/lib/href';
 import { useSelectionTint } from '@/theme/use-phase-accent';
@@ -47,6 +48,7 @@ const RecipeRow = memo(function RecipeRow({
 
 export function RecipeListScreen() {
   const backdrop = useBackdropStyle();
+  const listBackdrop = useScrollBackdrop();
   // The browser's state, with a link's filters applied (see the hook).
   const {
     recipes,
@@ -234,7 +236,7 @@ export function RecipeListScreen() {
     <>
       <TabBarScrollView>
         <FlatList
-          style={backdrop}
+          style={listBackdrop}
           contentInsetAdjustmentBehavior="automatic"
           contentContainerStyle={{ padding: 16, gap: 12 }}
           data={deferredVisible}

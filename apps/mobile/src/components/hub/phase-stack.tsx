@@ -4,6 +4,7 @@ import { offersSafelightButton } from '@/components/safelight/offer';
 import { SafelightButton } from '@/components/safelight/safelight-button';
 import { useSafelight } from '@/components/safelight/safelight-provider';
 import { BACK_SWIPE_ZONE } from '@/components/stage/stage-layout';
+import { TabFrame } from '@/components/window/tab-frame';
 import {
   getScreenToolForPhase,
   type Phase,
@@ -46,40 +47,42 @@ export function PhaseStack({ phase, children }: PhaseStackProps) {
   const { on } = useSafelight();
   return (
     <PhaseProvider value={phase}>
-      {/* Pushed screens keep the native back button: it shows the previous
+      <TabFrame>
+        {/* Pushed screens keep the native back button: it shows the previous
           scene's title, and the hub's is the phase name, never "index". */}
-      <Stack
-        screenOptions={{
-          ...chromeOptions(on),
-          // The safelight switch: always in Print, and in every phase while
-          // the mode is on so it can be turned off wherever you are.
-          headerRight: offersSafelightButton(phase, on)
-            ? renderSafelightButton
-            : undefined,
-        }}
-      >
-        <Stack.Screen name="index" options={{ title: PHASE_LABELS[phase] }} />
-        <Stack.Screen
-          name="[tool]"
-          dangerouslySingular={toolScreenId}
-          // From the route params, so the header is right on the first frame.
-          options={({ route }) => {
-            const params: { tool?: string } = route.params ?? {};
-            const tool = getScreenToolForPhase(phase, params.tool);
-            return {
-              title: tool?.label ?? 'Not found',
-              ...(usesLargeTitle(tool) ? undefined : STANDARD_TITLE),
-              // iOS 26 lets Back start anywhere on the screen. A fixed-layout
-              // tool is a drawing, an editor or a camera, so a sideways drag
-              // belongs to it: Back may only start in the left edge zone.
-              gestureResponseDistance: tool?.fixedLayout
-                ? BACK_SWIPE_EDGE
-                : undefined,
-            };
+        <Stack
+          screenOptions={{
+            ...chromeOptions(on),
+            // The safelight switch: always in Print, and in every phase while
+            // the mode is on so it can be turned off wherever you are.
+            headerRight: offersSafelightButton(phase, on)
+              ? renderSafelightButton
+              : undefined,
           }}
-        />
-        {children}
-      </Stack>
+        >
+          <Stack.Screen name="index" options={{ title: PHASE_LABELS[phase] }} />
+          <Stack.Screen
+            name="[tool]"
+            dangerouslySingular={toolScreenId}
+            // From the route params, so the header is right on the first frame.
+            options={({ route }) => {
+              const params: { tool?: string } = route.params ?? {};
+              const tool = getScreenToolForPhase(phase, params.tool);
+              return {
+                title: tool?.label ?? 'Not found',
+                ...(usesLargeTitle(tool) ? undefined : STANDARD_TITLE),
+                // iOS 26 lets Back start anywhere on the screen. A fixed-layout
+                // tool is a drawing, an editor or a camera, so a sideways drag
+                // belongs to it: Back may only start in the left edge zone.
+                gestureResponseDistance: tool?.fixedLayout
+                  ? BACK_SWIPE_EDGE
+                  : undefined,
+              };
+            }}
+          />
+          {children}
+        </Stack>
+      </TabFrame>
     </PhaseProvider>
   );
 }

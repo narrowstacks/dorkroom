@@ -6,13 +6,13 @@ import {
   NoMatchEmptyState,
 } from '@/components/film-log/film-log-empty-state';
 import { RollRow } from '@/components/film-log/roll-row';
-import { useBackdropStyle } from '@/components/gradient-background';
 import { PresetChipRow } from '@/components/preset-chip-row';
 import { offersSafelightButton } from '@/components/safelight/offer';
 import { SafelightButton } from '@/components/safelight/safelight-button';
 import { useSafelight } from '@/components/safelight/safelight-provider';
 import { TabBarScrollView } from '@/components/tab-bar-scroll-view';
 import { useCameras, useRolls } from '@/hooks/use-film-log';
+import { useScrollBackdrop } from '@/hooks/use-scroll-backdrop';
 import {
   filmLogStats,
   filterRolls,
@@ -84,7 +84,7 @@ const FilmLogHeaderItems = memo(function FilmLogHeaderItems({
 });
 
 export function FilmListScreen() {
-  const backdrop = useBackdropStyle();
+  const backdrop = useScrollBackdrop();
   const rolls = useRolls();
   const cameras = useCameras();
   const [filter, setFilter] = useState<RollFilter>('all');

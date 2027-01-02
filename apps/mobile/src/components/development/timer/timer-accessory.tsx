@@ -70,7 +70,8 @@ function PauseButton({ paused }: { paused: boolean }) {
   );
 }
 
-function AccessoryRow({
+/** The running timer's row. Android draws it above the tab bar (`TabFrame`). */
+export function AccessoryRow({
   model,
   inline,
 }: {
@@ -129,6 +130,11 @@ function AccessoryRow({
   );
 }
 
+/** The running timer to show above the tab bar, or null with none. */
+export function useAccessoryModel(): TimerAccessoryModel | null {
+  return useSyncExternalStore(timerStore.subscribe, modelOf, modelOf);
+}
+
 /**
  * The running Process Timer, in the tab bar's bottom accessory on every tab:
  * the current stage, its time left and pause/resume. expo-router mounts this
@@ -138,7 +144,7 @@ function AccessoryRow({
  */
 export function TimerAccessory() {
   const placement = NativeTabs.BottomAccessory.usePlacement();
-  const model = useSyncExternalStore(timerStore.subscribe, modelOf, modelOf);
+  const model = useAccessoryModel();
   if (model === null) return null;
   return <AccessoryRow model={model} inline={placement === 'inline'} />;
 }
