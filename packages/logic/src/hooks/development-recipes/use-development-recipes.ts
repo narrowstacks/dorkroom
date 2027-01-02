@@ -35,8 +35,12 @@ export interface DevelopmentRecipesState {
   selectedFilm: Film | null;
   selectedDeveloper: Developer | null;
   isLoading: boolean;
+  /** All three lists are here, even if a later refresh of one failed. */
   isLoaded: boolean;
+  /** Why a list is missing. A failed refresh is `refreshError` instead. */
   error: string | null;
+  /** Everything is loaded, but the last refresh failed, so it may be old. */
+  refreshError: string | null;
   /** B&W films that appear in at least one recipe: the filter dropdowns. */
   allFilms: Film[];
   /** Film developers that appear in at least one recipe: the filter dropdowns. */
@@ -275,15 +279,18 @@ export const useDevelopmentRecipes = (
     filmsQuery.isPending ||
     developersQuery.isPending ||
     combinationsQuery.isPending;
+  // Not `isSuccess`: a query whose refresh failed is an error that still has data.
   const isLoaded =
-    filmsQuery.isSuccess &&
-    developersQuery.isSuccess &&
-    combinationsQuery.isSuccess;
+    filmsQuery.data !== undefined &&
+    developersQuery.data !== undefined &&
+    combinationsQuery.data !== undefined;
+  const queries = [filmsQuery, developersQuery, combinationsQuery];
   const error =
-    filmsQuery.error?.message ||
-    developersQuery.error?.message ||
-    combinationsQuery.error?.message ||
-    null;
+    queries.find((query) => query.error && query.data === undefined)?.error
+      ?.message ?? null;
+  const refreshError = isLoaded
+    ? (queries.find((query) => query.error)?.error?.message ?? null)
+    : null;
 
   // Force refresh via TanStack Query refetch
   const forceRefresh = useCallback(async () => {
@@ -664,6 +671,7 @@ export const useDevelopmentRecipes = (
     isLoading,
     isLoaded,
     error,
+    refreshError,
     allFilms,
     allDevelopers,
     catalogFilms: allFilmsUnfiltered,
