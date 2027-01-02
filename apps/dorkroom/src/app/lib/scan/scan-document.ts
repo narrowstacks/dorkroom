@@ -1,4 +1,5 @@
 import type { ScanImage } from '../scanner/types';
+import type { PhotoTags } from './photo-tags';
 
 /** A finished scan with what the pages need to name and describe it. */
 export interface ScanDocument {
@@ -7,6 +8,8 @@ export interface ScanDocument {
   name: string;
   /** The scanner it came from, for the saved file's description. */
   scannerName: string;
+  /** What is known about the picture, for the files made from it. */
+  tags?: PhotoTags;
 }
 
 let waiting: ScanDocument | null = null;

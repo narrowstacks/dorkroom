@@ -396,6 +396,26 @@ writer and the hand-off to the inverter.
   carriage home, which the page explains while it waits.
 - Result: rotate, "Invert this negative", "Save 16-bit TIFF" (uncompressed,
   linear light, with a linear ICC profile), "Scan another"
+- "Scan a whole roll" (off by default): an optional card (film, camera, ISO,
+  date, notes, starting frame), one big "Scan frame 8" button that takes
+  keyboard focus after every step and never moves, and a grid of numbered
+  thumbnails, cropped to the picture, with the details of one below its tile.
+  Between frames the bed shows the scan just made. Each scan is saved at once as
+  `Portra-400_frame-07.tif`: into a folder picked once where
+  `showDirectoryPicker` exists, written in pieces and never over another file
+  (`-2` is added), otherwise as a download. Frames can be skipped, scanned
+  again, renumbered, and opened in the inverter, older ones by reading the
+  saved file back. A scan that could not be saved stays in memory, and the next
+  scan and the roll switch wait until it is saved. On a phone the card folds
+  into one line with "Edit"
+- Film log: opens the JSON or CSV export of the iOS app in the page, fills the
+  card and matches frames by number. With several rolls in it, nothing is filled
+  in until one is chosen. "Write details into saved files" updates files saved
+  earlier, carries on past one that is gone, and names the frames it missed.
+  Places and coordinates are written only after "Write locations into files" is
+  turned on, which is never remembered. Times in a JSON log have no zone, so they
+  are read on this computer's clock
+- The tab's title shows the progress of a scan, or that a frame is not saved
 - "Try it without a scanner" replays a recording of a real scan through the
   real driver in five to six seconds, labelled and credited as a recording
 
@@ -404,6 +424,18 @@ writer and the hand-off to the inverter.
 - `scan-session.ts` keeps the open scanner, the running scan and one result
   outside React, so moving to the inverter and back keeps all three. Only one
   full scan is held at a time: 3600 dpi is about 104 MB.
+- `roll-session.ts` sits on top of it for a roll. It keeps a thumbnail and the
+  file handle of each frame, never a second full scan. The card and the next
+  frame number are in `localStorage` (`dorkroom_scan_roll`); the list of frames
+  lasts as long as the tab.
+- `scan-folder.ts` holds a `navigator.locks` lock while it picks a free name and
+  writes, so two tabs never share a file. Without locks it only checks the name.
+- Opening a frame in the inverter rebuilds its name and tags from the card, log
+  and location switch as they are then, not as they were at the scan.
+- `photo-tags.ts` and `tiff.ts` write TIFF 6.0, EXIF 2.31 and GPS tags. Those
+  text tags are 7-bit ASCII, so accents are dropped there, and a description
+  that needs other letters is also stored whole in `UserComment` as Unicode.
+  A date without a time is written as midnight.
 - The hand-off passes the 16-bit samples by reference. The inverter measures,
   picks and previews from a 16-bit linear proxy (a float texture on the GPU),
   and `export-scan.ts` inverts the full scan at 16 bits in bands of rows. Scans

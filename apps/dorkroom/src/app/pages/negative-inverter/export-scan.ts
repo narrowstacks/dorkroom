@@ -91,6 +91,7 @@ export async function exportScan({
         dpi: scan.image.dpi,
         curve: 'srgb',
         description: `Positive from a ${scan.scannerName} scan, sRGB, 16-bit`,
+        tags: scan.tags,
       }),
     ];
     // Each band becomes a blob at once: browsers keep those outside the

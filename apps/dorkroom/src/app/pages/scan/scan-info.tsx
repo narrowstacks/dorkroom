@@ -119,8 +119,16 @@ const NOTES = [
     text: 'Every pixel the scanner sends, 16 bits per channel, with no sharpening or colour changes. Dust removal is a choice, and it is off until you turn it on.',
   },
   {
+    title: 'Scanning a whole roll',
+    text: 'Turn on Scan a whole roll once a scanner is connected. You still move the holder by hand, but each frame is saved and numbered for you. In Chrome and Edge, frames go straight into a folder that you choose, and files already there are never replaced. Elsewhere, each frame is a download.',
+  },
+  {
+    title: 'Details in the files',
+    text: 'The film, camera, ISO, date and notes go into each TIFF as standard tags that photo programs read. Open a film log exported from the Dorkroom iOS app to add the exposure, lens and time of each frame. Locations are left out unless you turn them on.',
+  },
+  {
     title: 'Privacy',
-    text: 'The scanner talks to this tab and nothing else. Scans stay in memory until you save them or close the tab, and nothing is uploaded.',
+    text: 'The scanner talks to this tab and nothing else. Scans stay in memory until you save them or close the tab. What you type about a roll is kept in this browser only, film logs are read here, and nothing is uploaded.',
   },
 ] as const;
 
