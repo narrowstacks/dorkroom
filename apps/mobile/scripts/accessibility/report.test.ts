@@ -49,7 +49,7 @@ describe('the screen list', () => {
   it('finds every screen of the real flow, and no name twice', () => {
     const names = [...baseScreens(), ...extraScreens()].map((s) => s.name);
     expect(names).toContain('01-home');
-    expect(names).toContain('23-not-found');
+    expect(names).toContain('24-not-found');
     expect(names).toContain('26-roll-detail');
     expect(new Set(names).size).toBe(names.length);
   });
