@@ -7,9 +7,10 @@ import { setFrameLocationHandoff } from '@/lib/frame-location-handoff';
 
 interface MeterCaptureControlsProps {
   capture: ReturnType<typeof useMeterCapture>;
-  /** Current aperture / shutter / ISO to record with the captured frame. */
-  aperture: number;
-  shutterSpeed: number;
+  /** Current aperture / shutter / ISO to record with the captured frame. A
+   * solved value is undefined while there is no light reading behind it. */
+  aperture: number | undefined;
+  shutterSpeed: number | undefined;
   iso: number;
   /** Bottom offset (px) for the absolute shutter, clearing the readout/tab bar. */
   bottom: number;
@@ -77,8 +78,12 @@ export function MeterCaptureControls({
               `rollId=${sheet.roll.id}`,
               'source=meter',
               `photo=${fileName}`,
-              `aperture=${taken.aperture}`,
-              `shutter=${taken.shutterSpeed}`,
+              ...(taken.aperture === undefined
+                ? []
+                : [`aperture=${taken.aperture}`]),
+              ...(taken.shutterSpeed === undefined
+                ? []
+                : [`shutter=${taken.shutterSpeed}`]),
               `meteredIso=${taken.iso}`,
               // Always sent, even empty: an empty value means the user cleared it
               // (an absent one would fall back to the roll's last lens and place).

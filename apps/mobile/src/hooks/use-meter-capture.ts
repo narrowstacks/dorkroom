@@ -24,8 +24,8 @@ import { getSaveMeterPhotosToLibrary } from '@/lib/photo-settings';
 import type { FilmRoll, ShotPhoto } from '@/schemas/film-log.schema';
 
 interface CaptureSettings {
-  aperture: number;
-  shutterSpeed: number;
+  aperture: number | undefined;
+  shutterSpeed: number | undefined;
   iso: number;
 }
 
@@ -35,8 +35,8 @@ interface Pending {
   /** The photo's file name, which keys the capture. */
   fileName: string;
   photo: ShotPhoto;
-  aperture: number;
-  shutterSpeed: number;
+  aperture: number | undefined;
+  shutterSpeed: number | undefined;
   iso: number;
 }
 

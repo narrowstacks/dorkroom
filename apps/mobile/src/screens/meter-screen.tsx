@@ -1,6 +1,5 @@
 import { METER_MAX_SHUTTER_SPEED, useLightMeterSolver } from '@dorkroom/logic';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useIsFocused } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -51,6 +50,7 @@ import {
 import { useShutterFlash } from '@/hooks/use-shutter-flash';
 import { useToast } from '@/hooks/use-toast';
 import { useLinkFilmLog } from '@/lib/meter-film-log-link';
+import { meterStatusText } from '@/lib/meter-reading';
 import { getMeterSettings, setMeterSettings } from '@/lib/meter-settings';
 import { meterShutterForLink, reciprocityStep } from '@/lib/next-step';
 import { openToolPath } from '@/lib/open-tool-path';
@@ -189,6 +189,8 @@ interface MeterBottomControlsProps {
   onModeChange: (mode: MeteringMode) => void;
   dragY: ReturnType<typeof useDragOffset>;
   ev: number | null;
+  /** Why there is no EV, when the screen should say so. */
+  evNote: string | null;
   outOfRange: boolean;
   onScrubStart: (target: SelectorTarget, baseIndex: number) => void;
   onScrubEnd: () => void;
@@ -203,6 +205,7 @@ function MeterBottomControls({
   onModeChange,
   dragY,
   ev,
+  evNote,
   outOfRange,
   onScrubStart,
   onScrubEnd,
@@ -236,6 +239,7 @@ function MeterBottomControls({
       <BlurPanel style={styles.resultsPanel}>
         <MeterReadout
           ev={ev}
+          evNote={evNote}
           aperture={fields.aperture}
           shutter={fields.shutter}
           iso={fields.iso}
@@ -260,7 +264,7 @@ export function MeterScreen() {
   const { offset: calibrationOffset, adjust: handleCalibrationChange } =
     useCalibration();
   const meter = useCameraMeter(calibrationOffset);
-  const { hasPermission, requestPermission } = meter;
+  const { access, meterAtPoint, unlock } = meter;
   // Still-photo output for the shutter; kept in a ref so the capture hook reads
   // the latest instance without re-subscribing each render. Force JPEG (the iOS
   // default is HEIC, which Skia's grayscale pass can't decode). Refreshed in an
@@ -275,7 +279,6 @@ export function MeterScreen() {
   const { flashStyle, triggerFlash } = useShutterFlash();
   // Seed the solver from the last persisted locked setting + ISO (read once).
   const initialSettings = useMemo(() => getMeterSettings(), []);
-  const isFocused = useIsFocused();
   // When off, all film-log integration is hidden (clean standalone meter).
   const [linkFilmLog] = useLinkFilmLog();
   // Lock the meter ISO to the active roll's rated EI (default on, tap to unlock);
@@ -327,10 +330,6 @@ export function MeterScreen() {
   // keeps layout updates from triggering re-renders.
   const sizeRef = useRef<{ width: number; height: number } | null>(null);
 
-  useEffect(() => {
-    if (isFocused && !hasPermission) void requestPermission();
-  }, [isFocused, hasPermission, requestPermission]);
-
   // Persist the locked setting (priority + both values) and ISO so they survive
   // tab changes and app restarts.
   useEffect(() => {
@@ -352,16 +351,21 @@ export function MeterScreen() {
   const enterMatrix = useCallback(() => {
     setMeteringMode('matrix');
     setMeterPoint(null);
-    void meter.unlock();
-  }, [meter]);
+    unlock();
+  }, [unlock]);
 
   const enterSpot = useCallback(
     (point: { x: number; y: number }) => {
       setMeteringMode('spot');
       setMeterPoint(point);
-      void meter.meterAtPoint(point);
+      void meterAtPoint(point).then((metered) => {
+        if (metered) return;
+        // Never show a reticle on a point the reading does not come from.
+        enterMatrix();
+        showToast('This camera cannot meter one spot');
+      });
     },
-    [meter]
+    [enterMatrix, meterAtPoint, showToast]
   );
 
   const handleModeChange = useCallback(
@@ -389,21 +393,24 @@ export function MeterScreen() {
     onCustomIso
   );
 
-  if (!meter.hasPermission) {
-    return (
-      <PermissionFallback
-        canRequest={meter.canRequestPermission}
-        onRequest={() => void meter.requestPermission()}
-      />
-    );
-  }
-  if (meter.device == null) {
+  // First, so a phone without a back camera is not asked for access to one.
+  if (access.noCamera) {
     return (
       <View style={styles.center}>
-        <Text style={styles.text}>No camera device available.</Text>
+        <Text style={styles.text}>This device has no back camera.</Text>
       </View>
     );
   }
+  if (!access.hasPermission) {
+    return (
+      <PermissionFallback
+        canRequest={access.canRequestPermission}
+        onRequest={access.requestPermission}
+      />
+    );
+  }
+  // The phone is still listing its cameras.
+  if (!access.device) return <View style={styles.center} />;
 
   const isSpot = meteringMode === 'spot';
 
@@ -455,9 +462,9 @@ export function MeterScreen() {
         <Camera
           ref={meter.cameraRef}
           style={StyleSheet.absoluteFill}
-          device={meter.device}
-          isActive={isFocused}
-          onPreviewStarted={meter.onInitialized}
+          device={access.device}
+          isActive={meter.isActive}
+          onPreviewStarted={meter.onPreviewStarted}
           outputs={[photoOutput]}
         />
       </Pressable>
@@ -509,6 +516,7 @@ export function MeterScreen() {
         onModeChange={handleModeChange}
         dragY={dragY}
         ev={meter.ev}
+        evNote={meterStatusText(meter.status)}
         outOfRange={solver.solution.outOfRange}
         onScrubStart={(target, baseIndex) => setScrub({ target, baseIndex })}
         onScrubEnd={() => setScrub(null)}
@@ -519,8 +527,17 @@ export function MeterScreen() {
           lean; capture state lives in useMeterCapture). */}
       <MeterCaptureControls
         capture={capture}
-        aperture={fields.aperture.value}
-        shutterSpeed={fields.shutter.value}
+        // A solved value without a light reading is not a measurement.
+        aperture={
+          fields.aperture.calculated && meter.ev === null
+            ? undefined
+            : fields.aperture.value
+        }
+        shutterSpeed={
+          fields.shutter.calculated && meter.ev === null
+            ? undefined
+            : fields.shutter.value
+        }
         iso={solver.iso}
         bottom={insets.bottom + TAB_BAR_CLEARANCE + SHUTTER_ABOVE_READOUT}
         showShutter={!scrub && linkFilmLog}
