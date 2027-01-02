@@ -11,8 +11,8 @@ import { createCueAlertQueue } from './cue-alert-queue';
 import type { TimerCue } from './cues';
 
 const SOUNDS = {
-  stage: 'cue-stage.wav',
-  agitate: 'cue-agitate.wav',
+  stage: 'cue_stage.wav',
+  agitate: 'cue_agitate.wav',
 } satisfies Record<TimerCue['kind'], string>;
 
 /** Foregrounded notifications stay quiet: the in-app cues already cover that. */

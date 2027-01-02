@@ -229,6 +229,7 @@ export * from './utils/temperature';
 export * from './utils/text-sanitization';
 export * from './utils/time-at-temperature';
 export * from './utils/time-formatting';
+export * from './utils/mat-units';
 export * from './utils/unit-conversion';
 export * from './utils/url-helpers';
 export * from './utils/volume-conversion';

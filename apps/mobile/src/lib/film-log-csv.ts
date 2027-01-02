@@ -23,6 +23,7 @@
 //   cost is that Excel opened by double-click may misread accented characters;
 //   import the file through Excel's data import dialog (UTF-8) instead.
 import { formatReciprocityTime, formatShutterSpeed } from '@dorkroom/logic';
+import { frameLensName } from '@/lib/camera-lenses';
 import { rollLabel } from '@/lib/film-log-options';
 import {
   formatAccuracyMeters,
@@ -124,9 +125,7 @@ const COLUMNS: Column[] = [
   { header: 'ISO', cell: (_shot, roll) => numberCell(roll.iso) },
   {
     header: 'Lens',
-    // A saved lens's name, else a fixed-lens camera's snapshot (#733).
-    cell: (shot, _roll, names) =>
-      textCell(names.lensName(shot.lensId) ?? shot.fixedLensName),
+    cell: (shot, _roll, names) => textCell(frameLensName(shot, names.lensName)),
   },
   { header: 'Place', cell: (shot) => textCell(shot.place) },
   // Plain decimals, never quoted or guarded: a leading minus is a number here.

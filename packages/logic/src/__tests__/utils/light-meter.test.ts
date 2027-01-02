@@ -6,6 +6,7 @@ import {
 import { calculateEV } from '../../utils/camera-exposure-calculations';
 import {
   evFromCameraReading,
+  evFromSensorExposure,
   smoothEv,
   snapToStandardStop,
 } from '../../utils/light-meter';
@@ -42,6 +43,94 @@ describe('evFromCameraReading', () => {
       evFromCameraReading(1 / 60, 100, 1.8, Number.POSITIVE_INFINITY)
     ).toBeNaN();
   });
+});
+
+// Worked by hand from EV = log2(N^2 / t) - log2(ISO / 100).
+describe('evFromSensorExposure', () => {
+  it('reads f/2, 1/64 s, ISO 100 as EV 8', () => {
+    // N^2 / t = 4 * 64 = 256 = 2^8, and log2(100 / 100) = 0.
+    expect(
+      evFromSensorExposure({
+        exposureTimeNs: 15_625_000,
+        sensitivity: 100,
+        postRawBoost: 100,
+        aperture: 2,
+      })
+    ).toBeCloseTo(8, 9);
+  });
+
+  it('takes two stops off at ISO 400', () => {
+    // 8 - log2(4) = 6.
+    expect(
+      evFromSensorExposure({
+        exposureTimeNs: 15_625_000,
+        sensitivity: 400,
+        postRawBoost: 100,
+        aperture: 2,
+      })
+    ).toBeCloseTo(6, 9);
+  });
+
+  it('counts the boost added after the sensor as ISO', () => {
+    // ISO 200 boosted to 200% is ISO 400: 8 - 2 = 6.
+    expect(
+      evFromSensorExposure({
+        exposureTimeNs: 15_625_000,
+        sensitivity: 200,
+        postRawBoost: 200,
+        aperture: 2,
+      })
+    ).toBeCloseTo(6, 9);
+  });
+
+  it('takes a missing boost as none', () => {
+    expect(
+      evFromSensorExposure({
+        exposureTimeNs: 15_625_000,
+        sensitivity: 100,
+        postRawBoost: null,
+        aperture: 2,
+      })
+    ).toBeCloseTo(8, 9);
+  });
+
+  it('reads a phone in an ordinary room: f/1.8, 1/120 s, ISO 50', () => {
+    // 1.8^2 * 120 = 388.8; log2(388.8) = 8.6029; log2(50 / 100) = -1.
+    expect(
+      evFromSensorExposure({
+        exposureTimeNs: 8_333_333,
+        sensitivity: 50,
+        postRawBoost: 100,
+        aperture: 1.8,
+      })
+    ).toBeCloseTo(9.6029, 3);
+  });
+
+  it('reads sunny 16 (f/16, 1/125 s, ISO 100) as EV 15', () => {
+    // 256 * 125 = 32000; log2(32000) = 14.966.
+    expect(
+      evFromSensorExposure({
+        exposureTimeNs: 8_000_000,
+        sensitivity: 100,
+        postRawBoost: 100,
+        aperture: 16,
+      })
+    ).toBeCloseTo(14.966, 3);
+  });
+
+  it.each(['exposureTimeNs', 'sensitivity', 'aperture'] as const)(
+    'gives no reading without %s',
+    (key) => {
+      const reading = {
+        exposureTimeNs: 15_625_000,
+        sensitivity: 100,
+        postRawBoost: 100,
+        aperture: 2,
+      };
+      expect(evFromSensorExposure({ ...reading, [key]: null })).toBeNaN();
+      expect(evFromSensorExposure({ ...reading, [key]: 0 })).toBeNaN();
+    }
+  );
 });
 
 describe('smoothEv', () => {

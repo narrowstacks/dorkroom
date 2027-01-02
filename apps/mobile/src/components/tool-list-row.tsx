@@ -1,32 +1,42 @@
 import { Pressable, Text } from 'react-native';
+import { AppSymbol } from '@/components/app-symbol';
+import { RowChevron } from '@/components/row-chevron';
 import { toolListRowLabel } from '@/lib/tool-list-row-label';
+import { INK } from '@/theme/ink';
+import { useDimInk } from '@/theme/use-phase-accent';
 
-/** A settings row: a label with an optional trailing value or chevron text. */
+/** What tapping the row does: open a screen, open a web page, or act in place. */
+type RowTarget = 'screen' | 'browser' | 'action';
+
+/** The mark at the row's end; the label says the same in words. */
+function RowMark({ target }: { target: RowTarget }) {
+  const ink = useDimInk(INK.icon);
+  if (target === 'action') return null;
+  if (target === 'screen') return <RowChevron />;
+  return <AppSymbol name="arrow.up.right.square" size={18} tintColor={ink} />;
+}
+
+/** A settings row: a label, and a mark for where a tap goes. */
 export function ToolListRow({
   label,
   onPress,
-  accessoryText,
-  external,
+  target = 'screen',
 }: {
   label: string;
   onPress: () => void;
-  /** Trailing value text; also read out after the label. */
-  accessoryText?: string;
-  /** The row opens a web page: a link, labelled "<label>, opens in the
-   * browser", and its chevron is decoration VoiceOver skips. */
-  external?: boolean;
+  /** `browser` makes the row a link, read as "<label>, opens in the browser". */
+  target?: RowTarget;
 }) {
+  const external = target === 'browser';
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole={external ? 'link' : 'button'}
-      accessibilityLabel={toolListRowLabel(label, accessoryText, external)}
-      className="flex-row items-center justify-between px-4 py-3 active:opacity-60"
+      accessibilityLabel={toolListRowLabel(label, external)}
+      className="min-h-touch flex-row items-center justify-between gap-3 px-4 py-3 active:opacity-60"
     >
-      <Text className="text-base text-white">{label}</Text>
-      {accessoryText === undefined ? null : (
-        <Text className="text-ink-40">{accessoryText}</Text>
-      )}
+      <Text className="shrink text-base text-white">{label}</Text>
+      <RowMark target={target} />
     </Pressable>
   );
 }

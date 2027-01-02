@@ -1,0 +1,43 @@
+# A first start with no network: every calculator and the film log work, and recipes do not crash.
+# Android only. On iOS it still runs, with the network on: the Simulator has no Airplane Mode.
+appId: art.dorkroom.mobile
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - setAirplaneMode: enabled
+- runFlow: make-log.yaml
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'print/exposure?time=10&stops=1'
+      NAME: air-1-exposure
+- assertVisible: 'New time, 20 seconds.*'
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'shoot/reciprocity?film=hp5&time=30s'
+      NAME: air-2-reciprocity
+- assertVisible: 'Adjusted exposure, .*'
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'develop/recipes'
+      NAME: air-3-recipes
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'develop/recipes/timer'
+      NAME: air-4-timer
+- assertVisible: 'Start'
+- stopApp
+- launchApp:
+    stopApp: false
+- runFlow: ../wait-for-app.yaml
+- runFlow: check-log.yaml
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - setAirplaneMode: disabled

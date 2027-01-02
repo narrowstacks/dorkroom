@@ -105,6 +105,7 @@ const fullShot = {
   lensId: 'lens1',
   // Only a fixed-lens frame stores it (without lensId); here to prove it persists.
   fixedLensName: '90mm f/3.5',
+  deletedLensName: 'Planar 80mm',
   back: 'A12 #2',
   notes: 'backlit',
   place: 'Harbor',
@@ -135,6 +136,7 @@ const fullRoll = {
   id: 'r1',
   name: 'Trip',
   cameraId: 'cam1',
+  deletedCameraName: 'Hasselblad 500C/M',
   filmStockId: 'kodak-tri-x',
   filmStockName: 'Kodak Tri-X 400',
   process: 'bw',
@@ -537,6 +539,19 @@ describe('film-log storage', () => {
     expect((await getInfoAsync(photoUri('p2.jpg'))).exists).toBe(false);
   });
 
+  it('keeps a photo file that another frame still refers to', async () => {
+    const shot = await shotWithPhoto('shared.jpg');
+    const [roll] = getRolls();
+    if (!roll) throw new Error('no roll');
+    // The same roll stored twice, as a faulty import leaves it.
+    storage.set(KEYS.rolls, JSON.stringify([roll, roll]));
+    deleteRoll(shot.rollId);
+    expect(getRolls()).toHaveLength(1);
+    expect((await getInfoAsync(photoUri('shared.jpg'))).exists).toBe(true);
+    deleteRoll(getRolls()[0]?.id ?? '');
+    expect((await getInfoAsync(photoUri('shared.jpg'))).exists).toBe(false);
+  });
+
   it('deletes the old file when a shot photo is replaced', async () => {
     const shot = await shotWithPhoto('old.jpg');
     await writePhotoFile('new.jpg');
@@ -598,7 +613,6 @@ describe('roll development record (hydration)', () => {
     const [roll] = getRolls();
     expect(roll?.name).toBe('Renamed');
     expect(roll?.development).toEqual({ ...fullDevelopment, rating: 4 });
-    // It is the parsed value that is written back, so the key is in storage.
     expect(storage.getString(KEYS.rolls)).toContain('"rating":4');
   });
 
@@ -627,15 +641,14 @@ describe('roll development record (hydration)', () => {
     expect(getQuarantined(storage, KEYS.rolls)).toEqual([]);
   });
 
-  it('documents the intended loss: an undated record is gone after the next write', () => {
-    stored([
-      { ...fullRoll, development: { ...fullDevelopment, developedAt: 42 } },
-    ]);
+  it('moves an undated record to the quarantine when its roll is edited', () => {
+    const undated = { ...fullDevelopment, developedAt: 42 };
+    stored([{ ...fullRoll, development: undated }]);
     updateRoll('r1', { name: 'Renamed' });
-    // Neither the roll list nor the quarantine keeps it: the roll decoded,
-    // so only the record (which had no usable date) is lost.
     expect(storage.getString(KEYS.rolls)).not.toContain('Kodak D-76');
-    expect(getQuarantined(storage, KEYS.rolls)).toEqual([]);
+    expect(getQuarantined(storage, KEYS.rolls)).toEqual([
+      JSON.stringify({ id: 'r1', development: undated }),
+    ]);
   });
 
   it('still skips a roll whose other fields are invalid (unchanged behaviour)', () => {

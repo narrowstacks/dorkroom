@@ -1,0 +1,21 @@
+# The camera, the roll and both frames are there.
+appId: art.dorkroom.mobile
+---
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'shoot/film-log/gear'
+      NAME: check-1-gear
+- assertVisible: 'Edit Bessa R'
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'shoot/film-log'
+      NAME: check-2-list
+- assertVisible: 'Pier at dusk, .*Bessa R.*2 frames.*'
+- tapOn: 'Pier at dusk, .*'
+- scrollUntilVisible:
+    element: 'Frame 1, .*Sutro Baths.*'
+- scrollUntilVisible:
+    element: 'Frame 2, .*Ocean Beach.*'
+- takeScreenshot: check-3-roll

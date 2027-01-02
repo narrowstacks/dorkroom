@@ -16,6 +16,14 @@ import { getClientId } from '@/lib/client-id';
  */
 const API_KEY = process.env.EXPO_PUBLIC_DORKROOM_API_KEY;
 
+/**
+ * Where the catalogue is read from. Unset in every store and device build, which
+ * use the public API. The screen-check builds in CI have no key, so they point
+ * this at the website's own read-only proxy instead.
+ */
+const API_BASE_URL =
+  process.env.EXPO_PUBLIC_DORKROOM_API_URL || PUBLIC_API_BASE_URL;
+
 let configured = false;
 
 /**
@@ -28,7 +36,7 @@ export function configureDorkroomApi(): void {
     return;
   }
   configureApiClient({
-    baseUrl: PUBLIC_API_BASE_URL,
+    baseUrl: API_BASE_URL,
     apiKey: API_KEY,
     // Per-install identity, sent as the X-Client-Id header by @dorkroom/api's
     // buildHeaders(), so the shared key's rate limit is applied per device
@@ -41,7 +49,7 @@ export function configureDorkroomApi(): void {
   // Logged in release builds too: a build made without the key (a local EAS
   // build skips the gitignored .env) otherwise fails every API call with only
   // a generic "couldn't load" message on screen.
-  if (!API_KEY) {
+  if (!API_KEY && API_BASE_URL === PUBLIC_API_BASE_URL) {
     console.warn(
       '[dorkroom] EXPO_PUBLIC_DORKROOM_API_KEY is unset: live API requests ' +
         'will be rejected. Set it in apps/mobile/.env for Metro, or as an EAS ' +

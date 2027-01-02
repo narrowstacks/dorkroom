@@ -1,0 +1,18 @@
+# Job 4: a stop up and half a stop down at the enlarger.
+appId: art.dorkroom.mobile
+---
+- launchApp:
+    clearState: true
+- runFlow: ../wait-for-app.yaml
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'print/exposure?time=10&stops=1'
+      NAME: 04-stop-up
+- assertVisible: 'New time, 20 seconds.*'
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'print/exposure?time=16&stops=-0.5'
+      NAME: 04-half-down
+- assertVisible: 'New time, 11\.3\d* seconds.*'

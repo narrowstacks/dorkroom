@@ -1,10 +1,11 @@
 import { Settings } from 'lucide-react-native';
 import { Pressable } from 'react-native';
+import { TOUCH_TARGET } from '@/theme/touch-target';
 import { useSelectedInk } from '@/theme/use-phase-accent';
 
 /**
  * The gear at the end of Home's search row. Home has no native header, so this
- * is how Settings is reached. A 44pt target, white (red under safelight mode).
+ * is how Settings is reached. A full touch target, white (red under safelight mode).
  */
 export function HomeSettingsButton({ onPress }: { onPress: () => void }) {
   const color = useSelectedInk('#ffffff');
@@ -14,7 +15,7 @@ export function HomeSettingsButton({ onPress }: { onPress: () => void }) {
       accessibilityRole="button"
       accessibilityLabel="Settings"
       className="items-center justify-center active:opacity-60"
-      style={{ width: 44, height: 44 }}
+      style={{ width: TOUCH_TARGET, height: TOUCH_TARGET }}
     >
       <Settings size={22} color={color} />
     </Pressable>

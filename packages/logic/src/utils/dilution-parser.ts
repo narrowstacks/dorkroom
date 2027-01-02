@@ -61,7 +61,8 @@ export function isStockDilution(dilution: string): boolean {
  * - "Stock", "1+0": no dilution needed
  *
  * @param dilution - The dilution string from the API
- * @returns Parsed dilution object, or null if unparseable
+ * @returns Parsed dilution object, or null if unparseable or if it has no
+ *   developer in it ("0+10")
  */
 export function parseDilution(dilution: string): DilutionParsed | null {
   const normalized = dilution.trim().toLowerCase();
@@ -82,6 +83,7 @@ export function parseDilution(dilution: string): DilutionParsed | null {
   if (plusMatch) {
     const concentrateParts = parseInt(plusMatch[1], 10);
     const waterParts = parseInt(plusMatch[2], 10);
+    if (concentrateParts === 0) return null;
     return {
       type: 'ratio',
       concentrateParts,
@@ -97,6 +99,7 @@ export function parseDilution(dilution: string): DilutionParsed | null {
   if (colonMatch) {
     const concentrateParts = parseInt(colonMatch[1], 10);
     const waterParts = parseInt(colonMatch[2], 10);
+    if (concentrateParts === 0) return null;
 
     // If water is 0, it's stock
     if (waterParts === 0) {

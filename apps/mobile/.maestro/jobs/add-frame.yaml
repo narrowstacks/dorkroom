@@ -1,0 +1,27 @@
+# Logs one frame at PLACE on the roll in the camera.
+appId: art.dorkroom.mobile
+---
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: ${PATH}
+      NAME: ${NAME}
+- scrollUntilVisible:
+    element:
+      id: 'Place \(optional\)'
+    centerElement: true
+- tapOn:
+    id: 'Place \(optional\)'
+# The form offers the last frame's place again.
+- eraseText: 40
+- inputText: ${PLACE}
+- pressKey: Enter
+# To the end, where the button is clear of the tab bar.
+- swipe:
+    direction: UP
+- swipe:
+    direction: UP
+- tapOn:
+    text: 'Add frame'
+    index: -1
+- waitForAnimationToEnd

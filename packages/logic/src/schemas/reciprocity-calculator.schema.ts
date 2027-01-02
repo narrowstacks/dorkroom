@@ -12,6 +12,7 @@ import {
 } from '../types/reciprocity';
 import { defineCalculatorLink } from '../utils/calculator-url-params';
 import { definePersistedCalculator } from '../utils/persisted-calculator';
+import { parseReciprocityTime } from '../utils/reciprocity-calculations';
 import { reciprocityFactorValidator } from './validators';
 
 /** Field schema for `meteredTime`, shared with localStorage hydration validation. */
@@ -23,10 +24,11 @@ export const reciprocityMeteredTimeSchema = z
     // Check if it matches time format: one or more unit groups (number + optional decimal + optional spaces + unit [s/m/h]) with optional spaces between groups
     // Examples: "30s", "1m30s", "2h", "1.5m", "1,5m", "1h 30m 45s", "1 h 30 m"
     // "," is a decimal separator too, matching parseReciprocityTime (#373).
+    // parseReciprocityTime also refuses a repeated unit ("30s 30s").
     if (
       /^(\d+(?:[.,]\d+)?\s*[smh])(\s*\d+(?:[.,]\d+)?\s*[smh])*$/i.test(trimmed)
     )
-      return true;
+      return parseReciprocityTime(trimmed) !== null;
     // Check if it's a plain number (assume seconds)
     if (/^\d+(?:[.,]\d+)?$/.test(trimmed)) return true;
     return false;

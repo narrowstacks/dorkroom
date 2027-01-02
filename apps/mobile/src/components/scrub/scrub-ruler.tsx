@@ -17,11 +17,12 @@ import { type SharedValue, useDerivedValue } from 'react-native-reanimated';
 import { useSafelight } from '@/components/safelight/safelight-provider';
 import type { RulerTick } from '@/components/scrub/ruler-machine';
 import { INDICATOR_TOP, RULER_METRICS } from '@/components/scrub/ruler-metrics';
+import { INK } from '@/theme/ink';
 import { SAFELIGHT } from '@/theme/safelight';
 
 const MINOR_COLOR = 'rgba(255,255,255,0.2)';
 const MAJOR_COLOR = 'rgba(255,255,255,0.4)';
-const LABEL_COLOR = 'rgba(255,255,255,0.35)';
+const LABEL_COLOR = INK.hint;
 // Safelight mode: the multiply overlay keeps only red, so the ticks take red
 // levels that stay legible rather than a low-alpha white.
 const SAFELIGHT_MINOR = SAFELIGHT.outline;
@@ -40,8 +41,9 @@ const FADE_POSITIONS = [0, 0.1, 0.9, 1];
 let labelFont: SkFont | null | undefined;
 
 /** Skia's iOS font resolver maps `System` to `.AppleSystemUIFont` (SF). It
- * has no name for the rounded face the readouts use, so labels are SF. */
-const LABEL_FAMILY = 'System';
+ * has no name for the rounded face the readouts use, so labels are SF. Android has no family called `System`: `sans-serif` is its
+ * own name for the system face. */
+const LABEL_FAMILIES = ['System', 'sans-serif'] as const;
 
 function measuresDigits(font: SkFont): boolean {
   try {
@@ -52,20 +54,20 @@ function measuresDigits(font: SkFont): boolean {
 }
 
 /** The label face, made on first use (not at import, so tests never touch
- * Skia). If the system family measures nothing, Skia's default family stands
- * in; if that fails too there are no labels. */
+ * Skia): the first family that measures anything. If none does there are no
+ * labels. */
 function getLabelFont(): SkFont | null {
   if (labelFont !== undefined) return labelFont;
   labelFont = null;
-  for (const style of [{ fontFamily: LABEL_FAMILY }, {}]) {
+  for (const fontFamily of LABEL_FAMILIES) {
     try {
-      const font = matchFont({ ...style, fontSize: LABEL_SIZE });
+      const font = matchFont({ fontFamily, fontSize: LABEL_SIZE });
       if (measuresDigits(font)) {
         labelFont = font;
         break;
       }
     } catch {
-      // Try the default family.
+      // Try the next family.
     }
   }
   return labelFont;

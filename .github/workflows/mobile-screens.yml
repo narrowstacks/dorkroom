@@ -1,0 +1,315 @@
+name: Mobile screens
+
+# Builds the app for an Android emulator and an iPhone Simulator, opens every
+# screen, keeps the builds and captures, and runs each system's accessibility
+# checks on every screen. Nothing here is signed for a store
+# and no secret is used: the catalogue comes from the website's read-only proxy.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - claude/project-thread-dsu6sd
+    paths:
+      - 'apps/mobile/**'
+      - 'packages/api/src/**'
+      - 'packages/logic/src/**'
+      - '.github/workflows/mobile-screens.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-screens-${{ github.sha }}
+  cancel-in-progress: false
+
+env:
+  EXPO_PUBLIC_DORKROOM_API_URL: https://dorkroom.art/api
+  EXPO_NO_TELEMETRY: '1'
+  MAESTRO_CLI_NO_ANALYTICS: '1'
+  CI: '1'
+
+jobs:
+  android-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('bun.lock', 'apps/mobile/app.json') }}
+          restore-keys: gradle-
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+      - run: bun install --frozen-lockfile
+      - name: Generate the Android project
+        working-directory: apps/mobile
+        run: bunx expo prebuild --platform android --no-install
+      - name: Build the APK
+        working-directory: apps/mobile/android
+        run: |
+          set -o pipefail
+          ./gradlew :app:assembleRelease --no-daemon --console=plain \
+            -PreactNativeArchitectures=arm64-v8a,x86_64 \
+            -Dorg.gradle.jvmargs='-Xmx6g -XX:MaxMetaspaceSize=1g' 2>&1 | tee /tmp/gradle.log | grep -vE '^(> Task|$)' | tail -150
+      - uses: actions/upload-artifact@v6
+        with:
+          name: dorkroom-android-apk
+          path: apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+
+  # Apart from the build, so a failed flow can be run again in a few minutes.
+  android:
+    needs: android-build
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [screens, jobs, store]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          name: dorkroom-android-apk
+          path: apps/mobile/android/app/build/outputs/apk/release
+      - name: Install Maestro and WebP tools
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: apps/mobile/scripts/install-maestro.sh
+      - name: Allow hardware acceleration for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Drive the app
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          profile: pixel_7
+          cores: 4
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back virtualscene
+          script: bash apps/mobile/scripts/drive-android.sh ${{ matrix.part }}
+      - name: Print captures
+        if: always()
+        run: apps/mobile/scripts/print-captures.sh "$RUNNER_TEMP/captures"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: captures-android-${{ matrix.part }}
+          path: ${{ runner.temp }}/captures
+
+  # Hundreds of cold starts, for crashes that one run of the flows can miss.
+  android-launches:
+    needs: android-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          name: dorkroom-android-apk
+          path: apps/mobile/android/app/build/outputs/apk/release
+      - name: Allow hardware acceleration for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Start the app again and again
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          profile: pixel_7
+          cores: 4
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back virtualscene
+          script: bash apps/mobile/scripts/launch-android.sh 300
+
+  # A separate job, so a finding neither stops nor slows the captures.
+  android-accessibility:
+    needs: android-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v7
+        with:
+          name: dorkroom-android-apk
+          path: apps/mobile/android/app/build/outputs/apk/release
+      - name: Install Maestro and WebP tools
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: apps/mobile/scripts/install-maestro.sh
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          gradle-version: 8.14.3
+          cache-disabled: true
+      - name: Build the audit APK
+        working-directory: apps/mobile/scripts/accessibility/android
+        run: gradle assembleDebug --no-daemon --console=plain
+      - name: Allow hardware acceleration for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Audit every screen
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          profile: pixel_7
+          cores: 4
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back virtualscene
+          script: bash apps/mobile/scripts/accessibility/audit-android.sh
+      - name: Print screens with findings
+        if: always()
+        run: apps/mobile/scripts/print-captures.sh "$RUNNER_TEMP/accessibility-android/failing"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: accessibility-android
+          path: ${{ runner.temp }}/accessibility-android
+
+  ios-build:
+    runs-on: macos-26
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - name: Generate the iOS project
+        working-directory: apps/mobile
+        run: bunx expo prebuild --platform ios
+      - name: Build for the Simulator
+        working-directory: apps/mobile
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -workspace ios/Dorkroom.xcworkspace -scheme Dorkroom \
+            -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            -derivedDataPath ios/build build 2>&1 | tee /tmp/xcodebuild.log | grep -E 'error:|warning: unre|BUILD|ld:|fatal' | tail -80
+      - name: Pack the Simulator app
+        run: ditto -c -k --keepParent apps/mobile/ios/build/Build/Products/Release-iphonesimulator/Dorkroom.app "$RUNNER_TEMP/Dorkroom-simulator.zip"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: dorkroom-ios-simulator
+          path: ${{ runner.temp }}/Dorkroom-simulator.zip
+
+  # Reads the finished builds: permissions, privacy manifests, usage strings,
+  # target API level and 16 KB pages (apps/mobile/scripts/store-rules.json).
+  store-rules:
+    needs: [android-build, ios-build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          name: dorkroom-android-apk
+          path: ${{ runner.temp }}/builds
+      - uses: actions/download-artifact@v7
+        with:
+          name: dorkroom-ios-simulator
+          path: ${{ runner.temp }}/builds
+      - name: Check both builds
+        run: python3 apps/mobile/scripts/check-store-builds.py "$RUNNER_TEMP/builds/app-release.apk" "$RUNNER_TEMP/builds/Dorkroom-simulator.zip"
+
+  ios:
+    needs: ios-build
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [screens, jobs, store]
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          name: dorkroom-ios-simulator
+          path: ${{ runner.temp }}
+      - name: Unpack the Simulator app
+        run: |
+          mkdir -p apps/mobile/ios/build/Build/Products/Release-iphonesimulator
+          ditto -x -k "$RUNNER_TEMP/Dorkroom-simulator.zip" apps/mobile/ios/build/Build/Products/Release-iphonesimulator
+      - name: Install Maestro and WebP tools
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: apps/mobile/scripts/install-maestro.sh
+      - name: Drive the app
+        run: bash apps/mobile/scripts/drive-ios.sh ${{ matrix.part }}
+      - name: Print captures
+        if: always()
+        run: apps/mobile/scripts/print-captures.sh "$RUNNER_TEMP/captures"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: captures-ios-${{ matrix.part }}
+          path: ${{ runner.temp }}/captures
+
+  ios-accessibility:
+    needs: ios-build
+    runs-on: macos-26
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v7
+        with:
+          name: dorkroom-ios-simulator
+          path: ${{ runner.temp }}
+      - name: Unpack the Simulator app
+        run: |
+          mkdir -p apps/mobile/ios/build/Build/Products/Release-iphonesimulator
+          ditto -x -k "$RUNNER_TEMP/Dorkroom-simulator.zip" apps/mobile/ios/build/Build/Products/Release-iphonesimulator
+      - name: Install Maestro and WebP tools
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: apps/mobile/scripts/install-maestro.sh
+      - name: Audit every screen
+        run: bash apps/mobile/scripts/accessibility/audit-ios.sh
+      - name: Print screens with findings
+        if: always()
+        run: apps/mobile/scripts/print-captures.sh "$RUNNER_TEMP/accessibility-ios/failing"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: accessibility-ios
+          path: ${{ runner.temp }}/accessibility-ios

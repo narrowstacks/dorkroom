@@ -1,5 +1,4 @@
 import * as Haptics from 'expo-haptics';
-import { SymbolView } from 'expo-symbols';
 import { useEffect, useRef, useState } from 'react';
 // PanResponder is intentional here: the scrubber deliberately avoids a react-native-gesture-handler dependency, commits the value live on each stop crossing (one re-render per stop, gated by the haptic tick — the smooth glide rides an Animated.Value the overlay wheel binds to, not React state). Migrating to Gesture.Pan() would be an invasive, behavior-changing rewrite of the gesture/animation pipeline for no functional gain. The type-only Animated import is erased at runtime, so there's no UI-thread animation that reanimated would improve.
 /* eslint-disable react-doctor/rn-prefer-reanimated, react-doctor/rn-no-panresponder -- intentional PanResponder + JS Animated pipeline; see note above */
@@ -7,10 +6,12 @@ import {
   type Animated,
   PanResponder,
   StyleSheet,
-  Text,
+  useWindowDimensions,
   View,
   type ViewStyle,
 } from 'react-native';
+import { AppSymbol } from '@/components/app-symbol';
+import { ScalingText } from '@/components/scaling-text';
 /* eslint-enable react-doctor/rn-prefer-reanimated, react-doctor/rn-no-panresponder */
 import { readoutText as MONO } from '@/theme/tokens';
 import {
@@ -18,6 +19,7 @@ import {
   useModeColor,
   useSelectionTint,
 } from '@/theme/use-phase-accent';
+import { stacksReadout } from './meter-layout';
 import { CELL_FILL, METER_MAX_FONT_SCALE, UNDER_ON_PANEL } from './over-video';
 import { adjacentIndex, scrubLandingIndex } from './scrub-math';
 import { roundedStopError, spokenStat } from './stat-speech';
@@ -65,6 +67,8 @@ export interface ScrubField {
 
 interface MeterReadoutProps {
   ev: number | null;
+  /** Said under the values while there is no EV: still reading, or never. */
+  evNote: string | null;
   aperture: ScrubField;
   shutter: ScrubField;
   iso: ScrubField;
@@ -143,32 +147,32 @@ function StatBody({
         },
       ]}
     >
-      <Text
+      <ScalingText
         maxFontSizeMultiplier={METER_MAX_FONT_SCALE}
         // "APERTURE" is wider than its cell at some text sizes; it broke in two.
         numberOfLines={1}
         adjustsFontSizeToFit
-        minimumFontScale={0.7}
+        minimumFontScale={0.5}
         style={[MONO, SHADOW, styles.caption]}
         className="uppercase text-ink-80"
       >
         {caption}
-      </Text>
+      </ScalingText>
       <View style={styles.valueLine}>
-        <Text
+        <ScalingText
           maxFontSizeMultiplier={METER_MAX_FONT_SCALE}
           numberOfLines={1}
           adjustsFontSizeToFit
-          minimumFontScale={0.72}
+          minimumFontScale={0.5}
           style={[MONO, SHADOW, styles.value]}
           className={
             calculated ? 'font-bold text-yellow-300' : 'font-normal text-white'
           }
         >
           {value}
-        </Text>
+        </ScalingText>
       </View>
-      <Text
+      <ScalingText
         maxFontSizeMultiplier={METER_MAX_FONT_SCALE}
         // Over (amber) or under (blue), the same pair as push/pull.
         style={[
@@ -181,7 +185,7 @@ function StatBody({
         className={errorColor ? undefined : 'text-ink-70'}
       >
         {error?.text ?? '+0.0'}
-      </Text>
+      </ScalingText>
       {/* Bottom-right affordance, clear of the big digits. The lock shows only
           when the value is truly locked and can't be scrubbed here — ISO pinned
           to the roll's EI (unlock via the EI pill). Aperture/shutter are
@@ -189,7 +193,7 @@ function StatBody({
           stay scrubbable, so they get the ↔ hint instead. */}
       {hardLocked ? (
         <View style={styles.affordanceCenter}>
-          <SymbolView
+          <AppSymbol
             name="lock.fill"
             size={15}
             tintColor="rgba(255,255,255,0.9)"
@@ -197,13 +201,13 @@ function StatBody({
         </View>
       ) : null}
       {draggable && !disabled ? (
-        <Text
+        <ScalingText
           maxFontSizeMultiplier={METER_MAX_FONT_SCALE}
           style={[MONO, SHADOW, styles.dragHint, styles.affordance]}
           className="text-ink-70"
         >
           ↔
-        </Text>
+        </ScalingText>
       ) : null}
     </View>
   );
@@ -457,6 +461,7 @@ function ValueScrubber({
  */
 export function MeterReadout({
   ev,
+  evNote,
   aperture,
   shutter,
   iso,
@@ -476,22 +481,26 @@ export function MeterReadout({
       ? 'Shutter priority'
       : null;
 
+  // Two by two once the text is large: a pair of stats in each row.
+  const stacked = stacksReadout(useWindowDimensions().fontScale);
   return (
     <View style={{ gap: 8 }}>
       {priorityLabel ? (
-        <Text
+        <ScalingText
           maxFontSizeMultiplier={METER_MAX_FONT_SCALE}
           style={[MONO, SHADOW, styles.priorityLabel]}
           className="uppercase text-ink-80"
         >
           {priorityLabel}
-        </Text>
+        </ScalingText>
       ) : null}
-      <View style={styles.row}>
+      <View style={[styles.row, stacked && styles.rowStacked]}>
         <View
           accessible
-          accessibilityLabel={ev === null ? 'EV, no reading' : `EV ${evLabel}`}
-          style={styles.evSlot}
+          accessibilityLabel={
+            ev === null ? `EV, ${evNote ?? 'no reading'}` : `EV ${evLabel}`
+          }
+          style={stacked ? styles.stackedSlot : styles.evSlot}
         >
           <StatBody caption="EV" value={evLabel} style={styles.evCell} />
         </View>
@@ -501,6 +510,7 @@ export function MeterReadout({
           onScrubStart={(i) => onScrubStart('aperture', i)}
           onScrubEnd={onScrubEnd}
           onTapHint={onTapHint}
+          style={stacked ? styles.stackedSlot : undefined}
         />
         <ValueScrubber
           field={shutter}
@@ -508,7 +518,7 @@ export function MeterReadout({
           onScrubStart={(i) => onScrubStart('shutter', i)}
           onScrubEnd={onScrubEnd}
           onTapHint={onTapHint}
-          style={styles.shutterSlot}
+          style={stacked ? styles.stackedSlot : styles.shutterSlot}
         />
         <ValueScrubber
           field={iso}
@@ -516,10 +526,22 @@ export function MeterReadout({
           onScrubStart={(i) => onScrubStart('iso', i)}
           onScrubEnd={onScrubEnd}
           onTapHint={onTapHint}
+          style={stacked ? styles.stackedSlot : undefined}
         />
       </View>
-      {outOfRange ? (
-        <Text
+      {ev === null && evNote ? (
+        <ScalingText
+          accessibilityLiveRegion="polite"
+          maxFontSizeMultiplier={METER_MAX_FONT_SCALE}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={[MONO, SHADOW]}
+          className="text-center text-xs text-ink-80"
+        >
+          {evNote}
+        </ScalingText>
+      ) : outOfRange ? (
+        <ScalingText
           maxFontSizeMultiplier={METER_MAX_FONT_SCALE}
           style={[MONO, SHADOW]}
           className="text-center text-xs text-amber-400"
@@ -528,7 +550,7 @@ export function MeterReadout({
           {shutter.locked
             ? '⚠ out of range (ƒ/1–ƒ/64)'
             : '⚠ out of range (1/8000s–30s)'}
-        </Text>
+        </ScalingText>
       ) : null}
     </View>
   );
@@ -560,6 +582,14 @@ const styles = StyleSheet.create({
   },
   scrubberSlot: {
     flex: 1,
+    minWidth: 0,
+  },
+  rowStacked: { flexWrap: 'wrap' },
+  // Just under half, so two fit with the gap and each grows to fill its row.
+  stackedSlot: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: '45%',
     minWidth: 0,
   },
   evSlot: { flex: 0.78, minWidth: 0 },

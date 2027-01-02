@@ -169,3 +169,10 @@ export function ladderFontSize(labels: readonly string[]): number {
   if (longest <= 8) return 12;
   return 11;
 }
+
+/** From this text size (the accessibility sizes) the ladder's cells are rows. */
+export const LADDER_STACK_FONT_SCALE = 1.5;
+
+export function stacksLadder(fontScale: number): boolean {
+  return fontScale >= LADDER_STACK_FONT_SCALE;
+}

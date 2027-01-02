@@ -112,15 +112,18 @@ export interface LensChoice {
   name: string;
 }
 
-type RecordedLens = Pick<Shot, 'lensId' | 'fixedLensName'>;
+type RecordedLens = Pick<Shot, 'lensId' | 'fixedLensName' | 'deletedLensName'>;
 
-/** The lens a frame names: its saved lens's name, else its snapshot. */
+/** The lens a frame names: its saved lens's name, else the name that lens had
+ * when it was deleted, else its fixed-lens snapshot. */
 export function frameLensName(
   shot: RecordedLens,
   lensName: (id: string) => string | undefined
 ): string | undefined {
   return (
-    (shot.lensId ? lensName(shot.lensId) : undefined) ?? shot.fixedLensName
+    (shot.lensId
+      ? (lensName(shot.lensId) ?? shot.deletedLensName)
+      : undefined) ?? shot.fixedLensName
   );
 }
 
@@ -141,8 +144,11 @@ export function lensChoices(
   if (recorded?.lensId) {
     const id = recorded.lensId;
     if (!choices.some((choice) => choice.id === id)) {
-      const lens = allLenses.find((candidate) => candidate.id === id);
-      if (lens) choices.push({ id: lens.id, name: lens.name });
+      const name = frameLensName(
+        recorded,
+        () => allLenses.find((candidate) => candidate.id === id)?.name
+      );
+      if (name) choices.push({ id, name });
     }
   } else if (
     recorded?.fixedLensName &&

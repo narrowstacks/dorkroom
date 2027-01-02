@@ -19,6 +19,14 @@ function glassAvailable(): boolean {
 // Stable for the app's lifetime — compute once at import rather than per render.
 const USE_GLASS = glassAvailable();
 
+/** With no glass (Android) the card is close to solid: it sits over photos, the
+ * camera and scrolling rows, and nothing blurs what is behind it. */
+const SOLID = { backgroundColor: 'rgba(28,28,30,0.94)' } as const;
+const SOLID_SAFELIGHT = {
+  backgroundColor: SAFELIGHT.background,
+  borderColor: SAFELIGHT.outline,
+} as const;
+
 interface GlassCardProps {
   children: ReactNode;
   className?: string;
@@ -37,7 +45,7 @@ interface GlassCardProps {
 }
 
 /**
- * A Liquid Glass card on iOS 26; a translucent NativeWind card elsewhere. Glass
+ * A Liquid Glass card on iOS 26; a near-solid dark card elsewhere. Glass
  * is for chrome and for controls floating over media (a photo, the camera, a
  * map, a drawing). Content cards use the flat `Surface` instead.
  */
@@ -69,8 +77,8 @@ export function GlassCard({
   }
   return (
     <View
-      style={style}
-      className={`rounded-2xl border border-edge bg-surface ${padding} ${className ?? ''}`}
+      style={[safelight ? SOLID_SAFELIGHT : SOLID, style]}
+      className={`rounded-2xl border border-edge ${padding} ${className ?? ''}`}
     >
       {children}
     </View>

@@ -1,0 +1,110 @@
+# The store screenshots: a roll with a film and four frames, then one capture of each tool worth showing.
+# The Meter and the Inverter need a real camera and a real negative, so the owner takes those.
+appId: art.dorkroom.mobile
+---
+- launchApp:
+    clearState: true
+- runFlow: ../wait-for-app.yaml
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'shoot/film-log/gear'
+      NAME: seed-gear
+- tapOn: '\+ Add camera'
+- tapOn:
+    id: 'Model'
+- inputText: 'Nikon FM2'
+- pressKey: Enter
+- tapOn:
+    text: 'Add camera'
+    index: -1
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'shoot/film-log/roll-form'
+      NAME: seed-roll-form
+- tapOn:
+    id: 'Roll name \(optional\)'
+- inputText: 'Ocean Beach'
+- pressKey: Enter
+# The film list comes from the network, so a slow one only costs the film's name.
+- tapOn:
+    text: '.*Select a film stock.*'
+    optional: true
+- tapOn:
+    text: 'Search brand or film'
+    optional: true
+- inputText: 'HP5'
+- tapOn:
+    text: '.*Ilford HP5.*'
+    optional: true
+- swipe:
+    direction: UP
+- swipe:
+    direction: UP
+- tapOn: 'Start roll'
+- waitForAnimationToEnd
+- runFlow:
+    file: seed-frame.yaml
+    env:
+      LINK: 'shoot/film-log/shot?aperture=8&shutter=0.004&place=Sutro Baths'
+- runFlow:
+    file: seed-frame.yaml
+    env:
+      LINK: 'shoot/film-log/shot?aperture=5.6&shutter=0.008&place=Lands End'
+- runFlow:
+    file: seed-frame.yaml
+    env:
+      LINK: 'shoot/film-log/shot?aperture=11&shutter=0.008&place=Cliff House'
+- runFlow:
+    file: seed-frame.yaml
+    env:
+      LINK: 'shoot/film-log/shot?aperture=2.8&shutter=0.01667&place=Seal Rocks'
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'shoot/film-log'
+      NAME: seed-list
+- tapOn: 'Ocean Beach, .*'
+- waitForAnimationToEnd
+- takeScreenshot: store-4-film-log
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'develop/recipes?film=ilford-hp5-plus'
+      NAME: store-1-recipes
+- extendedWaitUntil:
+    visible: '.*recipes'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: store-1-recipes
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'develop/recipes/timer'
+      NAME: seed-timer
+- runFlow: ../start-timer.yaml
+- waitForAnimationToEnd
+- takeScreenshot: store-2-timer
+- tapOn: 'Pause'
+- tapOn: 'Reset'
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'print/border?paper=8x10&ratio=3:2&border=0.5'
+      NAME: store-3-border
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'shoot/reciprocity?film=hp5&time=30s'
+      NAME: store-5-reciprocity
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'print/exposure?time=10&stops=1'
+      NAME: store-6-exposure
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'print/mat?outerW=16&outerH=20&top=3&bottom=3 1/2&left=2 3/4&right=2 3/4&artW=11&artH=14&reveal=1/4'
+      NAME: store-7-mat

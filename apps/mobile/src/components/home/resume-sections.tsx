@@ -1,9 +1,10 @@
-import { ChevronRight } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
 import { NavRow } from '@/components/nav-row';
+import { RowChevron } from '@/components/row-chevron';
 import { SectionLabel } from '@/components/section-label';
 import { Surface } from '@/components/surface';
 import { ToolIcon } from '@/components/tool-icon';
+import { useLineLimit } from '@/hooks/use-line-limit';
 import type { EaselSummary } from '@/lib/home/easel-summary';
 import { getTool } from '@/lib/tools';
 
@@ -22,8 +23,6 @@ interface ResumeSectionsProps {
   onOpenRecipe: (id: string) => void;
 }
 
-const chevron = <ChevronRight size={18} color="rgba(255,255,255,0.4)" />;
-
 /** What Home picks up on a later launch: the last easel, tools and recipes. */
 export function ResumeSections({
   easel,
@@ -33,6 +32,7 @@ export function ResumeSections({
   onOpenTool,
   onOpenRecipe,
 }: ResumeSectionsProps) {
+  const lines = useLineLimit(1);
   return (
     <>
       {easel ? (
@@ -59,13 +59,15 @@ export function ResumeSections({
                   onPress={() => onOpenTool(id)}
                   accessibilityRole="button"
                   accessibilityLabel={tool.label}
-                  className="flex-row items-center justify-between px-4 py-3 active:opacity-60"
+                  className="min-h-touch flex-row items-center justify-between gap-3 px-4 py-3 active:opacity-60"
                 >
-                  <View className="flex-row items-center gap-3">
+                  <View className="min-w-0 flex-1 flex-row items-center gap-3">
                     <ToolIcon name={tool.icon} />
-                    <Text className="text-base text-white">{tool.label}</Text>
+                    <Text className="shrink text-base text-white">
+                      {tool.label}
+                    </Text>
                   </View>
-                  {chevron}
+                  <RowChevron />
                 </Pressable>
               );
             })}
@@ -83,17 +85,17 @@ export function ResumeSections({
                 onPress={() => onOpenRecipe(recipe.id)}
                 accessibilityRole="button"
                 accessibilityLabel={`${recipe.title}, ${recipe.detail}`}
-                className="flex-row items-center justify-between gap-3 px-4 py-3 active:opacity-60"
+                className="min-h-touch flex-row items-center justify-between gap-3 px-4 py-3 active:opacity-60"
               >
                 <View className="min-w-0 flex-1 gap-0.5">
-                  <Text className="text-base text-white" numberOfLines={1}>
+                  <Text className="text-base text-white" numberOfLines={lines}>
                     {recipe.title}
                   </Text>
-                  <Text className="text-sm text-ink-50" numberOfLines={1}>
+                  <Text className="text-sm text-ink-50" numberOfLines={lines}>
                     {recipe.detail}
                   </Text>
                 </View>
-                {chevron}
+                <RowChevron />
               </Pressable>
             ))}
           </Surface>

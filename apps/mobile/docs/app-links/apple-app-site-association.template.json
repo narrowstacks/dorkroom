@@ -1,0 +1,35 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["REPLACE_WITH_APPLE_TEAM_ID.art.dorkroom.mobile"],
+        "components": [
+          {
+            "/": "/border"
+          },
+          {
+            "/": "/stops"
+          },
+          {
+            "/": "/resize"
+          },
+          {
+            "/": "/lenses"
+          },
+          {
+            "/": "/mat"
+          },
+          {
+            "/": "/reciprocity"
+          },
+          {
+            "/": "/exposure"
+          },
+          {
+            "/": "/negative-inverter"
+          }
+        ]
+      }
+    ]
+  }
+}

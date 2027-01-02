@@ -78,7 +78,7 @@ function Tile({ item }: { item: FavoritesBarItem }) {
       accessibilityRole="button"
       accessibilityLabel={favoritesBarItemLabel(item)}
       accessibilityHint={favoritesBarItemHint(item)}
-      className="min-h-11 flex-row items-center gap-2 rounded-2xl px-3 py-2 active:opacity-60"
+      className="min-h-touch flex-row items-center gap-2 rounded-2xl px-3 py-2 active:opacity-60"
     >
       {glyph}
       <Text

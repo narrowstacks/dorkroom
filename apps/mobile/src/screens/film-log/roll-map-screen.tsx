@@ -1,29 +1,26 @@
-// A roll's located frames on Apple Maps, with the same frames as a list below
-// for VoiceOver and for anyone who would rather read than pan. The route takes
+// A roll's located frames on a map (`FrameMap`: Apple Maps, or a drawing to
+// scale on Android), with the same frames as a list below for screen readers
+// and for anyone who would rather read than pan. The route takes
 // only the roll id; coordinates are read from the film log here and go nowhere
 // but the map view and the list.
 //
-// Opening the map makes MapKit fetch tiles from Apple for the region in view.
+// On iOS, opening the map makes MapKit fetch tiles from Apple for the region in view.
 // The app itself sends no coordinates anywhere. The map never shows the user's
 // own location, so it asks for no permission.
-import type { AppleMaps } from 'expo-maps';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import {
-  type ReactNode,
-  type RefObject,
-  useCallback,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
 import {
   FlatList,
+  Platform,
   Pressable,
   Text,
   useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FrameMap } from '@/components/film-log/frame-map';
+import type { FrameMapHandle } from '@/components/film-log/frame-map-props';
+import { OpenInMaps } from '@/components/film-log/open-in-maps';
 import { GradientBackground } from '@/components/gradient-background';
 import { NeutralButton } from '@/components/neutral-button';
 import { useSafelight } from '@/components/safelight/safelight-provider';
@@ -32,6 +29,7 @@ import { Surface } from '@/components/surface';
 import { groupRowClassName } from '@/components/surface-style';
 import { useRoll } from '@/hooks/use-film-log';
 import { useHeaderClearance } from '@/hooks/use-header-clearance';
+import { useKeyboardOffset } from '@/hooks/use-keyboard-offset';
 import {
   type FramePoint,
   framePoints,
@@ -41,14 +39,9 @@ import {
   locatedFrameTitle,
   selectedPoint,
 } from '@/lib/frame-map-items';
-import {
-  type AppleMapsApi,
-  frameMapView,
-  loadAppleMaps,
-  MAP_NEEDS_BUILD,
-} from '@/lib/frame-map-native';
-import { type FrameMapCamera, frameMapCamera } from '@/lib/frame-map-region';
+import { frameMapView, MAP_NEEDS_BUILD } from '@/lib/frame-map-native';
 import { frameNumberLabel } from '@/lib/frame-row-text';
+import { hasRollMap, ROLL_MAP_DIMS } from '@/lib/roll-map-support';
 import { usePhaseHue } from '@/theme/use-phase-accent';
 
 /** The map's share of the window height, and its bounds in points. The map
@@ -64,7 +57,7 @@ const CARD_MIN_FRAMES_HEIGHT = 96;
 /** The card's vertical padding (`compact`) plus the gap under its header. */
 const CARD_CHROME = 12 * 2 + 12;
 const HEADER_MAX_FONT_SCALE = 2;
-/** A header at twice its size, the chrome and the minimum frames height. */
+/** A header at twice its size (taller than Close's touch target), the chrome and the minimum frames height. */
 const CARD_MIN_HEIGHT = 56 + CARD_CHROME + CARD_MIN_FRAMES_HEIGHT;
 /** Space between the map and the card, and under the card. */
 const GAP = 12;
@@ -83,71 +76,8 @@ function mapHeightFor(windowHeight: number, top: number, bottom: number) {
   return Math.max(MAP_FLOOR_HEIGHT, Math.min(preferred, leaveForCard));
 }
 
-type MapRef = RefObject<AppleMaps.MapView | null>;
-
-/** Clears the map's own marker selection. The view method is an async native
- * call; a rejection is ignored rather than left unhandled. */
-function clearNativeSelection(mapRef: MapRef): void {
-  Promise.resolve(mapRef.current?.selectMarker(undefined)).catch(() => {});
-}
-
 function openFrame(rollId: string, shotId: string) {
   router.push(`/shoot/film-log/shot?rollId=${rollId}&shotId=${shotId}`);
-}
-
-interface FrameMapProps {
-  maps: AppleMapsApi;
-  camera: FrameMapCamera;
-  points: readonly FramePoint[];
-  height: number;
-  tint: string;
-  onSelect: (pointId: string) => void;
-  mapRef: MapRef;
-}
-
-// One marker per point: expo-maps resolves a tapped marker by `MKMapItem`
-// equality, so frames at one spot share a pin (see `framePoints`).
-function FrameMap({
-  maps,
-  camera,
-  points,
-  height,
-  tint,
-  onSelect,
-  mapRef,
-}: FrameMapProps) {
-  const markers = useMemo(
-    () =>
-      points.map((point) => ({
-        id: point.id,
-        coordinates: { latitude: point.latitude, longitude: point.longitude },
-        monogram: point.monogram,
-        title: point.title,
-        tintColor: tint,
-      })),
-    [points, tint]
-  );
-  return (
-    <View
-      className="overflow-hidden rounded-2xl border-hw border-line"
-      style={{ height }}
-    >
-      <maps.View
-        ref={mapRef}
-        style={{ flex: 1 }}
-        cameraPosition={camera}
-        markers={markers}
-        colorScheme={maps.MapColorScheme.DARK}
-        // Off on purpose: the location button and dot would ask for (or use)
-        // the location permission, and POI selection is not what this is for.
-        uiSettings={{ myLocationButtonEnabled: false }}
-        properties={{ isMyLocationEnabled: false, selectionEnabled: false }}
-        onMarkerClick={(marker) => {
-          if (marker.id) onSelect(marker.id);
-        }}
-      />
-    </View>
-  );
 }
 
 function Notice({ children }: { children: ReactNode }) {
@@ -189,6 +119,7 @@ function PointFrame({ frame, showNumber, onOpen }: PointFrameProps) {
         onPress={() => onOpen(frame.shotId)}
         accessibilityLabel={`Edit frame ${frame.frameNumber}`}
       />
+      <OpenInMaps frame={frame} />
     </View>
   );
 }
@@ -234,7 +165,7 @@ function SelectedPoint({
           onPress={onClose}
           accessibilityRole="button"
           accessibilityLabel="Close"
-          hitSlop={12}
+          className="min-h-touch min-w-touch items-end justify-center"
         >
           <Text
             className="text-base text-ink-70"
@@ -262,25 +193,24 @@ export function RollMapScreen() {
   const roll = useRoll(rollId);
   const [showInSafelight, setShowInSafelight] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const mapRef = useRef<AppleMaps.MapView>(null);
-  // The map keeps its own selection: clear it too, or tapping the same pin
-  // again changes nothing natively and sends no event (seen on the Simulator).
+  const mapRef = useRef<FrameMapHandle>(null);
+  // The map may keep a selection of its own: clear it too.
   // The screen never moves the camera after the opening fit, and the map
   // never changes size, so a tapped pin stays where it is.
   const clearSelection = useCallback(() => {
     setSelectedId(null);
-    clearNativeSelection(mapRef);
+    mapRef.current?.clearSelection();
   }, []);
   const top = useHeaderClearance(12);
   const { height: windowHeight } = useWindowDimensions();
-  // Inside a tab, the bottom inset includes the tab bar.
+  // Inside a tab, the bottom inset includes the tab bar on iOS. On Android the
+  // screen ends above the bar, which the offset counts.
   const insets = useSafeAreaInsets();
+  const bottom = insets.bottom + useKeyboardOffset();
 
   const frames = useMemo(() => locatedFrames(roll?.shots ?? []), [roll]);
   const points = useMemo(() => framePoints(frames), [frames]);
-  const camera = useMemo(() => frameMapCamera(frames), [frames]);
-  const maps = loadAppleMaps();
-  const mapHeight = mapHeightFor(windowHeight, top, insets.bottom);
+  const mapHeight = mapHeightFor(windowHeight, top, bottom);
 
   // A selected point can vanish while the map is under the shot form (its
   // last frame deleted or moved). The card then has nothing to show; clear the
@@ -309,9 +239,9 @@ export function RollMapScreen() {
         accessibilityHint="Opens the frame"
         className={`${groupRowClassName(index, frames.length)} active:opacity-70`}
       >
-        <View className="flex-row items-center gap-3 px-4 py-3">
+        <View className="min-h-touch flex-row items-center gap-3 px-4 py-3">
           <Text
-            className="w-12 text-lg font-semibold tabular-nums"
+            className="min-w-[42px] text-lg font-semibold tabular-nums"
             style={{ color: hue }}
           >
             {/* The roll page's edge number, "07". */}
@@ -342,7 +272,7 @@ export function RollMapScreen() {
     );
   }
 
-  const cardRoom = windowHeight - top - mapHeight - insets.bottom - 2 * GAP;
+  const cardRoom = windowHeight - top - mapHeight - bottom - 2 * GAP;
   const unlocated = roll.shots.length - frames.length;
 
   // The map is pinned above the list; a notice in its place scrolls with the
@@ -350,9 +280,9 @@ export function RollMapScreen() {
   let notice: ReactNode = null;
   let map: ReactNode = null;
   const view = frameMapView({
-    hasLocations: camera !== null,
-    hasMap: maps !== null,
-    safelight,
+    hasLocations: frames.length > 0,
+    hasMap: hasRollMap(),
+    safelight: safelight && !ROLL_MAP_DIMS,
     showInSafelight,
   });
   if (view === 'no-locations') {
@@ -388,16 +318,16 @@ export function RollMapScreen() {
         />
       </Notice>
     );
-  } else if (maps && camera) {
+  } else {
     map = (
       <FrameMap
-        maps={maps}
-        camera={camera}
+        frames={frames}
         points={points}
+        selectedId={selectedId}
         height={mapHeight}
         tint={hue}
         onSelect={setSelectedId}
-        mapRef={mapRef}
+        ref={mapRef}
       />
     );
   }
@@ -425,6 +355,9 @@ export function RollMapScreen() {
       {selected && map ? null : (
         <FlatList
           className="flex-1"
+          // With no map above it the list starts at the top of the screen, and
+          // only iOS insets it for the header.
+          style={Platform.OS === 'android' && !map ? { marginTop: top } : null}
           contentInsetAdjustmentBehavior="automatic"
           contentContainerStyle={{ padding: 16 }}
           data={frames}

@@ -1,4 +1,8 @@
-import type { MatDimensionRow, UseMatCalculatorReturn } from '@dorkroom/logic';
+import type {
+  MatDimensionRow,
+  MeasurementUnit,
+  UseMatCalculatorReturn,
+} from '@dorkroom/logic';
 
 type WarningInput = Pick<
   UseMatCalculatorReturn,
@@ -36,13 +40,16 @@ export function buildMobileMatDimensionRows(
   );
 }
 
-export function buildMatWarnings(calc: WarningInput): string[] {
+export function buildMatWarnings(
+  calc: WarningInput,
+  unit: MeasurementUnit
+): string[] {
   const warnings: string[] = [];
   if (!calc.valid) {
     warnings.push(
       calc.revealValid
         ? 'Check inputs. The outer mat must be positive and the borders must leave a window larger than zero on both axes.'
-        : 'Check the reveal. Enter a measurement such as 1/8 or 0.125, or leave it empty for no reveal.'
+        : `Check the reveal. Enter a measurement such as ${unit === 'metric' ? '0.3' : '1/8 or 0.125'}, or leave it empty for no reveal.`
     );
   }
   if (calc.hasRevealMismatch) {

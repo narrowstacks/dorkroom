@@ -11,7 +11,15 @@ import { describe, expect, it } from 'vitest';
 
 interface AppConfig {
   expo: {
-    ios: { deploymentTarget?: string };
+    ios: {
+      deploymentTarget?: string;
+      privacyManifests: {
+        NSPrivacyAccessedAPITypes: Array<{
+          NSPrivacyAccessedAPIType: string;
+          NSPrivacyAccessedAPITypeReasons: string[];
+        }>;
+      };
+    };
     plugins: Array<string | [string, object]>;
   };
 }
@@ -38,6 +46,23 @@ describe('app.json plugin order', () => {
     );
     expect(entry).toBeDefined();
     expect(JSON.stringify(entry)).toContain('"enablePushNotifications":false');
+  });
+});
+
+describe('the privacy manifest', () => {
+  it("declares both UserDefaults uses: the app's own and the App Group's", () => {
+    // The App Group suite (`modules/dorkroom-shared`, expo-widgets) needs its
+    // own reason; CA92.1 covers only defaults private to the app.
+    const defaults =
+      config.expo.ios.privacyManifests.NSPrivacyAccessedAPITypes.find(
+        (entry) =>
+          entry.NSPrivacyAccessedAPIType ===
+          'NSPrivacyAccessedAPICategoryUserDefaults'
+      );
+    expect(defaults?.NSPrivacyAccessedAPITypeReasons).toEqual([
+      'CA92.1',
+      '1C8F.1',
+    ]);
   });
 });
 
@@ -80,5 +105,15 @@ describe('Control Center controls', () => {
     expect(match?.[1]).toBeDefined();
     expect(config.expo.ios.deploymentTarget).toBe(match?.[1]);
     expect(Number(config.expo.ios.deploymentTarget)).toBeGreaterThanOrEqual(18);
+  });
+});
+
+describe('background audio', () => {
+  it('stays off: beeps play only while the app is open', () => {
+    // On iOS it is a background mode Apple asks about; on Android a service.
+    const audio = config.expo.plugins.find(
+      (p) => Array.isArray(p) && nameOf(p) === 'expo-audio'
+    );
+    expect(JSON.stringify(audio)).toContain('"enableBackgroundPlayback":false');
   });
 });

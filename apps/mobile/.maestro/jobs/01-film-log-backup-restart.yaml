@@ -1,0 +1,56 @@
+# A camera, a roll and two frames; a backup; the app killed and started again; all still there.
+appId: art.dorkroom.mobile
+---
+- runFlow: make-log.yaml
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'shoot/film-log/backup'
+      NAME: backup-1-ready
+- assertVisible: 'Rolls.*'
+- assertVisible: 'Frames.*'
+- scrollUntilVisible:
+    element: 'Not in the backup: .*'
+- tapOn:
+    text: 'Back up'
+    index: -1
+- waitForAnimationToEnd
+- takeScreenshot: backup-2-share-sheet
+# On iOS the system's share sheet opens by itself. Close it.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: 'Close|Cancel'
+          optional: true
+      # The sheet arrives blank and then shrinks, so pull it down until it goes.
+      - repeat:
+          times: 4
+          while:
+            notVisible: 'Backup ready, .*'
+          commands:
+            - swipe:
+                start: 50%, 62%
+                end: 50%, 98%
+                duration: 300
+            - waitForAnimationToEnd:
+                timeout: 3000
+- extendedWaitUntil:
+    visible: 'Backup ready, .*'
+    timeout: 15000
+- assertVisible: 'Share backup'
+- takeScreenshot: backup-3-done
+- stopApp
+- launchApp:
+    stopApp: false
+- runFlow: ../wait-for-app.yaml
+- runFlow: check-log.yaml
+# Nothing was restored, so there is nothing to undo.
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'shoot/film-log/restore'
+      NAME: backup-4-restore
+- assertVisible: 'Choose backup file'
+- assertNotVisible: 'Undo last restore'

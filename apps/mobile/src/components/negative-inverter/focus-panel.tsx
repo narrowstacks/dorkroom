@@ -1,7 +1,7 @@
-import Slider from '@react-native-community/slider';
 import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
+import { AppSlider } from '@/components/app-slider';
 import { GlassCard } from '@/components/glass-card';
 import type { LiveFocus } from '@/hooks/use-live-inverter';
 import { EditorButton } from './editor-button';
@@ -41,8 +41,8 @@ export function FocusPanel({
   return (
     <GlassCard compact style={{ flexGrow: 1 }} className="flex-1 gap-1">
       <View className="flex-row items-center gap-2">
-        <Slider
-          style={{ flex: 1, height: 44 }}
+        <AppSlider
+          grow
           minimumValue={0}
           maximumValue={1}
           step={0.005}
@@ -57,21 +57,22 @@ export function FocusPanel({
             onLens(v, true);
           }}
           minimumTrackTintColor={manual ? FOCUS_COLOR : 'rgba(255,255,255,0.5)'}
-          maximumTrackTintColor="rgba(255,255,255,0.2)"
-          thumbTintColor="#f5f5f4"
           accessibilityLabel="Manual focus"
           accessibilityValue={{ text: readout }}
           accessibilityHint="Slide toward near or far to lock the focus"
         />
-        <Text
-          maxFontSizeMultiplier={CHROME_TEXT_SCALE}
-          className="min-w-14 text-right text-base font-semibold text-white"
-          style={{ fontVariant: ['tabular-nums'] }}
-          importantForAccessibility="no"
-          accessibilityElementsHidden
-        >
-          {readout}
-        </Text>
+        {/* The minimum width is on a view: see `OptionRow`. */}
+        <View className="min-w-14">
+          <Text
+            maxFontSizeMultiplier={CHROME_TEXT_SCALE}
+            className="text-right text-base font-semibold text-white"
+            style={{ fontVariant: ['tabular-nums'] }}
+            importantForAccessibility="no"
+            accessibilityElementsHidden
+          >
+            {readout}
+          </Text>
+        </View>
       </View>
       {compact ? null : (
         <View

@@ -104,11 +104,34 @@ export function cameraUsesBacks(camera: Camera | undefined): boolean {
   );
 }
 
-/** What a roll is called in lists and pickers: its name, else its film. */
+/**
+ * The holder or back a roll form stores. `formBack` counts only when the picked
+ * camera uses backs, because only then does the form show it. Otherwise the roll
+ * keeps the one it had (its camera may have been deleted), unless the user moved
+ * it from one saved camera to another that has no backs.
+ */
+export function rollFormBack(input: {
+  cameras: readonly Camera[];
+  cameraId: string;
+  formBack: string | undefined;
+  existing: Pick<FilmRoll, 'cameraId' | 'back'> | undefined;
+}): string | undefined {
+  const { cameras, cameraId, formBack, existing } = input;
+  if (cameraUsesBacks(cameras.find((c) => c.id === cameraId))) return formBack;
+  const moved =
+    existing !== undefined &&
+    existing.cameraId !== cameraId &&
+    cameras.some((c) => c.id === existing.cameraId);
+  return moved ? undefined : existing?.back;
+}
+
+/** What a roll is called everywhere: its name, else its film, else "Roll". Never
+ * blank. */
 export function rollLabel(
   roll: Pick<FilmRoll, 'name' | 'filmStockName'>
 ): string {
-  return roll.name?.trim() ? roll.name : (roll.filmStockName ?? 'Roll');
+  if (roll.name?.trim()) return roll.name;
+  return roll.filmStockName?.trim() ? roll.filmStockName : 'Roll';
 }
 
 /** "1 frame", "24 frames": the word the Film Log, roll page, hubs and Save to
@@ -156,4 +179,9 @@ export function rollSubtitle(
 ): string {
   const film = roll.name?.trim() ? roll.filmStockName : undefined;
   return joinFacts([film, frameCountDisplay(roll.shots.length)]);
+}
+
+/** The roll form's title: it adds a roll unless it was opened with one. */
+export function rollFormTitle(params: { rollId?: string } | undefined): string {
+  return params?.rollId ? 'Edit roll' : 'New roll';
 }

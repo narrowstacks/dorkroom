@@ -1,5 +1,6 @@
 import {
   EXPOSURE_TIME_MIN_SECONDS,
+  parseDecimalInput,
   parseReciprocityTime,
   RECIPROCITY_FACTOR_MAX,
   RECIPROCITY_FACTOR_MIN,
@@ -21,8 +22,10 @@ import { adaptiveTimeStep } from '@/components/scrub/scrub-value';
 import { SectionLabel } from '@/components/section-label';
 import { ShareButton } from '@/components/share-button';
 import { Surface } from '@/components/surface';
+import { useAnnounceResult } from '@/hooks/use-announce-result';
 import { useLinkOverrides } from '@/hooks/use-link-overrides';
 import { useTimerRunActive } from '@/hooks/use-timer-run-active';
+import { reciprocityAnnouncement } from '@/lib/announce-result';
 import { readingFromValues } from '@/lib/log-frame';
 import { exposureTimerStep } from '@/lib/next-step';
 import { openToolPath } from '@/lib/open-tool-path';
@@ -100,6 +103,15 @@ function ReciprocityScreenBody({ overrides }: ReciprocityScreenBodyProps) {
   const parsedTime = parseReciprocityTime(meteredTime);
   // Zero parses but cannot be calculated, so it is not a result either.
   const valid = parsedTime !== null && parsedTime > 0 && calculation !== null;
+  // A custom factor that does not parse is calculated as "no correction", which
+  // is not a result to read out while it is being typed.
+  const factorValid =
+    filmType !== 'custom' || parseDecimalInput(customFactor) > 0;
+  useAnnounceResult(
+    valid && factorValid && calculation
+      ? reciprocityAnnouncement(calculation.adjustedTime, formatTime)
+      : null
+  );
   const readout =
     valid && calculation ? (
       <Readout
@@ -183,6 +195,7 @@ function ReciprocityScreenBody({ overrides }: ReciprocityScreenBodyProps) {
         <PresetChipRow
           accent="yellow"
           options={exposurePresets.map((n) => ({ label: `${n}s`, value: n }))}
+          value={parsedTime ?? undefined}
           onSelect={(n) => setMeteredTime(`${n}s`)}
         />
       </View>

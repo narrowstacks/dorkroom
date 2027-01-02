@@ -25,6 +25,28 @@ describe('parseReciprocityTime', () => {
     expect(parseReciprocityTime('1,5h 30m')).toBe(7200);
   });
 
+  it('reads units written as words, in any order', () => {
+    expect(parseReciprocityTime('1 hour 30 minutes')).toBe(5400);
+    expect(parseReciprocityTime('2 min 5 sec')).toBe(125);
+    expect(parseReciprocityTime('1 HR')).toBe(3600);
+    expect(parseReciprocityTime('30s 2m')).toBe(150);
+    expect(parseReciprocityTime(' 1h30m45s ')).toBe(5445);
+  });
+
+  it.each([
+    ['a minus before a unit', '-30s'],
+    ['a minus inside', '2m -30s'],
+    ['digits after the last unit', '1m30'],
+    ['a repeated unit', '30s 30s'],
+    ['a repeated unit in words', '1m 2 minutes'],
+    ['text before', 'about 30s'],
+    ['text after', '30s or so'],
+    ['two separators', '1,5,2s'],
+    ['milliseconds', '500ms'],
+  ])('returns null for %s rather than part of the text', (_name, text) => {
+    expect(parseReciprocityTime(text)).toBeNull();
+  });
+
   it('returns null for invalid or empty input', () => {
     expect(parseReciprocityTime('abc')).toBeNull();
     expect(parseReciprocityTime('')).toBeNull();
@@ -69,10 +91,12 @@ describe('formatReciprocityTime', () => {
       expect(formatReciprocityTime(7199.99)).toBe('2h');
     });
 
-    it('keeps truncating leftover seconds in the hours branch away from boundaries', () => {
-      // Pre-existing behavior preserved: sub-minute leftovers in the hours
-      // branch are dropped, not rounded (3661s is 1h 1m 1s -> "1h 1m").
-      expect(formatReciprocityTime(3661)).toBe('1h 1m');
+    it('keeps the seconds of a time over an hour, to the whole second', () => {
+      expect(formatReciprocityTime(3661)).toBe('1h 1m 1s');
+      expect(formatReciprocityTime(3605)).toBe('1h 5s');
+      expect(formatReciprocityTime(5400)).toBe('1h 30m');
+      expect(formatReciprocityTime(3719.6)).toBe('1h 2m');
+      expect(parseReciprocityTime(formatReciprocityTime(45296))).toBe(45296);
     });
   });
 });

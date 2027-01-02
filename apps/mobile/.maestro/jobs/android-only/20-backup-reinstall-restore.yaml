@@ -1,0 +1,88 @@
+# The whole round trip: a log, a backup saved to a folder, the app's data wiped, the backup restored, then undone.
+# Before it, on the emulator: adb shell mkdir -p /sdcard/Documents/dorkroom-ci && adb shell rm -f '/sdcard/Documents/dorkroom-ci/*'
+# The folder and file pickers are Android's own, so their words are the least certain part of these flows.
+appId: art.dorkroom.mobile
+---
+- runFlow: ../make-log.yaml
+- runFlow:
+    file: ../../open.yaml
+    env:
+      PATH: 'shoot/film-log/backup'
+      NAME: trip-1-ready
+- scrollUntilVisible:
+    element: 'Not in the backup: .*'
+- tapOn:
+    text: 'Back up'
+    index: -1
+- extendedWaitUntil:
+    visible: 'Backup ready, .*'
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Save to a folder'
+- tapOn: 'Save to a folder'
+- waitForAnimationToEnd
+- takeScreenshot: trip-2-folder-picker
+- tapOn: 'Documents'
+- tapOn: 'dorkroom-ci'
+- tapOn: 'Use this folder'
+- tapOn: 'Allow'
+- extendedWaitUntil:
+    visible: 'Backup saved in .*'
+    timeout: 15000
+- assertNotVisible: 'Backup ready, .*'
+- takeScreenshot: trip-2b-saved
+- launchApp:
+    clearState: true
+- runFlow: ../../wait-for-app.yaml
+- runFlow:
+    file: ../../open.yaml
+    env:
+      PATH: 'shoot/film-log'
+      NAME: trip-3-empty
+- scrollUntilVisible:
+    element: 'Restore a backup'
+- tapOn: 'Restore a backup'
+- tapOn: 'Choose backup file'
+- waitForAnimationToEnd
+- takeScreenshot: trip-4-file-picker
+# The picker opens in the folder used last, and cuts a long name short.
+- runFlow:
+    when:
+      notVisible: 'dorkroom-film-l.*'
+    commands:
+      - tapOn: 'Documents'
+      - tapOn: 'dorkroom-ci'
+- tapOn: 'dorkroom-film-l.*'
+- extendedWaitUntil:
+    visible: 'Merge into film log|Replace film log'
+    timeout: 20000
+- takeScreenshot: trip-5-summary
+- scrollUntilVisible:
+    element: 'Merge into film log'
+- tapOn: 'Merge into film log'
+- extendedWaitUntil:
+    visible: '1 roll restored\.'
+    timeout: 20000
+- stopApp
+- launchApp:
+    stopApp: false
+- runFlow: ../../wait-for-app.yaml
+- runFlow: ../check-log.yaml
+- runFlow:
+    file: ../../open.yaml
+    env:
+      PATH: 'shoot/film-log/restore'
+      NAME: trip-6-undo
+- scrollUntilVisible:
+    element: 'Undo last restore'
+- tapOn: 'Undo last restore'
+- tapOn: 'Undo'
+- extendedWaitUntil:
+    visible: 'The last restore was undone\.'
+    timeout: 15000
+- runFlow:
+    file: ../../open.yaml
+    env:
+      PATH: 'shoot/film-log'
+      NAME: trip-7-empty-again
+- assertVisible: 'Load a roll'

@@ -1,9 +1,10 @@
-import { type SFSymbol, SymbolView } from 'expo-symbols';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { AppSymbol } from '@/components/app-symbol';
 import { LabeledGroup } from '@/components/labeled-group';
 import { Screen } from '@/components/screen';
 import { Surface } from '@/components/surface';
 import { ToolIcon } from '@/components/tool-icon';
+import { isLargeTextScale } from '@/lib/dynamic-type';
 import { favoritesEditorSections, MAX_FAVORITES } from '@/lib/favorites';
 import {
   addFavoriteTool,
@@ -14,22 +15,19 @@ import {
 import type { Tool } from '@/lib/tools';
 import { PHASE_ACCENT } from '@/theme/accents';
 import { PhaseProvider } from '@/theme/phase-context';
-import { SAFELIGHT } from '@/theme/safelight';
-import {
-  useAccentColor,
-  useDimInk,
-  useModeColor,
-} from '@/theme/use-phase-accent';
+import type { AppSymbolName } from '@/theme/symbols';
+import { TOUCH_TARGET } from '@/theme/touch-target';
+import { useAccentColor, useDimInk } from '@/theme/use-phase-accent';
 
 interface IconButtonProps {
-  symbol: SFSymbol;
+  symbol: AppSymbolName;
   label: string;
   onPress: () => void;
   disabled?: boolean;
   color: string;
 }
 
-/** A 44pt glyph button at the end of a row. */
+/** A full-size glyph button at the end of a row. */
 function IconButton({
   symbol,
   label,
@@ -45,17 +43,23 @@ function IconButton({
       accessibilityLabel={label}
       accessibilityState={{ disabled }}
       className={`items-center justify-center active:opacity-60 ${disabled ? 'opacity-30' : ''}`}
-      style={{ width: 44, height: 44 }}
+      style={{ width: TOUCH_TARGET, height: TOUCH_TARGET }}
     >
-      <SymbolView name={symbol} size={20} tintColor={color} />
+      <AppSymbol name={symbol} size={20} tintColor={color} />
     </Pressable>
   );
 }
 
-function ToolLabel({ tool }: { tool: Tool }) {
+function ToolLabel({
+  tool,
+  stacked = false,
+}: {
+  tool: Tool;
+  stacked?: boolean;
+}) {
   const hue = useAccentColor(PHASE_ACCENT[tool.phase]);
   return (
-    <View className="flex-1 flex-row items-center gap-3">
+    <View className={`flex-row items-center gap-3 ${stacked ? '' : 'flex-1'}`}>
       <ToolIcon name={tool.icon} color={hue} />
       <Text className="flex-1 text-base text-white">{tool.label}</Text>
     </View>
@@ -69,31 +73,39 @@ interface FavoriteRowProps {
 }
 
 function FavoriteRow({ tool, first, last }: FavoriteRowProps) {
+  // The three buttons drop under a large name rather than squeeze it.
+  const stacked = isLargeTextScale(useWindowDimensions().fontScale);
   const ink = useDimInk('rgba(255,255,255,0.8)');
-  const remove = useModeColor('#fb7185', SAFELIGHT.text);
+  const remove = useAccentColor('rose');
   return (
-    <View className="min-h-11 flex-row items-center gap-1 py-1 pl-4 pr-1">
-      <ToolLabel tool={tool} />
-      <IconButton
-        symbol="chevron.up"
-        label={`Move ${tool.label} up`}
-        disabled={first}
-        color={ink}
-        onPress={() => moveFavoriteTool(tool.id, -1)}
-      />
-      <IconButton
-        symbol="chevron.down"
-        label={`Move ${tool.label} down`}
-        disabled={last}
-        color={ink}
-        onPress={() => moveFavoriteTool(tool.id, 1)}
-      />
-      <IconButton
-        symbol="minus.circle"
-        label={`Remove ${tool.label} from favorites`}
-        color={remove}
-        onPress={() => removeFavoriteTool(tool.id)}
-      />
+    <View
+      className={`min-h-touch py-1 pl-4 pr-1 ${
+        stacked ? 'pt-3' : 'flex-row items-center gap-1'
+      }`}
+    >
+      <ToolLabel tool={tool} stacked={stacked} />
+      <View className={`flex-row gap-1 ${stacked ? 'self-end' : ''}`}>
+        <IconButton
+          symbol="chevron.up"
+          label={`Move ${tool.label} up`}
+          disabled={first}
+          color={ink}
+          onPress={() => moveFavoriteTool(tool.id, -1)}
+        />
+        <IconButton
+          symbol="chevron.down"
+          label={`Move ${tool.label} down`}
+          disabled={last}
+          color={ink}
+          onPress={() => moveFavoriteTool(tool.id, 1)}
+        />
+        <IconButton
+          symbol="minus.circle"
+          label={`Remove ${tool.label} from favorites`}
+          color={remove}
+          onPress={() => removeFavoriteTool(tool.id)}
+        />
+      </View>
     </View>
   );
 }
@@ -101,7 +113,7 @@ function FavoriteRow({ tool, first, last }: FavoriteRowProps) {
 function AddRow({ tool, full }: { tool: Tool; full: boolean }) {
   const hue = useAccentColor(PHASE_ACCENT[tool.phase]);
   return (
-    <View className="min-h-11 flex-row items-center gap-1 py-1 pl-4 pr-1">
+    <View className="min-h-touch flex-row items-center gap-1 py-1 pl-4 pr-1">
       <ToolLabel tool={tool} />
       <IconButton
         symbol="plus.circle"

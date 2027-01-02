@@ -1,9 +1,12 @@
 import type { NegativeFilmType } from '@dorkroom/logic';
 import * as Haptics from 'expo-haptics';
-import { type SFSymbol, SymbolView } from 'expo-symbols';
 import type { ReactNode } from 'react';
+import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { activateProps } from '@/components/accessibility-activate';
+import { AppSymbol } from '@/components/app-symbol';
 import { GlassCard } from '@/components/glass-card';
+import type { AppSymbolName } from '@/theme/symbols';
 import { useSelectedInk } from '@/theme/use-phase-accent';
 import { EditorButton } from './editor-button';
 import { CHROME_TEXT_SCALE } from './editor-layout';
@@ -34,9 +37,9 @@ export function FilmTypeToggle({
         onChange(c41 ? 'bw' : 'c41');
       }}
       accessibilityRole="button"
-      accessibilityLabel={`Film type, ${c41 ? 'C-41 colour' : 'black and white'}`}
-      accessibilityHint={`Switches to ${c41 ? 'black and white' : 'C-41 colour'} film`}
-      className={`min-h-11 flex-row items-center gap-1.5 rounded-full border-hw border-line bg-surface px-3.5 active:opacity-70 ${className}`}
+      accessibilityLabel={`Film type, ${c41 ? 'C-41 color' : 'black and white'}`}
+      accessibilityHint={`Switches to ${c41 ? 'black and white' : 'C-41 color'} film`}
+      className={`min-h-touch flex-row items-center gap-1.5 rounded-full border-hw border-line bg-surface px-3.5 active:opacity-70 ${className}`}
     >
       <View
         className={`h-2.5 w-2.5 rounded-full ${c41 ? 'bg-amber-400' : 'bg-white/80'}`}
@@ -47,7 +50,7 @@ export function FilmTypeToggle({
       >
         {c41 ? 'C-41' : 'B&W'}
       </Text>
-      <SymbolView
+      <AppSymbol
         name="arrow.left.arrow.right"
         size={12}
         tintColor="rgba(255,255,255,0.6)"
@@ -111,17 +114,29 @@ export function HoldButton({
   disabled = false,
   className = '',
 }: HoldButtonProps) {
+  // A screen reader cannot hold: a double tap shows the negative, another one
+  // brings the positive back.
+  const [held, setHeld] = useState(false);
+  const toggle = () => {
+    if (disabled) return;
+    setHeld(!held);
+    onHold(!held);
+  };
   return (
     <Pressable
+      {...activateProps(toggle)}
       onPressIn={() => onHold(true)}
-      onPressOut={() => onHold(false)}
+      onPressOut={() => {
+        setHeld(false);
+        onHold(false);
+      }}
       disabled={disabled}
       accessibilityRole="button"
-      accessibilityLabel="Hold to see the negative"
-      accessibilityState={{ disabled }}
-      className={`h-11 w-11 items-center justify-center rounded-full bg-black/70 active:bg-white ${className}`}
+      accessibilityLabel="See the negative"
+      accessibilityState={{ disabled, selected: held }}
+      className={`min-h-touch min-w-touch items-center justify-center rounded-full bg-black/70 active:bg-white ${className}`}
     >
-      <SymbolView
+      <AppSymbol
         name="circle.lefthalf.filled"
         size={20}
         tintColor={disabled ? 'rgba(255,255,255,0.35)' : '#ffffff'}
@@ -132,7 +147,7 @@ export function HoldButton({
 
 export interface ToolButtonProps {
   label: string;
-  icon: SFSymbol;
+  icon: AppSymbolName;
   selected: boolean;
   onPress: () => void;
   className?: string;
@@ -157,13 +172,15 @@ export function ToolButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected }}
-      className={`min-h-11 flex-1 items-center justify-center gap-0.5 rounded-xl px-1 py-1 active:opacity-70 ${
+      accessibilityShowsLargeContentViewer
+      accessibilityLargeContentTitle={label}
+      className={`min-h-touch flex-1 items-center justify-center gap-0.5 rounded-xl px-1 py-1 active:opacity-70 ${
         selected
           ? 'border-hw border-edge-strong bg-selected'
           : 'border-hw border-line bg-surface'
       } ${className}`}
     >
-      <SymbolView
+      <AppSymbol
         name={icon}
         size={16}
         tintColor={selected ? selectedInk : '#ffffff'}

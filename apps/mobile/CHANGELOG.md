@@ -1,6 +1,6 @@
-# Changelog — Dorkroom Mobile (iOS)
+# Changelog Dorkroom Mobile
 
-All notable changes to the `@dorkroom/mobile` iOS app are documented here.
+All notable changes to the `@dorkroom/mobile` app (iOS and Android) are documented here.
 Web app changes live in the [root CHANGELOG](../../CHANGELOG.md).
 
 This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.DD`.
@@ -8,6 +8,30 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 ## [Unreleased]
 
 ### Added
+
+- **One broken screen no longer takes the app down.** If a screen fails, it says so and offers Try again, and the rest of the app keeps working. Report on GitHub opens a report in your browser with the error and app version filled in; nothing from your film log goes with it, and you can read it before sending. A link to a page the app does not have now offers to open it on dorkroom.art. (#538, #536)
+
+- **An app icon and a dark launch screen.** Dorkroom has its own icon, with dark and tinted versions, and opens on black instead of a white flash, so it is safe to launch in a dim room. (#531)
+
+- **Dorkroom on Android.** The calculators, recipes, Film Log, Process Timer screens and settings now lay out for Android, with Material icons, a tab bar that always shows its labels, and the running timer above it on every tab.
+
+- **Menus and long presses on Android.** The More menu, adding a favorite and every action on a logged frame open as a sheet from the bottom. Back closes the sheet and leaves you on the same screen.
+
+- **A roll's map on Android, drawn on your phone.** Frames with a location show to scale with the same list underneath, and nothing is fetched or sent to draw it. "Open in Maps" hands one place to your map app, and only when you tap it.
+
+- **Process Timer alerts on Android, with the phone locked.** A running timer keeps telling you when a stage is done and when to agitate, with sound and vibration, while the phone is locked or Dorkroom is in the background. A notification shows the current stage counting down and what comes next, with Pause, Resume and Skip. The run comes back if Android closes the app, and its alerts are set again after a restart. Dorkroom asks to send notifications the first time you start a timer; if they are off, the timer screen says so and has a button to turn them on.
+
+- **Home screen widgets on Android.** Add Roll in the camera, Last answers, Process timer and Favorites from your launcher's widget list. They show your roll, your last results, the timer counting down and the tools you picked, and open the matching screen when you tap them. They never show notes, places or photos.
+
+- **App shortcuts and Quick Settings tiles on Android.** Touch and hold the Dorkroom icon for Meter, Border, Exposure and Reciprocity. Quick Settings gains tiles for the light meter, Safelight mode, logging a frame and starting your last timer.
+- **The light meter reads real exposure values on Android.** It takes the exposure time, ISO and aperture your phone's camera used for each frame and works out the light from those. If a camera does not report them, the Meter says so instead of showing a number it cannot stand behind. Calibration is kept for each phone model.
+
+- **The negative inverter on Android.** Pick a photo, including HEIC, or use the live camera, then save the positive to your gallery or share it. Very large photos are opened at a smaller size on phones with less memory, and the export sheet tells you when that happened. Saving to the gallery needs Android 10 or later and live mode Android 9 or later; sharing works on every phone.
+- **Back up your film log, and restore it on any phone.** Back up puts your rolls, frames, cameras, lenses, timer presets, favorites and, if you like, the photos on your frames into one file to keep somewhere safe. Restore reads that file on this phone or a new one, shows what is in it before anything changes, then merges it with your log or replaces it, and you can undo the last restore for 30 days. Merging two versions of one roll keeps the frames of both, so a frame you deleted may come back; the summary says so first. If your phone fills up part way through, the restore finishes the next time Dorkroom opens. Find both in Settings, in the Film Log's More menu (Back up takes the place of Export all data), and Restore on an empty Film Log. Text you saved from Export all data can be restored too. (#533)
+
+- **Your film log in Android's own backup.** If your phone backs up to your Google Account, the film log goes with it, without the photos on frames: Google stops saving an app that passes 25 MB, and photos would stop the log being saved at all. Setting up a new phone from the old one copies the photos too.
+
+- **Privacy Policy, Support and Open-source licenses in Settings.** Three new rows under About open the privacy policy (now covering this app), the support discussions page, and a screen with the license of Dorkroom and of every library in it, which you can read offline. (refs #537)
 
 - **Ask Search a camera exposure question.** Type "f/8 1/125 to f/2.8", "f/8 1/125 iso 400", "sunny 16 iso 400", "ev 15" or "1/60 f5.6 +2 stops" and the answer appears, with a link that opens Camera Exposure filled in with your settings. (#550)
 
@@ -57,6 +81,24 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 
 ### Changed
 
+- **Mat Cut follows your metric setting.** With Metric chosen in Settings, sizes, borders, the drawing and the cutter settings read in centimeters, you type centimeters, and dragging a border moves in millimeters. Fractions of an inch work as before in Imperial. (#541)
+- **Everything you tap is a full-size target.** Buttons, chips, rows and steppers across the app are now at least 44 points on iOS and 48 on Android, so small ones such as Filters, the stage arrows in the timer and the clear buttons are easier to hit.
+
+- **Start your first roll without a detour.** With no camera saved, New roll lets you add one right there and then carries on with the roll.
+
+- **A book marks the Film Log.** The film strip icon is gone from the app, its widgets and its controls.
+
+- **Notes under settings and lists are larger.**
+
+- **Small grey and red text is easier to read.** Labels, hints, placeholders, chevrons and the rose accent are a little lighter on the dark cards, and the same text is brighter in Safelight mode, which stays pure red on black.
+
+- **Large text sizes reach the results.** Calculator answers, the Process Timer and the Meter now grow further with your text size. At the largest sizes the Meter shows its values two by two, recipe figures and button rows stack, and names wrap instead of being cut off.
+
+- **The Meter tells you why there is no reading.** A line under the values says whether it is still reading the light, the camera does not report its exposure, or nothing is coming from the camera. If a camera cannot meter a single spot, the Meter says so and goes back to the whole scene.
+
+- **Exporting the whole film log shares a file.** You now get `dorkroom-film-log.json` in the share sheet instead of a long piece of text.
+
+- **Settings shows the real app version.** It read a hand-kept number that had fallen months behind (2026.7.3); it now follows the app's release version.
 - **Search keeps to the film maker you name.** "foma xtol" or "ilford xtol 1600" now lists that maker's films to choose from, with only their recipes, instead of picking one film or showing every maker's. If just one of its films has a recipe, you get that time, marked as a guess at the film. If none do, Search says so and still lists the developer's recipes for other makers' films. (#696)
 - **"Frame" on the app's screens, and big text holds together.** Adding or editing a frame, deleting a roll and the Film Log tile now say "frame" instead of "shot". A count stays with its unit ("2 frames" no longer splits across lines), frame rows stack at the largest text sizes so their text keeps the full width, the roll page's progress marks grow with the text, and the Settings links and the holder field read properly in VoiceOver. (#732)
 - **Tap Search again to type.** At the top of Search, tap the Search tab again to put the cursor in the search box and bring up the keyboard, so a double tap on Search from any other tab lands ready to type. When Search is scrolled down, the first tap goes back to the top. With Settings open, the tap goes back to Search first, as before. When the tab bar shrinks on a long list, Search stays one tap away as its own button. (#732)
@@ -81,13 +123,49 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 
 ### Fixed
 
+- **Calculator fields no longer guess at a typo.** Reciprocity does not use part of a time such as "1m30", "-30s" or "30s 30s", and shows the seconds of times over an hour. A dilution with no developer in it, such as 0+10, gives no mixing amounts, and Mat Cut refuses a negative reveal written as a decimal, as it did for a fraction.
+
+- **Photos and roll titles in the Film Log say what is wrong instead of showing nothing.** A photo that is no longer on the device says so, a photo that cannot be added tells you why it may have failed, and a roll with no name or film is called "Roll".
+
+- **Editing a roll or frame keeps its holder or back after you delete the camera.**
+
+- **Forms no longer close as if they saved when they could not.** If a newer version of Dorkroom saved your film log, the roll, frame, camera, lens and film forms stay open and say that the app needs an update. Deleting, marking a roll shot or developed, and Save to roll say the same.
+
+- **Deleting one roll or frame deletes only that one.** If a faulty copy left two with the same identity, both used to go. A photo that another frame still uses is kept.
+
+- **Nothing in your film log is dropped because one value is damaged.** A location, development record or other detail the app cannot read no longer disappears when you save something else, and one damaged frame no longer hides its whole roll. If anything cannot be read, Settings says how many records it is and lets you share them.
+
+- **Changing the text size while the app is open keeps text whole.** Values on the Meter no longer go blank, and tool tiles and buttons on Shoot, Develop and Print are no longer clipped until you reopen the app. (#761)
+
+- **The recipe list reads out the dilution.** VoiceOver now says it after the developer, so two recipes that differ only by dilution no longer sound the same. (#787)
+
+- **The Volume Mixer says stock for powder developers.** Under a D-76 1+1 mix it now reads "1 part stock + 1 part water" instead of calling the stock solution concentrate. (#786)
+
+- **A recipe opened without a connection no longer spins forever.** If recipes have never loaded and cannot be fetched, a recipe's own page now says so and offers Retry, as the recipe list does. (#783)
+
+- **Deleting a camera or lens no longer erases its name from your rolls.** Rolls and frames that used it keep the name on their pages, in Search, in widgets and in every export, and you can still edit them. Rolls whose camera you deleted in an earlier version still say "Unknown camera". (#540)
+
+- **The Calculate Reciprocity action in Shortcuts works.** Choose your film and the seconds you metered, and it opens Reciprocity with the corrected time worked out. Before, it only said it was coming soon. (#539)
+- **Screen readers can use more of the app.** You can jump between sections by heading, the Meter's camera preview, search fields and frame photos have names, the reciprocity chart can be read and moved step by step, and the negative inverter's "See the negative" works with a double tap. Pop-ups keep the reader inside them and close with the usual gesture or Back. On Android, a field you type in is read with its name and what you typed, and screen titles grow with your text size.
+
+- **No made-up settings in your film log.** Logging a frame from the Meter before it had a reading stored a shutter speed or aperture nobody measured. That value is now left empty.
+
+- **The camera is asked for once.** Opening the Meter again after you said no no longer brings the permission question straight back; use Allow camera when you are ready. The screens also no longer flash "no camera" while the phone is finding its cameras.
+
+- **Sharing a positive no longer leaves the editor stuck.** Choosing an app in the share sheet and then cancelling could leave the negative inverter busy.
+
+- **Recipes stay on your phone in the darkroom.** Once films, developers and recipes have loaded, they stay available offline for as long as you have the app, however many times you open it without signal and however long it has been since the last time. Before, opening the app offline could replace the recipe list with "Couldn't load recipes", empty it and the film picker at the next launch, or clear everything after a week. Dorkroom still updates the lists when it can. After installing this update, open Recipes once with a connection. (#534)
 - **Blade readings match the print in Border.** With a horizontal offset, the left and right blade readings were swapped compared with the drawing. They now follow the print as drawn, and portrait paper that is smaller than its easel slot is corrected the same way. If you wrote down readings for a print like that, set them again. (#807)
 - **A dilution with a name but no ratio no longer reads as Stock.** Recipes now show the name, such as "Dilution B", and the Volume Mixer gives no amounts for it, instead of telling you to pour undiluted developer. (fixes #785)
 - **Shutter speeds just under a second read as times.** A speed such as 0.8 seconds shows as 0.8", not 1/1.
-
+- **Large text sizes fit.** At the largest text sizes, choices such as Imperial and Metric stack instead of breaking inside a word, the Exposure ladder becomes a list so every time can be read, and the answer at the top of a calculator no longer takes over half the screen. Typed text also sits in the middle of its field at every size. (#544)
+- **Searching a long list starts at the top.** Typing in the film, brand, mount or developer list now shows the best matches even if you had scrolled down first. (#762)
+- **Small things tidied up.** The roll form is titled "New roll" or "Edit roll", recipe makers are written their own way ("CineStill"), a one-stop push reads "+1 stop", and the timer shows Celsius first like the rest of the app. Reciprocity highlights the preset time you picked. Fields that take a minus sign or a fraction open on the number keyboard. The roll in your camera lines up with the tiles below it, and the gaps in a roll's progress line are even.
 - **Sheets stay on screen while you type.** Searching for a film no longer pushes the search box and the Done button off the top of the screen, and the field you are typing in when you add a camera, lens or film scrolls into view instead of sitting behind the keyboard. The brand and mount lists stay inside their sheet, and the empty band at the bottom of sheets is gone. (#319)
 - **The Meter stays readable over bright scenes.** The buttons and the readout over the camera have darker backing and brighter labels, so they no longer wash out when you point at a window, a white wall or a sheet of paper. The EI button keeps showing your roll's EI when you unlock it, instead of changing to "ISO", and the message about unlocking it points to the right corner. Large text sizes no longer push the readout into the shutter button, and the Aperture label stays on one line.
 - **The Meter's settings work with VoiceOver.** Aperture, shutter and ISO are each one control you swipe up or down to change. VoiceOver reads whether the value is calculated and how many stops over or under it is, stops at the ends of the range, and offers Custom ISO as an action. Short messages in the Meter and the Negative Inverter are now spoken.
+- **VoiceOver reads the answer when it changes.** Change an input in Exposure, Resize, Reciprocity, Border, Mat Cut, Lenses, Camera Exposure or the recipe volume mixer, or type a question on Home, and the new result is spoken once you pause, for example "New time 14.2 seconds". The Process Timer speaks each new stage, when to agitate and when it is finished. Nothing is spoken while the inputs do not add up, when a screen opens, or for a screen you are not looking at. (#544)
+- **More rows fit at the largest text sizes.** The artwork size fields in Mat Cut stack, and steppers, result rows, border sliders and picker choices grow or wrap instead of being cut off. (#544)
 - **The Meter's camera prompt has a button that works.** After camera access was turned off, "Allow camera" did nothing. The Meter now offers Open Settings instead.
 - **Hubs and other screens no longer open with their first row hidden after you type somewhere else.** Typing in a form or search could leave the Shoot, Develop or Print screen, Home or another screen you had open scrolled up, with its first row under the title. Opening Settings from Search while typing no longer hides its Units row either. (#732)
 - **Editing a shot with no lens or back keeps it that way.** It no longer fills in the roll's last-used lens or back, or an f/8 aperture and 1/125 shutter a shot never had. (#719)
@@ -97,6 +175,8 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 - **Mat measurements read the way you write them.** `3-1/2`, `3 1/2"` (including the curly quote the keyboard types), `3 1/2 in`, `3½` and `3 ½` are now 3.5 instead of being cut down to 3. A border or reveal with anything else left over, such as `3abc`, now shows the "Check inputs" message instead of quietly using the leading number or no reveal. (fixes #340)
 - **A third of a stop is exact in the Stops tool.** A third of a stop was worked out as 0.33, so 12s +1/3 gave 15.08s instead of 15.12s. Thirds and two-thirds are now exact, whether stepped or typed, three +1/3 steps add exactly one stop, and the multiplier reads ×1.260. (fixes #551)
 - **Timer preset seconds step down past a whole minute.** In the preset editor, pressing − on the seconds at 2:00 now gives 1:55 instead of staying at 2:00.
+- **Small developer amounts are precise.** The Volume Mixer rounded to a whole ml or a tenth of a fl oz, so 1+100 in 16.9 fl oz read 0.2 fl oz of developer when it should be 0.167. Small amounts now keep their decimals, and fl oz amounts also show ml. (#766)
+- **A recipe with an unknown dilution no longer reads as Stock.** If a recipe points at a dilution its developer no longer lists, the recipe list, the recipe and the Volume Mixer now say the dilution is not known, instead of telling you to pour undiluted developer. The Stock filter leaves it out too. (#767)
 - **Newly added films and developers show up.** Films and developers added without a description were silently left out of every list and picker, which hid 61 films and 81 developers. They now appear.
 
 ## [2026.10.30]
@@ -146,7 +226,7 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 ### Changed
 
 - **Upgraded to Expo SDK 57** in one deliberate pass (`expo install expo@^57 --fix`), replacing a mixed state in which individual `expo-*` packages had been bumped across an SDK boundary while `expo` itself stayed on `^56` — which left duplicate native modules installed and `expo-doctor` failing 3 checks. It now reports 20/20. React Native moves to 0.86.2.
-- **Several native modules moved *back down* to the versions the SDK supports.** Dependabot had pushed them past the compatible set: `react-native-gesture-handler` 3.1.0 → 2.32.0, `react-native-worklets` 0.11.3 → 0.10.1, `@shopify/react-native-skia` 2.6.9 → 2.6.2, `react-native-svg` 15.15.5 → 15.15.4. Dependabot no longer proposes updates for Expo SDK-managed packages, so this should not recur.
+- **Several native modules moved _back down_ to the versions the SDK supports.** Dependabot had pushed them past the compatible set: `react-native-gesture-handler` 3.1.0 → 2.32.0, `react-native-worklets` 0.11.3 → 0.10.1, `@shopify/react-native-skia` 2.6.9 → 2.6.2, `react-native-svg` 15.15.5 → 15.15.4. Dependabot no longer proposes updates for Expo SDK-managed packages, so this should not recur.
 - **`react`/`react-dom` return to 19.2.7, matching the repo root.** This reverses the 19.2.3 pin added in [2026.07.04] — that pin was necessary under React Native 0.85.3, which vendored a renderer hard-tied to 19.2.3 and crashed with "Incompatible React versions" on any mismatch. React Native 0.86.x declares `peerDependencies.react: "^19.2.3"` and no longer carries that assertion, so the two versions are compatible again. Realigning removes a nested duplicate React, which had quietly promoted `metro.config.js`'s single-instance guard from inert safety net to load-bearing. `react` is listed in `expo.install.exclude` because the SDK pins 19.2.3, and a patch-level deviation is far safer than two React copies.
 
 ## [2026.08.11]

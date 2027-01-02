@@ -33,6 +33,7 @@ export function mapFilmToStock(film: Film): FilmStock {
 export interface FilmStocksResult {
   films: FilmStock[];
   isLoading: boolean;
+  /** Nothing to show: a failed refetch over a cached catalog is not an error. */
   isError: boolean;
   refetch: () => void;
 }
@@ -43,7 +44,7 @@ export interface FilmStocksResult {
  * resolves instantly (and offline) after the first successful fetch.
  */
 export function useFilmStocks(): FilmStocksResult {
-  const { data, isLoading, isError, refetch } = useFilms();
+  const { data, isLoading, isLoadingError, refetch } = useFilms();
 
   const films = useMemo(() => {
     if (!data) {
@@ -59,7 +60,7 @@ export function useFilmStocks(): FilmStocksResult {
   return {
     films,
     isLoading,
-    isError,
+    isError: isLoadingError,
     refetch: () => void refetch(),
   };
 }

@@ -35,7 +35,7 @@ export type WidgetSymbol = NonNullable<
  */
 export const TOOL_WIDGET_SYMBOLS = {
   meter: 'sun.max',
-  'film-log': 'film',
+  'film-log': 'book',
   reciprocity: 'timer',
   'camera-exposure': 'camera.aperture',
   lens: 'scope',

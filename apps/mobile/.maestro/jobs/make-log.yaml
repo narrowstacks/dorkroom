@@ -1,0 +1,58 @@
+# Part of the film log flows: a fresh install, then one camera, one roll, one frame typed by hand and one opened by link.
+appId: art.dorkroom.mobile
+---
+- launchApp:
+    clearState: true
+- runFlow: ../wait-for-app.yaml
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'shoot/film-log/gear'
+      NAME: log-1-gear
+- assertVisible: 'No cameras saved yet\.'
+# A busy Simulator can drop the first tap on a screen.
+- tapOn:
+    text: '\+ Add camera'
+    retryTapIfNoChange: true
+- tapOn:
+    id: 'Model'
+- inputText: 'Bessa R'
+# The sheet's own button: the lowest of the two with this name.
+- pressKey: Enter
+- tapOn:
+    text: 'Add camera'
+    index: -1
+- assertVisible: 'Edit Bessa R'
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'shoot/film-log/roll-form'
+      NAME: log-2-roll-form
+- tapOn:
+    id: 'Roll name \(optional\)'
+- inputText: 'Pier at dusk'
+- pressKey: Enter
+- swipe:
+    direction: UP
+- swipe:
+    direction: UP
+- tapOn: 'Start roll'
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'shoot/film-log'
+      NAME: log-3-list
+- assertVisible: 'Pier at dusk, .*'
+- runFlow:
+    file: add-frame.yaml
+    env:
+      PATH: 'shoot/film-log/shot'
+      PLACE: 'Sutro Baths'
+      NAME: log-4-frame
+- runFlow:
+    file: add-frame.yaml
+    env:
+      PATH: 'shoot/film-log/shot'
+      PLACE: 'Ocean Beach'
+      NAME: log-5-frame
+- runFlow: check-log.yaml

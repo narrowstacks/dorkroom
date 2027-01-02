@@ -74,6 +74,28 @@ export const BRIGHT_PERCENTILE = 0.99;
  */
 export const C41_MIN_RED_BLUE = 1.3;
 
+/** How a camera counts exposure bias. */
+export interface BiasScale {
+  /** EV per unit of the camera's own value. */
+  evPerUnit: number;
+  /** The camera takes whole units only. */
+  whole: boolean;
+}
+
+/** iPhones take the bias in EV. */
+export const BIAS_IN_EV: BiasScale = { evPerUnit: 1, whole: false };
+
+/** An EV bias as the camera's own value, to the nearest it can take. */
+export function biasToCamera(ev: number, scale: BiasScale): number {
+  const units = ev / scale.evPerUnit;
+  return scale.whole ? Math.round(units) : units;
+}
+
+/** The camera's own bias value (or limit) in EV. */
+export function biasFromCamera(value: number, scale: BiasScale): number {
+  return value * scale.evPerUnit;
+}
+
 /** Fewer film pixels than this and there is nothing to meter. */
 const MIN_FILM_PIXELS = 64;
 

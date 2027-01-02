@@ -5,6 +5,8 @@ import { PhaseStack } from '@/components/hub/phase-stack';
 // A deep link builds the stack with the hub underneath the tool.
 export const unstable_settings = { initialRouteName: 'index' };
 
+export { AppErrorBoundary as ErrorBoundary } from '@/components/error-view';
+
 // Recipes, a recipe and the Process Timer sit flat in this stack (see the Shoot
 // layout), so the timer opened from the hub has the hub to go back to.
 export default function DevelopLayout() {

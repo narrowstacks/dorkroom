@@ -1,6 +1,6 @@
 import { matchesSearchQuery } from '@dorkroom/logic';
 import { Check } from 'lucide-react-native';
-import { memo, useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useMemo, useRef, useState } from 'react';
 import {
   FlatList,
   type ListRenderItem,
@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { BottomSheet } from '@/components/bottom-sheet';
+import { useLineLimit } from '@/hooks/use-line-limit';
 import { usePhaseHue } from '@/theme/use-phase-accent';
 import { SearchBar } from './search-bar';
 
@@ -50,6 +51,7 @@ const PickerRowInner = <T extends string | number>({
   onSelect,
 }: PickerRowProps<T>) => {
   const hue = usePhaseHue();
+  const lines = useLineLimit(1);
   const onPress = useCallback(
     () => onSelect(option.value),
     [onSelect, option.value]
@@ -59,14 +61,14 @@ const PickerRowInner = <T extends string | number>({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={SELECTED_STATE[selected ? 'on' : 'off']}
-      className="flex-row items-center justify-between gap-3 py-3 active:opacity-60"
+      className="min-h-touch flex-row items-center justify-between gap-3 py-3 active:opacity-60"
     >
       <View className="flex-1">
-        <Text className="text-base text-white" numberOfLines={1}>
+        <Text className="text-base text-white" numberOfLines={lines}>
           {option.label}
         </Text>
         {option.sublabel ? (
-          <Text className="text-sm text-ink-50" numberOfLines={1}>
+          <Text className="text-sm text-ink-50" numberOfLines={lines}>
             {option.sublabel}
           </Text>
         ) : null}
@@ -94,6 +96,13 @@ export function OptionPickerSheet<T extends string | number>({
   searchPlaceholder = 'Search',
 }: OptionPickerSheetProps<T>) {
   const [query, setQuery] = useState('');
+  const listRef = useRef<FlatList<PickerOption<T>>>(null);
+
+  // New results start at the top, wherever the last ones were scrolled to.
+  const search = (text: string) => {
+    setQuery(text);
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  };
 
   const filtered = useMemo(() => {
     if (!searchable || query.trim() === '') return options;
@@ -126,12 +135,14 @@ export function OptionPickerSheet<T extends string | number>({
         <View className="mb-3">
           <SearchBar
             value={query}
-            onChangeText={setQuery}
+            onChangeText={search}
             placeholder={searchPlaceholder}
+            accessibilityLabel={`${searchPlaceholder}, ${title}`}
           />
         </View>
       ) : null}
       <FlatList
+        ref={listRef}
         data={filtered}
         keyExtractor={keyExtractor}
         keyboardShouldPersistTaps="handled"

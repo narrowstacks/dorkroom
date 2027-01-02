@@ -7,8 +7,8 @@ import type { CueKind } from './cues';
 import { getCuesInSilentMode } from './timer-settings';
 
 const SOURCES = {
-  stage: require('../../../assets/sounds/cue-stage.wav'),
-  agitate: require('../../../assets/sounds/cue-agitate.wav'),
+  stage: require('../../../assets/sounds/cue_stage.wav'),
+  agitate: require('../../../assets/sounds/cue_agitate.wav'),
 } satisfies Record<CueKind, number>;
 
 const players = new Map<CueKind, AudioPlayer>();

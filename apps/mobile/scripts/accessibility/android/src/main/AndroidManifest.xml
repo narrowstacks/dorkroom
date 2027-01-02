@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application android:label="Dorkroom accessibility audit" />
+  <!-- Instruments itself: it only needs UiAutomation, which sees every app. -->
+  <instrumentation
+    android:name=".AuditInstrumentation"
+    android:label="Dorkroom accessibility audit"
+    android:targetPackage="art.dorkroom.accessibilityaudit" />
+</manifest>

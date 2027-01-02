@@ -13,11 +13,12 @@ import {
 import { FilmDeveloperBar } from '@/components/development/film-developer-bar';
 import { OptionPickerSheet } from '@/components/development/option-picker-sheet';
 import { RecipeCard } from '@/components/development/recipe-card';
+import { RecipesLoadFailed } from '@/components/development/recipes-load-failed';
 import { SearchBar } from '@/components/development/search-bar';
 import { useBackdropStyle } from '@/components/gradient-background';
-import { NeutralButton } from '@/components/neutral-button';
 import { TabBarScrollView } from '@/components/tab-bar-scroll-view';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
+import { useScrollBackdrop } from '@/hooks/use-scroll-backdrop';
 import { queryOf } from '@/lib/home/destination';
 import { toHref } from '@/lib/href';
 import { useSelectionTint } from '@/theme/use-phase-accent';
@@ -47,6 +48,7 @@ const RecipeRow = memo(function RecipeRow({
 
 export function RecipeListScreen() {
   const backdrop = useBackdropStyle();
+  const listBackdrop = useScrollBackdrop();
   // The browser's state, with a link's filters applied (see the hook).
   const {
     recipes,
@@ -213,15 +215,11 @@ export function RecipeListScreen() {
   if (recipes.error && !recipes.isLoaded) {
     return (
       <View className="flex-1" style={backdrop}>
-        <View className="flex-1 items-center justify-center gap-3 px-8">
-          <Text className="text-center text-base text-ink-70">
-            Couldn’t load recipes. Check your connection and try again.
-          </Text>
-          <NeutralButton
-            onPress={() => {
+        <View className="flex-1 justify-center">
+          <RecipesLoadFailed
+            onRetry={() => {
               void recipes.forceRefresh();
             }}
-            label="Retry"
           />
         </View>
       </View>
@@ -234,7 +232,7 @@ export function RecipeListScreen() {
     <>
       <TabBarScrollView>
         <FlatList
-          style={backdrop}
+          style={listBackdrop}
           contentInsetAdjustmentBehavior="automatic"
           contentContainerStyle={{ padding: 16, gap: 12 }}
           data={deferredVisible}
@@ -326,7 +324,7 @@ function RecipeListHeader({
         onClearFilm={onClearFilm}
         onClearDeveloper={onClearDeveloper}
       />
-      <View className="flex-row items-center justify-between">
+      <View className="flex-row flex-wrap items-center justify-between gap-x-3">
         <Text className="text-sm text-ink-50">
           {count} {count === 1 ? 'recipe' : 'recipes'}
         </Text>
@@ -334,8 +332,12 @@ function RecipeListHeader({
           <Pressable
             onPress={onOpenFilters}
             accessibilityRole="button"
-            accessibilityLabel="Filters and sort"
-            className="flex-row items-center gap-2 rounded-full border-hw border-line bg-surface px-4 py-2"
+            accessibilityLabel={
+              activeFilterCount > 0
+                ? `Filters and sort, ${activeFilterCount} on`
+                : 'Filters and sort'
+            }
+            className="min-h-touch flex-row items-center gap-2 rounded-full border-hw border-line bg-surface px-4 py-2"
           >
             <SlidersHorizontal size={16} color="#ffffff" />
             <Text className="text-sm font-semibold text-white">Filters</Text>
@@ -383,7 +385,7 @@ function EmptyState({
         <Pressable
           onPress={onClearAll}
           accessibilityRole="button"
-          className="rounded-full border-hw border-line bg-surface px-4 py-2"
+          className="min-h-touch justify-center rounded-full border-hw border-line bg-surface px-4 py-2"
         >
           <Text className="text-sm font-semibold text-white">
             {unavailable === null ? 'Clear all filters' : 'Browse all recipes'}

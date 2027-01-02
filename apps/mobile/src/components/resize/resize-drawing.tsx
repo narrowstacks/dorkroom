@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
 import { useChartInk } from '@/components/reciprocity/chart-ink';
 import type { Size } from '@/components/stage/stage-layout';
+import { CAPTION_MAX_FONT_SCALE } from '@/components/stage/stage-layout';
 import {
   useAccentColor,
   useAccentFill,
@@ -51,6 +52,9 @@ function EdgeText({ x, y, text, hue }: LabelProps) {
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.7}
+        // A pill of fixed size on the line it names; the result under the drawing
+        // says the same numbers and grows with the text size.
+        maxFontSizeMultiplier={CAPTION_MAX_FONT_SCALE}
         className="text-xs font-semibold text-ink-80"
         style={hue ? { color: hue } : undefined}
       >
@@ -172,7 +176,10 @@ export function ColumnDrawing({
       style={{ height: stage.height }}
     >
       <View className="items-center">
-        <Text className="pb-1 text-xs font-semibold text-ink-80">
+        <Text
+          maxFontSizeMultiplier={CAPTION_MAX_FONT_SCALE}
+          className="pb-1 text-xs font-semibold text-ink-80"
+        >
           {formatDimension(origH)}
         </Text>
         <View
@@ -187,7 +194,11 @@ export function ColumnDrawing({
         />
       </View>
       <View className="items-center">
-        <Text className="pb-1 text-xs font-semibold" style={{ color: hue }}>
+        <Text
+          maxFontSizeMultiplier={CAPTION_MAX_FONT_SCALE}
+          className="pb-1 text-xs font-semibold"
+          style={{ color: hue }}
+        >
           {formatDimension(newH)}
         </Text>
         <View

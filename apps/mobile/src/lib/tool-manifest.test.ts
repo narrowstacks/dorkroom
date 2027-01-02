@@ -1,6 +1,10 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  RECIPROCITY_FILM_TYPES,
+  reciprocityCalculatorLink,
+} from '@dorkroom/logic';
 import { describe, expect, it } from 'vitest';
 import { redirectSystemPath } from '../../app/+native-intent';
 import { resolveLegacyPath, toolIdForPath } from './deep-link';
@@ -33,7 +37,7 @@ const read = (...parts: string[]) =>
 // without a deliberate test change: id, label, icon, canonical route.
 const EXPECTED_TOOLS = [
   ['meter', 'Meter', 'sun-medium', '/shoot/meter'],
-  ['film-log', 'Film Log', 'film', '/shoot/film-log'],
+  ['film-log', 'Film Log', 'book-open', '/shoot/film-log'],
   ['reciprocity', 'Reciprocity', 'timer', '/shoot/reciprocity'],
   ['camera-exposure', 'Camera Exposure', 'aperture', '/shoot/camera-exposure'],
   ['lens', 'Lenses', 'focus', '/shoot/lens'],
@@ -416,6 +420,56 @@ describe('legacy entry points still land on a tool', () => {
       );
       expect(takePendingLink()).toBe('/shoot/meter');
     });
+  });
+});
+
+describe('Calculate Reciprocity intent', () => {
+  const swift = read(
+    'plugins',
+    'with-app-intents',
+    'swift',
+    'CalculateReciprocityIntent.swift'
+  );
+  const films = RECIPROCITY_FILM_TYPES.filter((f) => f.value !== 'custom');
+  const cases = [...swift.matchAll(/^\s*case (\w+) = "([^"]+)"$/gm)].map(
+    (m) => ({ name: m[1], value: m[2] })
+  );
+
+  it('offers the films the calculator knows, under the same names', () => {
+    const labels = new Map(
+      [...swift.matchAll(/^\s*\.(\w+): "([^"]+)",$/gm)].map((m) => [m[1], m[2]])
+    );
+    expect(
+      cases.map((c) => ({ value: c.value, label: labels.get(c.name) }))
+    ).toEqual(films.map((f) => ({ value: f.value, label: f.label })));
+  });
+
+  it('opens Reciprocity with the film and time filled in, cold and warm', () => {
+    const template = swift.match(/let link = "([^"]+)"/)?.[1] ?? '';
+    for (const { value } of films) {
+      const url = template
+        .replace('\\(film.rawValue)', value)
+        .replace('\\(time)', '45.5s')
+        .replace('\\(at)', '1767340800000');
+      expect(url).not.toContain('\\(');
+      const cold = redirectSystemPath({ path: url, initial: true });
+      expect(redirectSystemPath({ path: url, initial: false })).toBe('/shoot');
+      expect(takePendingLink()).toBe(cold);
+      const opened = new URL(cold, 'https://app.invalid');
+      expect(opened.pathname).toBe('/shoot/reciprocity');
+      expect(
+        reciprocityCalculatorLink.read(Object.fromEntries(opened.searchParams))
+      ).toEqual({ filmType: value, meteredTime: '45.5s' });
+    }
+  });
+
+  it('leaves no placeholder in any App Intent', () => {
+    const dir = join(MOBILE_ROOT, 'plugins', 'with-app-intents', 'swift');
+    for (const file of readdirSync(dir)) {
+      expect(readFileSync(join(dir, file), 'utf8'), file).not.toMatch(
+        /coming soon/i
+      );
+    }
   });
 });
 

@@ -1,0 +1,31 @@
+{
+  "android": {
+    "minimumTargetSdk": 36,
+    "permissions": {
+      "android.permission.ACCESS_COARSE_LOCATION": "Add location on a frame, when approximate location is allowed",
+      "android.permission.ACCESS_FINE_LOCATION": "Add location on a frame, when precise location is allowed",
+      "android.permission.ACCESS_NETWORK_STATE": "Image loading checks for a connection before it retries",
+      "android.permission.CAMERA": "Light meter and negative inverter",
+      "android.permission.INTERNET": "Downloads the film, developer and recipe lists",
+      "android.permission.MODIFY_AUDIO_SETTINGS": "Timer beeps, through expo-audio",
+      "android.permission.POST_NOTIFICATIONS": "Process Timer alerts",
+      "android.permission.POST_PROMOTED_NOTIFICATIONS": "The running timer as a live update on Android 16",
+      "android.permission.RECEIVE_BOOT_COMPLETED": "Sets a running timer's alerts again after a restart",
+      "android.permission.SCHEDULE_EXACT_ALARM": "Process Timer alerts on time, up to Android 12L",
+      "android.permission.USE_EXACT_ALARM": "Process Timer alerts on time, Android 13 and later",
+      "android.permission.VIBRATE": "Timer alerts and touch feedback",
+      "android.permission.WAKE_LOCK": "Comes with a library, most likely Media3, the player under expo-audio; no prompt",
+      "art.dorkroom.mobile.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION": "AndroidX's own guard for receivers inside the app"
+    }
+  },
+  "ios": {
+    "usageStrings": [
+      "NSCameraUsageDescription",
+      "NSLocationWhenInUseUsageDescription",
+      "NSMicrophoneUsageDescription",
+      "NSPhotoLibraryAddUsageDescription",
+      "NSPhotoLibraryUsageDescription"
+    ],
+    "backgroundModes": []
+  }
+}

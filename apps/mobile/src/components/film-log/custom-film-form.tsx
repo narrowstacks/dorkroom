@@ -7,6 +7,7 @@ import { LabeledTextField } from '@/components/labeled-text-field';
 import { SegmentedControl } from '@/components/segmented-control';
 import { useFormState } from '@/hooks/use-form-state';
 import { PROCESS_OPTIONS } from '@/lib/film-log-options';
+import { blockedByNewerFilmLog } from '@/lib/film-log-read-only';
 import { addCustomFilm } from '@/lib/film-log-storage';
 import type { FilmProcess, FilmStock } from '@/schemas/film-log.schema';
 
@@ -42,6 +43,7 @@ export function CustomFilmForm({
     const name = sanitizeText(form.name, 80);
     const iso = parseDecimalInput(form.iso);
     if (!name || !Number.isFinite(iso) || iso <= 0) return;
+    if (blockedByNewerFilmLog()) return;
     const created = addCustomFilm({
       brand: brand || 'Custom',
       name,

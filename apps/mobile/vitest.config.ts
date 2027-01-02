@@ -78,6 +78,9 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts'],
+    // The backup and storage tests do seconds of real work, and the full suite
+    // runs them beside everything else: 5 s is not enough on a busy machine.
+    testTimeout: 30_000,
+    include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
   },
 });

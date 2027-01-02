@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  developerPartOf,
   formatAgitationMethod,
   formatRecipeTemp,
   formatRecipeTime,
@@ -7,6 +8,8 @@ import {
   officialTagLabel,
   pushPullDisplay,
   resolveDilution,
+  spokenDilution,
+  stopsText,
 } from './recipe-format';
 
 describe('formatRecipeTime', () => {
@@ -49,18 +52,19 @@ describe('resolveDilution', () => {
       resolveDilution({ customDilution: null, dilutionId: 'b' }, developer)
     ).toBe('1+1');
   });
-  it('falls back to Stock when nothing matches', () => {
+  it('reads a recipe that names no dilution as Stock', () => {
     expect(resolveDilution({ customDilution: null, dilutionId: null })).toBe(
       'Stock'
     );
+  });
+  it('never reads a dilution the developer does not list as Stock', () => {
+    const recipe = { customDilution: '  ', dilutionId: 'missing' };
     expect(
-      resolveDilution(
-        { customDilution: '  ', dilutionId: 'missing' },
-        {
-          dilutions: [{ id: 'a', name: 'A', dilution: '1+1' }],
-        }
-      )
-    ).toBe('Stock');
+      resolveDilution(recipe, {
+        dilutions: [{ id: 'a', name: 'Stock', dilution: 'Stock' }],
+      })
+    ).toBeNull();
+    expect(resolveDilution(recipe)).toBeNull();
   });
 });
 
@@ -102,10 +106,11 @@ describe('officialTagLabel', () => {
   it('labels a longer brand', () => {
     expect(officialTagLabel('official-kodak')).toBe('Official Kodak Recipe');
   });
-  it('labels a longer brand with multiple words', () => {
+  it("writes a maker's name their way", () => {
     expect(officialTagLabel('official-cinestill')).toBe(
-      'Official Cinestill Recipe'
+      'Official CineStill Recipe'
     );
+    expect(officialTagLabel('official-fuji')).toBe('Official Fujifilm Recipe');
   });
   it('uppercases short brand segments', () => {
     expect(officialTagLabel('official-jch')).toBe('Official JCH Recipe');
@@ -142,5 +147,43 @@ describe('formatAgitationMethod', () => {
   });
   it('capitalizes stand agitation', () => {
     expect(formatAgitationMethod('stand')).toBe('Stand');
+  });
+});
+
+describe('stopsText', () => {
+  it('uses the singular up to one stop', () => {
+    expect(stopsText('+1')).toBe('+1 stop');
+    expect(stopsText('-1')).toBe('-1 stop');
+    expect(stopsText('+0.5')).toBe('+0.5 stop');
+    expect(stopsText('-2')).toBe('-2 stops');
+  });
+});
+
+describe('developerPartOf', () => {
+  it('counts parts of stock for a powder developer', () => {
+    expect(developerPartOf({ type: 'powder' })).toBe('stock');
+    expect(developerPartOf({ type: 'Powder' })).toBe('stock');
+  });
+
+  it('counts parts of concentrate for a liquid or an unknown one', () => {
+    expect(developerPartOf({ type: 'concentrate' })).toBe('concentrate');
+    expect(developerPartOf(undefined)).toBe('concentrate');
+  });
+});
+
+describe('spokenDilution', () => {
+  it.each([
+    ['1+1', '1 plus 1'],
+    ['1:50', '1 to 50'],
+    ['1 + 25', '1 plus 25'],
+    ['1+1+100', '1 plus 1 plus 100'],
+    ['Stock', 'Stock'],
+    ['B (1:31)', 'B (1 to 31)'],
+  ])('reads %s as %s', (dilution, spoken) => {
+    expect(spokenDilution(dilution)).toBe(spoken);
+  });
+
+  it('says when it is not known', () => {
+    expect(spokenDilution(null)).toBe('dilution not known');
   });
 });

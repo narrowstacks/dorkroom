@@ -1,6 +1,7 @@
 import type { HomeSuggestion, HomeSuggestionHint } from '@dorkroom/logic';
 import { Pressable, Text, View } from 'react-native';
 import { Surface } from '@/components/surface';
+import { useLineLimit } from '@/hooks/use-line-limit';
 
 const HINT_LABELS = {
   film: 'Film',
@@ -23,6 +24,7 @@ export function SuggestionList({
   suggestions: readonly HomeSuggestion[];
   onPick: (query: string) => void;
 }) {
+  const lines = useLineLimit(1);
   if (suggestions.length === 0) return null;
   return (
     <Surface className="px-0 py-1">
@@ -32,11 +34,11 @@ export function SuggestionList({
           onPress={() => onPick(suggestion.query)}
           accessibilityRole="button"
           accessibilityLabel={`${suggestion.label}, ${HINT_LABELS[suggestion.hint]} suggestion`}
-          className="flex-row items-center justify-between gap-3 px-4 py-2.5 active:opacity-60"
+          className="min-h-touch flex-row items-center justify-between gap-3 px-4 py-2.5 active:opacity-60"
         >
           <Text
             className="min-w-0 flex-1 text-base text-white"
-            numberOfLines={1}
+            numberOfLines={lines}
           >
             {suggestion.label}
           </Text>

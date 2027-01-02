@@ -308,3 +308,18 @@ describe('bestFitBorders with a snap step (issue #341)', () => {
     }
   });
 });
+
+describe('negative measurements', () => {
+  it.each(['-0.25', '-0,25', '-.25', '-1/4', '-1 1/4', '-¼', '-0.25"'])(
+    'refuses %s however it is written',
+    (text) => {
+      expect(parseMatInput(text)).toBeNaN();
+      const layout = calculateMatLayout({
+        ...MAT_CALCULATOR_DEFAULTS,
+        reveal: text,
+      });
+      expect(layout.revealValid).toBe(false);
+      expect(layout.valid).toBe(false);
+    }
+  );
+});

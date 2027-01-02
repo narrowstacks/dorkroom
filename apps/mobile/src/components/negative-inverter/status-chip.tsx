@@ -51,16 +51,17 @@ export function StatusChip({
     tone === 'alert' ? 'rounded-2xl' : 'rounded-full'
   } ${fill} ${className}`;
   if (onPress) {
-    // A 32 pt pill with slop to reach a 44 pt target without crowding the photo.
+    // The pill stays small over the photo inside a full target: slop on iOS,
+    // real height on Android, whose accessibility check ignores slop.
     return (
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel ?? text}
         hitSlop={6}
-        className={`min-h-8 ${pill}`}
+        className="shrink justify-center android:min-h-touch"
       >
-        {body}
+        <View className={`min-h-8 ${pill}`}>{body}</View>
       </Pressable>
     );
   }

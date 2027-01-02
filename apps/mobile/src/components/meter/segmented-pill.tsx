@@ -1,7 +1,9 @@
 import { BlurView } from 'expo-blur';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
+import { ScalingText } from '@/components/scaling-text';
 import { readoutText as MONO } from '@/theme/tokens';
+import { TOUCH_TARGET } from '@/theme/touch-target';
 import {
   INACTIVE_ON_PILL,
   METER_MAX_FONT_SCALE,
@@ -63,7 +65,7 @@ export function SegmentedPill<T extends string>({
             {option.renderIcon ? (
               option.renderIcon({ color: fg, size: 22 })
             ) : (
-              <Text
+              <ScalingText
                 maxFontSizeMultiplier={METER_MAX_FONT_SCALE}
                 style={[
                   MONO,
@@ -73,7 +75,7 @@ export function SegmentedPill<T extends string>({
                 ]}
               >
                 {option.label}
-              </Text>
+              </ScalingText>
             )}
           </Pressable>
         );
@@ -103,7 +105,7 @@ const styles = StyleSheet.create({
   option: {
     // Snug around the metering icons (text labels, when used, still wrap fine).
     minWidth: 54,
-    minHeight: 38,
+    minHeight: TOUCH_TARGET,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 999,

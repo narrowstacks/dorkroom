@@ -1,6 +1,7 @@
-// Native half of the Home Screen / Lock Screen widgets: expo-widgets behind
-// `WidgetNative`, the four `Widget` objects, and what pushes their timelines.
-// Constructing a `Widget` writes its layout string to the App Group, so all
+// The home screen and Lock Screen widgets: what pushes their timelines. The
+// platform's half is `createWidgetsNative` (`widgets-native.ts` for iOS,
+// expo-widgets; `widgets-native.android.ts`, our own module).
+// On iOS constructing a `Widget` writes its layout string to the App Group, so all
 // four are built ONCE when this module loads (at app start, through
 // `TimerRunEffects`), before any is placed: without a stored layout the system
 // draws a "No layout found" box. The widgets read only what is pushed here;
@@ -19,7 +20,6 @@
 //
 // Native, so verify in the Simulator or on device (a development build with
 // the expo-widgets config plugin is required).
-import { requireOptionalNativeModule } from 'expo';
 import { AppState } from 'react-native';
 import {
   FAVORITES_KEY,
@@ -44,7 +44,6 @@ import { createTitleResolver } from '@/lib/timer/live-activity-controller';
 import { listPresets } from '@/lib/timer/presets-storage';
 import { timerStore } from '@/lib/timer/timer-store';
 import {
-  TIMER_WIDGET_NAME,
   timerScheduleChanged,
   timerWidgetEntries,
   type TimerWidgetProps,
@@ -53,17 +52,14 @@ import {
 } from '@/lib/timer/widget-timeline';
 import {
   buildFavoritesWidgetProps,
-  FAVORITES_WIDGET_NAME,
   type FavoritesWidgetProps,
 } from './favorites-widget-props';
 import {
   buildLastResultWidgetProps,
-  LAST_RESULT_WIDGET_NAME,
   type LastResultWidgetProps,
 } from './last-result-widget-props';
 import {
   buildRollWidgetProps,
-  ROLL_WIDGET_NAME,
   type RollWidgetProps,
 } from './roll-widget-props';
 import { widgetPalette } from './widget-palette';
@@ -72,12 +68,10 @@ import {
   createWidgetPusher,
   platformScheduler,
   propsChanged,
-  selectWidgetNative,
   snapshotTimeline,
-  type WidgetEntry,
   type WidgetPusher,
-  WIDGETS_UNAVAILABLE_WARNING,
 } from './widget-sync';
+import { createWidgetsNative } from './widgets-native';
 
 /**
  * Film log and last-result writes come in bursts (a form saves several keys):
@@ -86,77 +80,6 @@ import {
 const DATA_DEBOUNCE_MS = 300;
 /** The Live Activity's debounce: a pause and a quick resume collapse into one push. */
 const TIMER_DEBOUNCE_MS = 200;
-
-// `expo-widgets` calls `requireNativeModule` when it is imported, which throws
-// on a dev client built without it, so it and the layout files (which import
-// the native views of `@expo/ui`) are required lazily, only once the native
-// module is known to exist (as `live-activity.ts` does).
-type WidgetsModule = typeof import('expo-widgets');
-interface Layouts {
-  roll: (typeof import('./roll-widget'))['rollWidget'];
-  lastResult: (typeof import('./last-result-widget'))['lastResultWidget'];
-  timer: (typeof import('./timer-widget'))['timerWidget'];
-  favorites: (typeof import('./favorites-widget'))['favoritesWidget'];
-}
-
-function loadWidgets(): { widgets: WidgetsModule; layouts: Layouts } | null {
-  if (!requireOptionalNativeModule('ExpoWidgets')) return null;
-  try {
-    const widgets: WidgetsModule = require('expo-widgets');
-    const roll: typeof import('./roll-widget') = require('./roll-widget');
-    const lastResult: typeof import('./last-result-widget') = require('./last-result-widget');
-    const timer: typeof import('./timer-widget') = require('./timer-widget');
-    const favorites: typeof import('./favorites-widget') = require('./favorites-widget');
-    return {
-      widgets,
-      layouts: {
-        roll: roll.rollWidget,
-        lastResult: lastResult.lastResultWidget,
-        timer: timer.timerWidget,
-        favorites: favorites.favoritesWidget,
-      },
-    };
-  } catch {
-    return null;
-  }
-}
-
-/** One push per widget: stores the timeline in the App Group and reloads it. */
-interface WidgetsNative {
-  roll: (entries: WidgetEntry<RollWidgetProps>[]) => void;
-  lastResult: (entries: WidgetEntry<LastResultWidgetProps>[]) => void;
-  timer: (entries: WidgetEntry<TimerWidgetProps>[]) => void;
-  favorites: (entries: WidgetEntry<FavoritesWidgetProps>[]) => void;
-}
-
-/** Stands in when widgets cannot be used: every push is dropped. */
-const NOOP_WIDGETS: WidgetsNative = {
-  roll: () => {},
-  lastResult: () => {},
-  timer: () => {},
-  favorites: () => {},
-};
-
-function createNative(widgets: WidgetsModule, layouts: Layouts): WidgetsNative {
-  // Each constructor stores its layout in the App Group, so no widget ever
-  // shows "No layout found" once the app has run.
-  const roll = new widgets.Widget(ROLL_WIDGET_NAME, layouts.roll);
-  const lastResult = new widgets.Widget(
-    LAST_RESULT_WIDGET_NAME,
-    layouts.lastResult
-  );
-  const timer = new widgets.Widget(TIMER_WIDGET_NAME, layouts.timer);
-  const favorites = new widgets.Widget(
-    FAVORITES_WIDGET_NAME,
-    layouts.favorites
-  );
-  return {
-    roll: (entries) => roll.updateTimeline(entries),
-    lastResult: (entries) => lastResult.updateTimeline(entries),
-    timer: (entries) => timer.updateTimeline(entries),
-    favorites: (entries) => favorites.updateTimeline(entries),
-  };
-}
 
 interface WidgetsRuntime {
   roll: WidgetPusher<RollWidgetProps, RollWidgetProps>;
@@ -219,19 +142,7 @@ function syncTimer(runtime: WidgetsRuntime): void {
 }
 
 function createRuntime(): WidgetsRuntime {
-  const loaded = loadWidgets();
-  const choice = loaded
-    ? selectWidgetNative(
-        [
-          loaded.layouts.roll,
-          loaded.layouts.lastResult,
-          loaded.layouts.timer,
-          loaded.layouts.favorites,
-        ],
-        () => createNative(loaded.widgets, loaded.layouts),
-        NOOP_WIDGETS
-      )
-    : { native: NOOP_WIDGETS, warning: WIDGETS_UNAVAILABLE_WARNING };
+  const choice = createWidgetsNative();
   if (choice.warning !== null && __DEV__) console.warn(choice.warning);
   const scheduler = platformScheduler();
   const runtime: WidgetsRuntime = {

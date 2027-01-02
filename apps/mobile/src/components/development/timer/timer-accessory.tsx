@@ -1,9 +1,9 @@
 import * as Haptics from 'expo-haptics';
 import { router, usePathname } from 'expo-router';
 import { NativeTabs } from 'expo-router/unstable-native-tabs';
-import { SymbolView } from 'expo-symbols';
 import { useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppSymbol } from '@/components/app-symbol';
 import { toHref } from '@/lib/href';
 import {
   accessoryOpenHint,
@@ -18,6 +18,7 @@ import { timerStore } from '@/lib/timer/timer-store';
 import { PHASE_ACCENT } from '@/theme/accents';
 import { SAFELIGHT } from '@/theme/safelight';
 import { readoutText } from '@/theme/tokens';
+import { TOUCH_TARGET } from '@/theme/touch-target';
 import { useAccentColor, useModeColor } from '@/theme/use-phase-accent';
 import { formatClock } from './format';
 
@@ -28,7 +29,7 @@ const modelOf = () => selectModel(timerStore.getSnapshot().timer);
 /**
  * Largest Dynamic Type scale for the pill's text. The system fixes the
  * accessory's height (48pt measured), so bigger text would clip; 1.3 keeps the
- * 17pt time inside it. The Large Content Viewer is not wired up here.
+ * 17pt time inside it. The timer itself, one tap away, shows it all at full size.
  */
 const ACCESSORY_MAX_FONT_SCALE = 1.3;
 
@@ -61,7 +62,7 @@ function PauseButton({ paused }: { paused: boolean }) {
       className="items-center justify-center active:opacity-60"
       style={styles.button}
     >
-      <SymbolView
+      <AppSymbol
         name={paused ? 'play.fill' : 'pause.fill'}
         size={20}
         tintColor={ink}
@@ -70,7 +71,8 @@ function PauseButton({ paused }: { paused: boolean }) {
   );
 }
 
-function AccessoryRow({
+/** The running timer's row. Android draws it above the tab bar (`TabFrame`). */
+export function AccessoryRow({
   model,
   inline,
 }: {
@@ -92,7 +94,7 @@ function AccessoryRow({
         className="active:opacity-70"
         style={styles.body}
       >
-        <SymbolView name="timer" size={inline ? 15 : 17} tintColor={hue} />
+        <AppSymbol name="timer" size={inline ? 15 : 17} tintColor={hue} />
         {inline ? null : (
           <Text
             numberOfLines={1}
@@ -129,6 +131,11 @@ function AccessoryRow({
   );
 }
 
+/** The running timer to show above the tab bar, or null with none. */
+export function useAccessoryModel(): TimerAccessoryModel | null {
+  return useSyncExternalStore(timerStore.subscribe, modelOf, modelOf);
+}
+
 /**
  * The running Process Timer, in the tab bar's bottom accessory on every tab:
  * the current stage, its time left and pause/resume. expo-router mounts this
@@ -138,7 +145,7 @@ function AccessoryRow({
  */
 export function TimerAccessory() {
   const placement = NativeTabs.BottomAccessory.usePlacement();
-  const model = useSyncExternalStore(timerStore.subscribe, modelOf, modelOf);
+  const model = useAccessoryModel();
   if (model === null) return null;
   return <AccessoryRow model={model} inline={placement === 'inline'} />;
 }
@@ -170,5 +177,5 @@ const styles = StyleSheet.create({
   // before anything reaches it. The clock never shrinks.
   shrink: { flexShrink: 1 },
   time: { fontSize: 17, fontWeight: '600', flexShrink: 0 },
-  button: { width: 44, height: 44 },
+  button: { width: TOUCH_TARGET, height: TOUCH_TARGET },
 });

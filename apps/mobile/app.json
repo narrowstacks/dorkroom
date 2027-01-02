@@ -3,11 +3,17 @@
     "name": "Dorkroom",
     "slug": "dorkroom",
     "scheme": "dorkroom",
-    "version": "2026.7.3",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
+    "backgroundColor": "#070708",
+    "icon": "./assets/icon/ios-light.png",
     "ios": {
-      "supportsTablet": true,
+      "icon": {
+        "light": "./assets/icon/ios-light.png",
+        "dark": "./assets/icon/ios-dark.png",
+        "tinted": "./assets/icon/ios-tinted.png"
+      },
+      "supportsTablet": false,
       "bundleIdentifier": "art.dorkroom.mobile",
       "deploymentTarget": "26.0",
       "infoPlist": {
@@ -16,7 +22,88 @@
         "NSCameraUsageDescription": "Dorkroom uses the camera to meter the light in your scene and to photograph negatives for the inverter.",
         "NSPhotoLibraryUsageDescription": "Choose a photo from your library to attach to a frame in your film log or to convert a negative to a positive.",
         "NSPhotoLibraryAddUsageDescription": "Save light meter captures and converted negatives to your Photos library."
+      },
+      "privacyManifests": {
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": ["CA92.1", "1C8F.1"]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+            "NSPrivacyAccessedAPITypeReasons": ["C617.1", "0A2A.1", "3B52.1"]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategorySystemBootTime",
+            "NSPrivacyAccessedAPITypeReasons": ["35F9.1"]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryDiskSpace",
+            "NSPrivacyAccessedAPITypeReasons": ["E174.1", "85F4.1"]
+          }
+        ],
+        "NSPrivacyCollectedDataTypes": [
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeDeviceID",
+            "NSPrivacyCollectedDataTypeLinked": false,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          }
+        ]
       }
+    },
+    "android": {
+      "backgroundColor": "#070708",
+      "package": "art.dorkroom.mobile",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon/android-foreground.png",
+        "backgroundImage": "./assets/icon/android-background.png",
+        "monochromeImage": "./assets/icon/android-monochrome.png",
+        "backgroundColor": "#e11d48"
+      },
+      "allowBackup": true,
+      "predictiveBackGestureEnabled": false,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "category": ["BROWSABLE", "DEFAULT"],
+          "data": [
+            { "scheme": "https", "host": "dorkroom.art", "path": "/border" },
+            { "scheme": "https", "host": "dorkroom.art", "path": "/stops" },
+            { "scheme": "https", "host": "dorkroom.art", "path": "/resize" },
+            { "scheme": "https", "host": "dorkroom.art", "path": "/lenses" },
+            { "scheme": "https", "host": "dorkroom.art", "path": "/mat" },
+            {
+              "scheme": "https",
+              "host": "dorkroom.art",
+              "path": "/reciprocity"
+            },
+            { "scheme": "https", "host": "dorkroom.art", "path": "/exposure" },
+            {
+              "scheme": "https",
+              "host": "dorkroom.art",
+              "path": "/negative-inverter"
+            }
+          ]
+        }
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.READ_MEDIA_AUDIO",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+        "android.permission.ACCESS_MEDIA_LOCATION",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+      ]
     },
     "plugins": [
       "expo-router",
@@ -25,6 +112,9 @@
         {
           "ios": {
             "deploymentTarget": "26.0"
+          },
+          "android": {
+            "minSdkVersion": 26
           }
         }
       ],
@@ -71,17 +161,37 @@
       "./plugins/with-ios-scene-lifecycle",
       "./plugins/with-ios-status-bar-forwarding",
       "./plugins/with-widget-interaction-hold",
+      "./plugins/with-release-network-keys",
       "./plugins/with-local-notifications-only",
+      "./plugins/with-android-foreground-only",
+      "./plugins/with-android-backup-rules",
+      "expo-system-ui",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/icon/splash.png",
+          "imageWidth": 120,
+          "backgroundColor": "#070708"
+        }
+      ],
       "expo-status-bar",
       "expo-image",
       [
         "expo-image-picker",
         {
           "photosPermission": "Choose a photo from your library to attach to a frame in your film log or to convert a negative to a positive.",
-          "cameraPermission": "Dorkroom uses the camera to meter the light in your scene and to photograph negatives for the inverter."
+          "cameraPermission": "Dorkroom uses the camera to meter the light in your scene and to photograph negatives for the inverter.",
+          "microphonePermission": "Dorkroom does not use the microphone or record sound."
         }
       ],
-      "expo-audio",
+      [
+        "expo-audio",
+        {
+          "enableBackgroundPlayback": false,
+          "recordAudioAndroid": false,
+          "microphonePermission": false
+        }
+      ],
       [
         "expo-location",
         {
@@ -95,9 +205,11 @@
       [
         "expo-notifications",
         {
+          "icon": "./assets/icon/android-notification.png",
+          "color": "#e11d48",
           "sounds": [
-            "./assets/sounds/cue-stage.wav",
-            "./assets/sounds/cue-agitate.wav"
+            "./assets/sounds/cue_stage.wav",
+            "./assets/sounds/cue_agitate.wav"
           ]
         }
       ],

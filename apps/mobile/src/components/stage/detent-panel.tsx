@@ -13,15 +13,16 @@ import { Keyboard, ScrollView, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
-  useAnimatedKeyboard,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
+import { activateProps } from '@/components/accessibility-activate';
 import { GlassCard } from '@/components/glass-card';
 import { useSafelight } from '@/components/safelight/safelight-provider';
+import { useKeyboardHeightValue } from '@/hooks/use-keyboard-height-value';
 import { SAFELIGHT } from '@/theme/safelight';
 import { useModeColor } from '@/theme/use-phase-accent';
 import { exclusiveGesture, panGesture, tapGesture } from './gestures';
@@ -76,7 +77,7 @@ interface GrabStripProps {
   onToggle: () => void;
 }
 
-/** The panel's 40pt grab strip: a button that toggles, and the drag handle. */
+/** The panel's grab strip: a button that toggles, and the drag handle. */
 function GrabStrip({ gesture, expanded, color, onToggle }: GrabStripProps) {
   return (
     <GestureDetector gesture={gesture}>
@@ -90,7 +91,7 @@ function GrabStrip({ gesture, expanded, color, onToggle }: GrabStripProps) {
             ? 'Collapses the panel to its main controls'
             : 'Expands the panel to show every control'
         }
-        onAccessibilityTap={onToggle}
+        {...activateProps(onToggle)}
         style={{
           height: STRIP_HEIGHT,
           alignItems: 'center',
@@ -142,7 +143,7 @@ export function DetentPanel({
   const [bodyHeight, setBodyHeight] = useState(0);
   const [contentHeight, setContentHeight] = useState(0);
   const { on: safelight } = useSafelight();
-  const keyboard = useAnimatedKeyboard();
+  const keyboardHeight = useKeyboardHeightValue();
   const grabColor = useModeColor('rgba(255,255,255,0.35)', SAFELIGHT.outline);
   const frame = panelFrame(windowWidth);
 
@@ -190,9 +191,9 @@ export function DetentPanel({
 
   const scrollRef = useRef<ScrollView>(null);
   const contentRef = useRef<View>(null);
-  const keep_ = useKeepFieldVisible(scrollRef, contentRef, (keyboardHeight) => {
+  const keep_ = useKeepFieldVisible(scrollRef, contentRef, (raisedTo) => {
     const rest = expandedRef.current ? expandedHeight : collapsedHeight;
-    const bottom = panelBottom(keyboardHeight, bottomOffset);
+    const bottom = panelBottom(raisedTo, bottomOffset);
     const room = panelRoom(windowHeight, topLimit, bottom, keep);
     const ceiling = panelCeiling(windowHeight, topLimit, bottom);
     return (
@@ -310,7 +311,7 @@ export function DetentPanel({
   );
 
   const animated = useAnimatedStyle(() => {
-    const bottom = panelBottom(keyboard.height.value, bottomOffset);
+    const bottom = panelBottom(keyboardHeight.value, bottomOffset);
     const room = panelRoom(windowHeight, topLimit, bottom, keep);
     // Until the collapsed block has been measured the panel is laid out tall
     // and off screen: a view with no room is not mounted, so it would never

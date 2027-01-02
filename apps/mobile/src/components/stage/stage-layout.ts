@@ -5,6 +5,8 @@
  * the UI thread inside the panel's pan.
  */
 
+import { TOUCH_TARGET } from '@/theme/touch-target';
+
 export interface Size {
   width: number;
   height: number;
@@ -15,8 +17,8 @@ export interface Rect extends Size {
   y: number;
 }
 
-/** Height of the panel's grab strip, which is also its drag target. */
-export const STRIP_HEIGHT = 40;
+/** Height of the panel's grab strip, which is its button and its drag target. */
+export const STRIP_HEIGHT = TOUCH_TARGET;
 /** Space between the panel's sides and the screen's. */
 export const PANEL_SIDE_MARGIN = 12;
 /** Space between the panel and the tab bar it sits above. */

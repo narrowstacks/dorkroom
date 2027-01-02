@@ -59,9 +59,9 @@ function wav(parts) {
 mkdirSync(OUT, { recursive: true });
 // Stage boundary: two high beeps.
 writeFileSync(
-  join(OUT, 'cue-stage.wav'),
+  join(OUT, 'cue_stage.wav'),
   wav([tone(988, 0.18), silence(0.1), tone(988, 0.18)])
 );
 // Agitation start: one lower, shorter beep.
-writeFileSync(join(OUT, 'cue-agitate.wav'), wav([tone(660, 0.22)]));
-console.log('generated cue-stage.wav, cue-agitate.wav');
+writeFileSync(join(OUT, 'cue_agitate.wav'), wav([tone(660, 0.22)]));
+console.log('generated cue_stage.wav, cue_agitate.wav');

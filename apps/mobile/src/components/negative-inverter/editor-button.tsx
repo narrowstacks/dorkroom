@@ -1,12 +1,13 @@
-import { type SFSymbol, SymbolView } from 'expo-symbols';
 import { ActivityIndicator, Pressable, Text } from 'react-native';
+import { AppSymbol } from '@/components/app-symbol';
+import type { AppSymbolName } from '@/theme/symbols';
 import { useCommitStyle, useSelectedInk } from '@/theme/use-phase-accent';
 import { CHROME_TEXT_SCALE } from './editor-layout';
 
 export interface EditorButtonProps {
   /** Spoken by VoiceOver, and shown when `showLabel`. */
   label: string;
-  icon: SFSymbol;
+  icon: AppSymbolName;
   onPress: () => void;
   /** Rose fill, for the one action the screen is about. */
   primary?: boolean;
@@ -56,9 +57,11 @@ export function EditorButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
+      accessibilityShowsLargeContentViewer
+      accessibilityLargeContentTitle={label}
       accessibilityState={{ disabled: inactive, busy, selected }}
       hitSlop={4}
-      className={`min-h-11 min-w-11 flex-row items-center justify-center gap-1.5 rounded-full ${
+      className={`min-h-touch min-w-touch flex-row items-center justify-center gap-1.5 rounded-full ${
         showLabel ? 'px-3.5' : ''
       } ${fill} active:opacity-70 ${className}`}
       style={primary ? commit.fill : undefined}
@@ -66,7 +69,7 @@ export function EditorButton({
       {busy ? (
         <ActivityIndicator color={ink} size="small" />
       ) : (
-        <SymbolView
+        <AppSymbol
           name={icon}
           size={18}
           tintColor={inactive && !primary ? 'rgba(255,255,255,0.35)' : ink}

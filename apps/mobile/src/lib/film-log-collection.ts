@@ -1,7 +1,7 @@
 // Smart lists and summary stats over the film log. Pure: data in, data out, so
 // it runs (and is tested) outside the app. A roll's `startedAt` that does not
 // parse is never thrown on: it is left out of "This year" and sorted last.
-import { cameraDisplayName } from '@/lib/gear-display';
+import { rollCameraName } from '@/lib/gear-display';
 import type { Camera, FilmRoll } from '@/schemas/film-log.schema';
 
 export type RollFilter = 'all' | 'in-camera' | 'to-develop' | 'this-year';
@@ -154,15 +154,16 @@ export function filmLogStats(
     stats.topFilm = { name: film.key, rolls: film.rolls, tied: film.tied };
   }
 
-  const cameraNames = new Map(
-    cameras.map((camera) => [camera.id, cameraDisplayName(camera)])
-  );
+  // By id, so two cameras of one name stay apart; a deleted camera counts
+  // under the name its rolls keep.
+  const cameraNames = new Map<string, string>();
   const camera = topEntry(
-    rolls.flatMap((roll) =>
-      cameraNames.has(roll.cameraId)
-        ? [{ key: roll.cameraId, time: startedTime(roll) }]
-        : []
-    )
+    rolls.flatMap((roll) => {
+      const name = rollCameraName(roll, cameras);
+      if (!name) return [];
+      cameraNames.set(roll.cameraId, name);
+      return [{ key: roll.cameraId, time: startedTime(roll) }];
+    })
   );
   const cameraName = camera ? cameraNames.get(camera.key) : undefined;
   if (camera && cameraName) {

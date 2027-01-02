@@ -81,6 +81,14 @@ export function frameRowText(
   };
 }
 
+/** The row's text when the frame's photo file is gone. */
+export function withMissingPhoto(text: FrameRowText): FrameRowText {
+  return {
+    ...text,
+    accessibilityLabel: `${text.accessibilityLabel.replace(/, has photo$/, '')}, photo missing`,
+  };
+}
+
 /** The number column's width at a text size: three digits of the row's
  * number at 18pt, scaled with Dynamic Type, so rows stay aligned past frame
  * 99 and at the accessibility sizes. */

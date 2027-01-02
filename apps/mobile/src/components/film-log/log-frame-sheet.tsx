@@ -20,9 +20,13 @@ import {
   nextFrameNumber,
 } from '@/lib/film-log-options';
 import { photoUri } from '@/lib/film-log-photos';
-import { addShot } from '@/lib/film-log-storage';
+import {
+  addShot,
+  isFilmLogReadOnly,
+  isRestoreUnfinished,
+} from '@/lib/film-log-storage';
 import { isCommitDisabled } from '@/lib/frame-location-format';
-import { cameraDisplayName } from '@/lib/gear-display';
+import { rollCameraName } from '@/lib/gear-display';
 import {
   buildLoggedShot,
   type FrameReading,
@@ -39,15 +43,18 @@ import type {
   ShotLocationFields,
   ShotPhoto,
 } from '@/schemas/film-log.schema';
+import { INK } from '@/theme/ink';
+import { inputName } from '@/theme/input-name';
+import { SINGLE_LINE_INPUT } from '@/theme/single-line-input';
 import { readoutText } from '@/theme/tokens';
 import { useDimInk, usePhaseHue } from '@/theme/use-phase-accent';
 
 /** The readout's figures grow with Dynamic Type up to this, then shrink to fit,
  * like the Meter's and the timer's readouts. */
-const READOUT_MAX_FONT_SCALE = 1.4;
+const READOUT_MAX_FONT_SCALE = 1.6;
 const THUMB = { width: 48, height: 64, borderRadius: 8 } as const;
 const ROW_CLASS =
-  'min-h-11 flex-row items-center gap-3 rounded-xl border-hw border-line bg-surface px-4';
+  'min-h-touch flex-row items-center gap-3 rounded-xl border-hw border-line bg-surface px-4';
 
 interface LogFrameSheetProps {
   visible: boolean;
@@ -103,9 +110,8 @@ function LogFrameSheetBody({
   // A fixed-lens camera offers its one lens, preselected (#733).
   const lenses = lensChoices(cameraLenses, []);
   const hue = usePhaseHue();
-  const placeholderColor = useDimInk('#71717a');
-  const camera = cameras.find((c) => c.id === roll.cameraId);
-  const cameraName = camera ? cameraDisplayName(camera) : undefined;
+  const placeholderColor = useDimInk(INK.hint);
+  const cameraName = rollCameraName(roll, cameras);
   const frame = nextFrameNumber(roll.shots);
 
   const [pickedLens, setPickedLens] = useState(() =>
@@ -191,8 +197,12 @@ function LogFrameSheetBody({
           </Text>
         ) : null}
         {rollGone ? (
-          <Text className="text-xs text-rose-400">
-            Error: this roll no longer exists.
+          <Text className="text-xs text-danger">
+            {isRestoreUnfinished()
+              ? 'Error: a restore has not finished. Close Dorkroom completely and open it again to log frames.'
+              : isFilmLogReadOnly()
+                ? 'Error: a newer version of Dorkroom saved this film log. Update the app to log frames.'
+                : 'Error: this roll no longer exists.'}
           </Text>
         ) : null}
       </View>
@@ -337,12 +347,16 @@ function LogFrameSheetBody({
           accessibilityHint={placeOpen ? undefined : 'Edits the place'}
           className={`${ROW_CLASS} ${placeOpen ? '' : 'active:opacity-70'}`}
         >
-          <Text accessible={false} className="text-base text-ink-60">
+          <Text
+            nativeID="log-frame-place"
+            accessible={false}
+            className="text-base text-ink-60"
+          >
             Place
           </Text>
           <TextInput
             ref={placeRef}
-            accessibilityLabel="Place"
+            {...inputName('log-frame-place', 'Place')}
             value={place}
             onChangeText={setPlace}
             placeholder={
@@ -360,8 +374,8 @@ function LogFrameSheetBody({
             }
             // `text-base` also sets a line height, which draws a one-line
             // input's text below the label's baseline on iOS; 0 unsets it.
-            style={{ lineHeight: 0 }}
-            className="min-h-11 flex-1 text-base text-white"
+            style={SINGLE_LINE_INPUT}
+            className="min-h-touch flex-1 text-base text-white"
           />
         </Pressable>
       </View>

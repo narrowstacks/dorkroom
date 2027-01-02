@@ -305,3 +305,12 @@ describe('dilution-parser', () => {
     });
   });
 });
+
+describe('a dilution with no developer in it', () => {
+  it.each(['0+10', '0:10', '0+0', '0:0', '00:5'])(
+    'does not read %s',
+    (text) => {
+      expect(parseDilution(text)).toBeNull();
+    }
+  );
+});

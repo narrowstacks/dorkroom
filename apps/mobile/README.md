@@ -1,7 +1,9 @@
 # @dorkroom/mobile
 
-iOS app for Dorkroom (Expo + Expo Router), reusing `@dorkroom/logic` and
-`@dorkroom/api` from source. Targets **iOS 26** with Liquid Glass styling.
+iOS and Android app for Dorkroom (Expo + Expo Router), reusing `@dorkroom/logic` and
+`@dorkroom/api` from source. Targets **iOS 26** with Liquid Glass styling, and
+Android 8 (API 26) and up. How Android differs is in
+[`docs/agents/mobile/android.md`](../../docs/agents/mobile/android.md).
 
 ## Requirements
 
@@ -52,6 +54,25 @@ extension (`art.dorkroom.mobile.widgets`) and an App Group
 run one `eas build --platform ios --profile development --local` in your own
 terminal, accept the prompts (API key auth, no Apple ID login), then builds are
 non-interactive again. See the build section of `CLAUDE.md`.
+
+### The API key in EAS builds
+
+Recipes and films come from `api.dorkroom.art`, which needs
+`EXPO_PUBLIC_DORKROOM_API_KEY`. Metro reads it from `apps/mobile/.env`, but that
+file is gitignored and EAS does not copy it, for `--local` builds either. Store
+the key in EAS once, and use the real key in place of `<key>`:
+
+```bash
+cd apps/mobile
+eas env:create --name EXPO_PUBLIC_DORKROOM_API_KEY --value "<key>" \
+  --environment preview --environment production --visibility sensitive
+```
+
+The key ends up readable inside the app (it is a free-tier, read-only key), so
+visibility only affects who sees it in the EAS dashboard. Without it, a
+`preview` or `production` build stops at once with a message that names the
+variable (`requireApiKeyForInstallableBuild` in `app.config.ts`), instead of
+producing an app whose recipes never load. Never commit the key.
 
 ## Build (local) & install to a device
 
@@ -107,6 +128,70 @@ bunx expo start --dev-client --host lan         # Metro; phone must be on same W
 
 `bunx expo run:ios` also works for a debug build straight to a simulator/device.
 
+## Versioning
+
+`apps/mobile/package.json` is the single version source (CalVer, `YYYY.MM.DD`).
+`app.config.ts` reads it and overrides `version` on top of the static
+`app.json`, so the Settings screen (`Constants.expoConfig.version`) and the
+store's `CFBundleShortVersionString` always match `package.json` and
+`CHANGELOG.md`. Never add `version` to `app.json`. iOS requires one to three
+period-separated integers, so `app.config.ts` strips zero padding
+(`2026.07.03` becomes `2026.7.3`) and fails the build on anything else.
+
+Check the resolved value with `bunx expo config --type public --json`.
+
+**Build numbers** (`CFBundleVersion`) are owned by EAS: `eas.json` sets
+`appVersionSource: "remote"` and the `production` profile has
+`autoIncrement: true`, so each `eas build --profile production` bumps the
+number stored on EAS servers. The first remote build seeds from the local
+`ios.buildNumber` (or 1 if unset). To set it by hand, run
+`eas build:version:set`. Do not put `buildNumber` in `app.json`; it is ignored
+while the version source is remote.
+
+## TestFlight and App Store
+
+One-time setup:
+
+1. Create the app record in App Store Connect (My Apps, New App): bundle ID
+   `art.dorkroom.mobile`, platform iOS, a SKU of your choice. No record
+   existed when this was written (`GET /v1/apps?filter[bundleId]=` returned
+   empty).
+2. Copy its numeric Apple ID (App Information, or the id in the app's URL) and
+   put it in `eas.json` as `submit.production.ios.ascAppId`:
+   `"submit": { "production": { "ios": { "ascAppId": "<id>" } } }`.
+3. Fill the listing from [`docs/store-listing.md`](docs/store-listing.md) and
+   upload screenshots (sizes are listed there). Everything only the account
+   owner can do, for both stores and in order, is in
+   [`docs/submission-checklist.md`](docs/submission-checklist.md).
+
+4. Run the first production build in your own terminal, without
+   `--non-interactive`: it creates App Store signing credentials for two
+   targets, the app and the widget extension (`art.dorkroom.mobile.widgets`).
+
+Ship a build:
+
+```bash
+source ~/.app-store-connect/eas-asc.env
+cd apps/mobile
+# 1. bump apps/mobile/package.json + CHANGELOG.md (see the releasing skill)
+eas build --profile production --platform ios     # cloud build, auto build number
+eas submit --profile production --platform ios --latest   # upload to App Store Connect
+```
+
+Or `eas build --profile production --auto-submit` to do both. After Apple
+finishes processing (a few minutes), the build appears under TestFlight.
+Internal testers (App Store Connect users on the team, up to 100) can install
+it immediately with no beta review; add them under TestFlight, Internal
+Testing. External testers and App Store release need beta app review and
+review submission in App Store Connect.
+
+The ASC key env (`~/.app-store-connect/eas-asc.env`, see "Apple auth" above)
+is what lets EAS build and submit non-interactively. Interactive Apple ID
+login does not work here because the Apple account's 2FA is a YubiKey only,
+which EAS and Fastlane cannot answer; the App Store Connect API key bypasses
+the login entirely. `ITSAppUsesNonExemptEncryption` is already `false`
+in `app.json`, so submissions skip the export-compliance prompt.
+
 ## How code is shared (and the gotchas)
 
 - **Metro consumes `@dorkroom/*` from `src`, not `dist`** (`metro.config.js`
@@ -134,11 +219,18 @@ bunx expo start --dev-client --host lan         # Metro; phone must be on same W
 
 - The film log (rolls, shots, gear), attached photos, settings and optional
   frame locations are stored on the device, in the app's own data (which iOS
-  backups include). Nothing is sent to the developer, and the app does not
-  collect data: it has no accounts and no analytics.
+  backups include). None of it is sent to the developer, and the app has no
+  accounts and no analytics.
+- The app's only requests to Dorkroom download the public film, developer and
+  recipe lists from `api.dorkroom.art`. Each carries `X-Client-Id`, an ID made
+  up on first launch and used only to rate limit per install. The API passes
+  it and the IP address to Unkey for that. The public policy is
+  [`PRIVACY.md`](../../PRIVACY.md); the answers for both stores are drafted in
+  [`docs/app-privacy.md`](docs/app-privacy.md).
 - Permissions, each asked for at the moment you use the feature that needs it:
-  camera (the Meter and the negative inverter), photos (choosing a photo to
-  attach or convert, saving captures), notifications (Process Timer alerts) and
+  camera (the Meter and the negative inverter), add-only access to Photos
+  (saving captures and converted negatives; choosing a photo uses the system
+  picker and needs no permission), notifications (Process Timer alerts) and
   location, while the app is in use only (when you tap "Add location" on a
   frame). Location is never read in the background and never looked up on its
   own, and the app does not turn coordinates into a place name.
@@ -153,8 +245,9 @@ bunx expo start --dev-client --host lan         # Metro; phone must be on same W
   Favorites widget gets your favorite tools' ids with their fixed names, icons
   and links, in your order, and nothing else. Favorites themselves are a list
   of tool ids (fixed names, never text you typed) in the app's own data.
-- Exports contain what you choose to export: a roll's CSV or GPX file, or the
-  whole log as JSON, includes any frame locations you added. Sharing one sends
+- Exports contain what you choose to export: a roll's CSV or GPX file, or a
+  backup of the whole film log, includes any frame locations you added. A backup
+  also holds the frames' photos unless "Include photos" is off. Sharing one sends
   it where you choose to send it.
 - A roll's map shows its frame locations on Apple Maps. When you open it, iOS
   fetches the map tiles for the area in view from Apple, as any map does; the
@@ -163,8 +256,18 @@ bunx expo start --dev-client --host lan         # Metro; phone must be on same W
 
 ## Out of scope (v1)
 
-Development-recipes DB, custom recipes, favorites, in-app sharing/deep links,
-border image overlay.
+Custom recipes, favorite recipes, border image overlay.
+
+## Store rules and licenses
+
+- `scripts/store-rules.json` lists the permissions and usage strings a release
+  may hold, each with its reason. CI checks the finished builds against it
+  (`scripts/check-store-builds.py`), along with the privacy manifests, the target
+  API level and 16 KB pages.
+- Settings, Open-source licenses shows `src/lib/licenses/notices.json`. After
+  adding or removing a dependency, run `scripts/generate-notices.mjs` (its
+  header has the commands). Libraries that only CocoaPods or Gradle pull in are
+  listed by hand in `scripts/third-party/native.json`.
 
 ## License
 

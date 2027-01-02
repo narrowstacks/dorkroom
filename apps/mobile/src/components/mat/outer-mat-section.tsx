@@ -1,53 +1,56 @@
 import {
+  formatMatPresetLabel,
   MAT_PRESETS,
   type MatCalculatorState,
+  type MeasurementUnit,
   parseMatInput,
   type UseMatCalculatorReturn,
 } from '@dorkroom/logic';
 import { View } from 'react-native';
-import { LabeledTextField } from '@/components/labeled-text-field';
 import { PresetChipRow } from '@/components/preset-chip-row';
+import { ResponsiveRow } from '@/components/responsive-row';
 import { SectionLabel } from '@/components/section-label';
 import { FlipButton } from './flip-button';
+import { MatLengthField } from './mat-length-field';
 
 interface OuterMatSectionProps {
   values: MatCalculatorState;
   set: UseMatCalculatorReturn['set'];
+  unit: MeasurementUnit;
 }
 
 /** The outer mat's width and height, with a button that swaps them. */
-export function OuterMatFields({ values, set }: OuterMatSectionProps) {
+export function OuterMatFields({ values, set, unit }: OuterMatSectionProps) {
   return (
-    <View className="flex-row items-end gap-3">
-      <View className="flex-1">
-        <LabeledTextField
-          label="Width (in)"
-          value={values.outerW}
-          onChangeText={(value) => set('outerW', value)}
-          keyboardType="default"
+    <ResponsiveRow
+      trailing={
+        <FlipButton
+          accessibilityLabel="Flip outer mat orientation"
+          onPress={() => {
+            set('outerW', values.outerH);
+            set('outerH', values.outerW);
+          }}
         />
-      </View>
-      <View className="flex-1">
-        <LabeledTextField
-          label="Height (in)"
-          value={values.outerH}
-          onChangeText={(value) => set('outerH', value)}
-          keyboardType="default"
-        />
-      </View>
-      <FlipButton
-        accessibilityLabel="Flip outer mat orientation"
-        onPress={() => {
-          set('outerW', values.outerH);
-          set('outerH', values.outerW);
-        }}
+      }
+    >
+      <MatLengthField
+        label="Width"
+        unit={unit}
+        value={values.outerW}
+        onChange={(value) => set('outerW', value)}
       />
-    </View>
+      <MatLengthField
+        label="Height"
+        unit={unit}
+        value={values.outerH}
+        onChange={(value) => set('outerH', value)}
+      />
+    </ResponsiveRow>
   );
 }
 
 /** Stock mat sizes, one tap each. */
-export function CommonMatSizes({ values, set }: OuterMatSectionProps) {
+export function CommonMatSizes({ values, set, unit }: OuterMatSectionProps) {
   const activePreset = MAT_PRESETS.find(
     (preset) =>
       parseMatInput(values.outerW) === preset.w &&
@@ -60,7 +63,7 @@ export function CommonMatSizes({ values, set }: OuterMatSectionProps) {
       <PresetChipRow
         accent="rose"
         options={MAT_PRESETS.map((preset) => ({
-          label: preset.label,
+          label: formatMatPresetLabel(preset, unit),
           value: `${preset.w}x${preset.h}`,
         }))}
         value={activePreset ? `${activePreset.w}x${activePreset.h}` : undefined}

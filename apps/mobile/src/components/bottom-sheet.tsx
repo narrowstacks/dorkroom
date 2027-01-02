@@ -11,7 +11,6 @@ import {
 import Animated, {
   FadeIn,
   SlideInDown,
-  useAnimatedKeyboard,
   useAnimatedStyle,
 } from 'react-native-reanimated';
 import {
@@ -24,6 +23,9 @@ import {
   SafelightRoot,
 } from '@/components/safelight/safelight-overlay';
 import { useSafelight } from '@/components/safelight/safelight-provider';
+import { ModalRoot } from '@/components/window/modal-root';
+import { useModalDismissed } from '@/components/window/use-modal-dismissed';
+import { useKeyboardHeightValue } from '@/hooks/use-keyboard-height-value';
 import {
   SHEET_TITLE_MAX_FONT_SCALE,
   sheetBottomPadding,
@@ -34,7 +36,7 @@ interface BottomSheetProps {
   visible: boolean;
   title: string;
   onClose: () => void;
-  /** Fires after the sheet has fully dismissed (iOS), e.g. to present
+  /** Fires after the sheet has fully dismissed, e.g. to present
    * something else that must not be stacked on it. */
   onDismiss?: () => void;
   children: ReactNode;
@@ -75,6 +77,7 @@ export function BottomSheet(props: BottomSheetProps) {
   useEffect(() => {
     if (visible) Keyboard.dismiss();
   }, [visible]);
+  useModalDismissed(visible, onDismiss);
   return (
     <Modal
       visible={visible}
@@ -87,11 +90,13 @@ export function BottomSheet(props: BottomSheetProps) {
           screen's (a tab's, which includes the tab bar) left an empty band under
           the content. Only the context, not a `SafeAreaProvider`: its native
           view hid every sheet after the first from VoiceOver. */}
-      <SafeAreaInsetsContext.Provider
-        value={initialWindowMetrics?.insets ?? screenInsets}
-      >
-        <BottomSheetBody {...props} />
-      </SafeAreaInsetsContext.Provider>
+      <ModalRoot>
+        <SafeAreaInsetsContext.Provider
+          value={initialWindowMetrics?.insets ?? screenInsets}
+        >
+          <BottomSheetBody {...props} />
+        </SafeAreaInsetsContext.Provider>
+      </ModalRoot>
     </Modal>
   );
 }
@@ -105,19 +110,19 @@ function BottomSheetBody({
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const { on: safelight } = useSafelight();
-  const keyboard = useAnimatedKeyboard();
+  const keyboardHeight = useKeyboardHeightValue();
   // Reading the shared value here means the movement follows the keyboard's own
   // animation curve (smooth + quick).
   const liftStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: -keyboard.height.value }],
+    transform: [{ translateY: -keyboardHeight.value }],
   }));
   const fitStyle = useAnimatedStyle(() => ({
     maxHeight: sheetMaxHeight({
       windowHeight,
       topInset: insets.top,
-      keyboardHeight: keyboard.height.value,
+      keyboardHeight: keyboardHeight.value,
     }),
-    paddingBottom: sheetBottomPadding(insets.bottom, keyboard.height.value),
+    paddingBottom: sheetBottomPadding(insets.bottom, keyboardHeight.value),
   }));
   return (
     <SafelightRoot overlay={false}>
@@ -135,8 +140,15 @@ function BottomSheetBody({
         accessibilityRole="button"
         accessibilityLabel={`Dismiss ${title}`}
       />
-      {/* Outer view tracks the keyboard; inner keeps the slide-in entrance. */}
-      <Animated.View style={liftStyle}>
+      {/* Outer view tracks the keyboard; inner keeps the slide-in entrance.
+          A modal to VoiceOver: focus stays in the panel, and the two-finger
+          scrub closes it. Android gives a Modal its own window, which does the
+          first by itself, and Back does the second. */}
+      <Animated.View
+        accessibilityViewIsModal
+        onAccessibilityEscape={onClose}
+        style={liftStyle}
+      >
         <Animated.View
           entering={SlideInDown.duration(ENTER_MS)}
           className="rounded-t-3xl bg-[#161618] px-5 pt-4"
@@ -149,6 +161,7 @@ function BottomSheetBody({
             {/* Shrinks and wraps, so a large text size never runs the title
                   under the dismiss action. */}
             <Text
+              accessibilityRole="header"
               maxFontSizeMultiplier={SHEET_TITLE_MAX_FONT_SCALE}
               className="flex-1 font-semibold text-white"
               style={TITLE_TEXT}
@@ -156,7 +169,7 @@ function BottomSheetBody({
               {title}
             </Text>
             <Pressable
-              className="min-h-11 min-w-11 items-center justify-center"
+              className="min-h-touch min-w-touch items-center justify-center"
               onPress={onClose}
               accessibilityRole="button"
               accessibilityLabel={dismissLabel}

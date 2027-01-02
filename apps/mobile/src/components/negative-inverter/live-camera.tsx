@@ -3,7 +3,7 @@ import type {
   NegativeFilmType,
   PixelPoint,
 } from '@dorkroom/logic';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Linking,
@@ -11,12 +11,10 @@ import {
   Text,
   View,
 } from 'react-native';
-import {
-  type CameraDevice,
-  useCameraDevice,
-  useCameraPermission,
-} from 'react-native-vision-camera';
+import type { CameraDevice } from 'react-native-vision-camera';
+import { ResponsiveRow } from '@/components/responsive-row';
 import { Surface } from '@/components/surface';
+import { useCameraAccess } from '@/hooks/use-camera-access';
 import { type LiveCapture, useLiveInverter } from '@/hooks/use-live-inverter';
 import { AdjustmentPanel } from './adjustment-panel';
 import { EditorButton } from './editor-button';
@@ -52,44 +50,45 @@ export interface LiveCameraProps {
  * rather than fails when it is off or missing.
  */
 export function LiveCamera(props: LiveCameraProps) {
-  const { hasPermission, canRequestPermission, requestPermission } =
-    useCameraPermission();
-  const device = useCameraDevice('back');
-
-  useEffect(() => {
-    if (canRequestPermission) void requestPermission();
-  }, [canRequestPermission, requestPermission]);
+  const {
+    device,
+    noCamera,
+    hasPermission,
+    canRequestPermission,
+    requestPermission,
+  } = useCameraAccess();
 
   if (!hasPermission || !device) {
+    const message = noCamera
+      ? 'No camera is available on this device.'
+      : hasPermission
+        ? 'Starting camera...'
+        : canRequestPermission
+          ? 'Allow camera access to see your negatives as positives, live.'
+          : 'Camera access is off. Turn it on in Settings to use live mode.';
     return (
       <EditorFrame>
         {() => (
           <View className="flex-1 justify-center">
             <Surface className="gap-4">
-              <Text className="text-base text-ink-80">
-                {!device
-                  ? 'No camera is available on this device.'
-                  : canRequestPermission
-                    ? 'Allow camera access to see your negatives as positives, live.'
-                    : 'Camera access is off. Turn it on in Settings > Dorkroom to use live mode.'}
-              </Text>
-              <View className="flex-row gap-3">
-                {device && !canRequestPermission ? (
+              <Text className="text-base text-ink-80">{message}</Text>
+              <ResponsiveRow>
+                {!noCamera && !hasPermission && !canRequestPermission ? (
                   <InverterButton
                     label="Open Settings"
                     primary
                     onPress={() => void Linking.openSettings()}
                   />
                 ) : null}
-                {device && canRequestPermission ? (
+                {!noCamera && !hasPermission && canRequestPermission ? (
                   <InverterButton
                     label="Allow Camera"
                     primary
-                    onPress={() => void requestPermission()}
+                    onPress={requestPermission}
                   />
                 ) : null}
                 <InverterButton label="Back" onPress={props.onClose} />
-              </View>
+              </ResponsiveRow>
             </Surface>
           </View>
         )}
@@ -237,10 +236,14 @@ function LiveSession({
                   style={{ height }}
                   className="items-center justify-center gap-2 rounded-xl bg-black"
                 >
-                  <ActivityIndicator color="#ffffff" />
-                  <Text className="text-sm text-ink-70">
-                    Starting camera...
-                  </Text>
+                  {live.failure ? null : (
+                    <>
+                      <ActivityIndicator color="#ffffff" />
+                      <Text className="text-sm text-ink-70">
+                        Starting camera...
+                      </Text>
+                    </>
+                  )}
                 </View>
               )
             }

@@ -72,7 +72,7 @@ const TOOL_LIST = [
   {
     id: 'film-log',
     label: 'Film Log',
-    icon: 'film',
+    icon: 'book-open',
     phase: 'shoot',
     blurb: 'Rolls and frames',
     kind: 'section',

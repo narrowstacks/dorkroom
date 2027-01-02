@@ -4,6 +4,7 @@ import { Button } from '@/components/button';
 import { CameraForm } from '@/components/film-log/camera-form';
 import { LensForm } from '@/components/film-log/lens-form';
 import { InsetGroup } from '@/components/inset-group';
+import { RowChevron } from '@/components/row-chevron';
 import { Screen } from '@/components/screen';
 import { SectionLabel } from '@/components/section-label';
 import { useCameras, useCustomMounts, useLenses } from '@/hooks/use-film-log';
@@ -41,7 +42,7 @@ export function GearScreen() {
                   onPress={() => setCameraEdit({ mode: 'edit', camera })}
                   accessibilityRole="button"
                   accessibilityLabel={`Edit ${name}`}
-                  className="min-h-11 flex-row items-center justify-between gap-3 px-4 py-3 active:opacity-70"
+                  className="min-h-touch flex-row items-center justify-between gap-3 px-4 py-3 active:opacity-70"
                 >
                   <View className="flex-1">
                     <Text className="text-base text-white">{name}</Text>
@@ -49,7 +50,7 @@ export function GearScreen() {
                       {cameraDetailLine(camera, customMounts)}
                     </Text>
                   </View>
-                  <Text className="text-ink-30">›</Text>
+                  <RowChevron />
                 </Pressable>
               );
             })
@@ -75,7 +76,7 @@ export function GearScreen() {
                   onPress={() => setLensEdit({ mode: 'edit', lens })}
                   accessibilityRole="button"
                   accessibilityLabel={`Edit ${name}`}
-                  className="min-h-11 flex-row items-center justify-between gap-3 px-4 py-3 active:opacity-70"
+                  className="min-h-touch flex-row items-center justify-between gap-3 px-4 py-3 active:opacity-70"
                 >
                   <View className="flex-1">
                     <Text className="text-base text-white">{name}</Text>
@@ -83,7 +84,7 @@ export function GearScreen() {
                       {lensDetailLine(lens, cameras, customMounts)}
                     </Text>
                   </View>
-                  <Text className="text-ink-30">›</Text>
+                  <RowChevron />
                 </Pressable>
               );
             })

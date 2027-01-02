@@ -5,6 +5,7 @@ import {
   Keyboard,
   type KeyboardTypeOptions,
   type LayoutChangeEvent,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -28,18 +29,22 @@ import {
   stepperAccessibilityValue,
 } from '@/lib/stepper-a11y';
 import type { AccentColor } from '@/theme/accents';
+import { INK } from '@/theme/ink';
+import { inputName } from '@/theme/input-name';
 import { SAFELIGHT } from '@/theme/safelight';
 import { readoutText } from '@/theme/tokens';
+import { TOUCH_TARGET } from '@/theme/touch-target';
 import { useAccentColor, useDimInk } from '@/theme/use-phase-accent';
 
 const EDIT_ACTION = { name: 'activate', label: 'Edit value' } as const;
-const ROW_CLASS = 'min-h-11 flex-row items-center justify-between gap-3 px-4';
+const ROW_CLASS =
+  'min-h-touch flex-row items-center justify-between gap-3 px-4 flex-wrap';
 const VALUE_STYLE = [readoutText, { fontSize: 20, fontWeight: '600' } as const];
 // The Done bar above a pad with no return key. Plain styles with explicit
 // size and colours: a bare accessory view can collapse to nothing, and the
 // keyboard is itself dark, so the bar needs a lighter fill and a hairline.
 const DONE_BAR_STYLE = {
-  height: 44,
+  height: TOUCH_TARGET,
   alignSelf: 'stretch',
   flexDirection: 'row',
   alignItems: 'center',
@@ -50,7 +55,7 @@ const DONE_BAR_STYLE = {
   borderTopColor: 'rgba(255,255,255,0.25)',
 } as const;
 const DONE_BUTTON_STYLE = {
-  minHeight: 44,
+  minHeight: TOUCH_TARGET,
   minWidth: 56,
   alignItems: 'flex-end',
   justifyContent: 'center',
@@ -67,7 +72,6 @@ const DONE_BAR_SAFELIGHT = {
   borderTopColor: SAFELIGHT.outline,
 } as const;
 const DONE_TEXT_SAFELIGHT = { color: SAFELIGHT.text } as const;
-const PLACEHOLDER_COLOR = 'rgba(255,255,255,0.4)';
 
 interface ScrubRowProps {
   label: string;
@@ -136,7 +140,7 @@ export const ScrubRow = memo(function ScrubRow({
   >(undefined);
   const doneId = useId();
   const safelight = useSafelight();
-  const placeholderColor = useDimInk('#71717a');
+  const placeholderColor = useDimInk(INK.hint);
   const rulerColor = useAccentColor(accent);
   const config = useMemo<RulerConfig>(
     () => ({ step, min, max, parse, format, width: rulerWidth }),
@@ -175,13 +179,16 @@ export const ScrubRow = memo(function ScrubRow({
   };
 
   const empty = value.trim() === '';
-  const needsDone = KEYBOARDS_WITHOUT_RETURN.includes(keyboardType);
+  // Android's number pad has its own Done key.
+  const needsDone =
+    Platform.OS === 'ios' && KEYBOARDS_WITHOUT_RETURN.includes(keyboardType);
   const spokenValue = empty
     ? 'empty'
     : speakValue
       ? speakValue(value)
       : `${value}${unit ? ` ${unit}` : ''}`;
   const spokenLabel = accessibilityLabel ?? label;
+  const labelId = useId();
   const unitText = unit ? (
     <Text className="text-base text-ink-60">{unit}</Text>
   ) : null;
@@ -212,12 +219,11 @@ export const ScrubRow = memo(function ScrubRow({
         <View className="pb-1.5 pt-1">
           <View className={ROW_CLASS}>
             <Text
-              className="text-base text-white"
-              // The input below carries the spoken label while editing.
+              className="shrink text-base text-white"
+              nativeID={labelId}
+              accessibilityLabel={spokenLabel}
+              // On iOS the input below carries the spoken label while editing.
               accessibilityElementsHidden={editing}
-              importantForAccessibility={
-                editing ? 'no-hide-descendants' : 'auto'
-              }
             >
               {label}
             </Text>
@@ -225,7 +231,7 @@ export const ScrubRow = memo(function ScrubRow({
               {editing ? (
                 <>
                   <TextInput
-                    accessibilityLabel={spokenLabel}
+                    {...inputName(labelId, spokenLabel)}
                     value={value}
                     onChangeText={onChangeText}
                     onBlur={endEditing}
@@ -293,7 +299,7 @@ export const ScrubRow = memo(function ScrubRow({
                 <Text
                   style={[
                     VALUE_STYLE,
-                    { color: empty ? PLACEHOLDER_COLOR : '#ffffff' },
+                    { color: empty ? placeholderColor : '#ffffff' },
                   ]}
                 >
                   {empty ? (placeholder ?? '–') : value}

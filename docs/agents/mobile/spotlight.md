@@ -24,3 +24,7 @@
   7 of the 10 allowed App Shortcuts are used.
 - Spotlight ranking on the Simulator is flaky (keyword-only matches never
   surfaced); judge it on a device.
+- Android has neither. It gives apps no private on-device search index to fill,
+  and launchers show about four shortcuts, which the four tools use
+  (`quick-action-items.ts`). `spotlight-effects.android.tsx` only sets those
+  shortcuts, so the sync and its catalog queries stay out of the Android bundle.

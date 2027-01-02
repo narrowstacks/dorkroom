@@ -1,5 +1,9 @@
 import type { Combination, Developer } from '@dorkroom/api';
-import { formatTemperature, getCombinationDilution } from '@dorkroom/logic';
+import {
+  formatTemperature,
+  getKnownCombinationDilution,
+  officialTagMaker,
+} from '@dorkroom/logic';
 
 /** Temperature unit shown in recipe UI (mobile-local preference). */
 export type TempUnit = 'C' | 'F';
@@ -20,16 +24,37 @@ export function formatRecipeTime(minutes: number): string {
   return `${mins}m ${secs}s`;
 }
 
+/** Shown and spoken where `resolveDilution` is null, in the web's words. */
+export const UNKNOWN_DILUTION = 'Dilution not known';
+
 /**
  * Resolve the dilution string for a recipe, following the web priority:
  * explicit `customDilution` -> the developer's named dilution looked up by
- * `dilutionId` -> "Stock".
+ * `dilutionId` -> "Stock" when the recipe names no dilution. Null when it names
+ * one its developer does not list: that must never read, or be mixed, as Stock.
  */
 export function resolveDilution(
   combination: Pick<Combination, 'customDilution' | 'dilutionId'>,
   developer?: Pick<Developer, 'dilutions'>
-): string {
-  return getCombinationDilution(combination, developer);
+): string | null {
+  return getKnownCombinationDilution(combination, developer);
+}
+
+/** The dilution in words for VoiceOver and TalkBack, which can read "1:50" as a
+ * time and skip the sign in "1+1": "1 to 50", "1 plus 1". */
+export function spokenDilution(dilution: string | null): string {
+  if (dilution === null) return UNKNOWN_DILUTION.toLowerCase();
+  return dilution
+    .replace(/(\d)\s*:\s*(?=\d)/g, '$1 to ')
+    .replace(/(\d)\s*\+\s*(?=\d)/g, '$1 plus ');
+}
+
+/** What the mixer measures out. A powder developer is mixed to stock first, so
+ * its ratio counts parts of stock; anything else is poured as concentrate. */
+export function developerPartOf(
+  developer?: Pick<Developer, 'type'>
+): 'concentrate' | 'stock' {
+  return /powder/i.test(developer?.type ?? '') ? 'stock' : 'concentrate';
 }
 
 export interface PushPullDisplay {
@@ -81,23 +106,24 @@ export const OFFICIAL_TAG_COLORS = new Map([
   ['official-jch', '#5eead4'],
 ]);
 export const DEFAULT_TAG_COLOR = '#a1a1aa';
+/** How strongly a pill is filled with its own colour: as much as leaves every
+ * label above at 4.5:1 on it. */
+export const TAG_FILL_ALPHA = 0.1;
 
 export function officialTagColor(tag: string): string {
   return OFFICIAL_TAG_COLORS.get(tag.toLowerCase()) ?? DEFAULT_TAG_COLOR;
 }
 
-/** "official-cinestill" -> "Official Cinestill Recipe" (web parity);
- * non-official tags pass through unchanged. */
+/** "official-cinestill" -> "Official CineStill Recipe", with the maker's name
+ * as they write it; other tags pass through unchanged. */
 export function officialTagLabel(tag: string): string {
-  const m = tag.match(/^official-(.+)$/i);
-  if (!m) return tag;
-  const brand = m[1]
-    .split('-')
-    .map((w) =>
-      w.length <= 3 ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1)
-    )
-    .join(' ');
-  return `Official ${brand} Recipe`;
+  const maker = officialTagMaker(tag.toLowerCase());
+  return maker === null ? tag : `Official ${maker} Recipe`;
+}
+
+/** "+1" -> "+1 stop", "-2" -> "-2 stops", "+0.5" -> "+0.5 stop". */
+export function stopsText(label: string): string {
+  return `${label} ${Math.abs(Number(label)) <= 1 ? 'stop' : 'stops'}`;
 }
 
 /**

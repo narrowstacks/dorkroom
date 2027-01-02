@@ -4,6 +4,7 @@ import { SectionLabel } from '@/components/section-label';
 import { Surface } from '@/components/surface';
 import { agitationSummary } from '@/lib/timer/agitation';
 import type { TimerStage } from '@/lib/timer/types';
+import { INK } from '@/theme/ink';
 import {
   useAccentColor,
   useAccentFill,
@@ -29,7 +30,7 @@ export function StageList({
   const tealFill = useAccentFill('teal', '1f');
   const tealDoneFill = useAccentFill('teal', '33');
   const idleDot = useNeutralFill('rgba(255,255,255,0.1)');
-  const idleNumber = useDimInk('#ffffff99');
+  const idleNumber = useDimInk(INK.icon);
   if (stages.length === 0) return null;
   return (
     <View className="gap-2">
@@ -46,7 +47,7 @@ export function StageList({
               style={active ? { backgroundColor: tealFill } : null}
             >
               <View
-                className="h-6 w-6 items-center justify-center rounded-full"
+                className="min-h-6 min-w-6 items-center justify-center rounded-full"
                 style={{
                   backgroundColor: done ? tealDoneFill : idleDot,
                 }}
@@ -72,7 +73,7 @@ export function StageList({
                   <Text className="text-xs text-ink-40">{temp}</Text>
                 ) : null}
                 {stage.agitationPattern ? (
-                  <Text className="text-xs text-ink-40" numberOfLines={1}>
+                  <Text className="text-xs text-ink-40">
                     {agitationSummary(stage.agitationPattern)}
                   </Text>
                 ) : null}

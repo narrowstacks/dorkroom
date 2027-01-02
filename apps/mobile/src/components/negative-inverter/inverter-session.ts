@@ -32,6 +32,8 @@ export const sessionSchema = z.object({
     .string()
     .min(1)
     .refine((name) => !name.includes('/'), 'a bare file name'),
+  /** Pixel count of the photo the file is a smaller copy of, when it is one. */
+  reducedFrom: finite.optional(),
   filmType: z.enum(['c41', 'bw']),
   crop: rect,
   base: picked.extend({ auto: z.boolean(), confidence: finite }).nullable(),
@@ -69,12 +71,14 @@ export function toSessionRecord<N>(
     | 'adjustments'
     | 'orientation'
   >,
-  fileName: string
+  fileName: string,
+  reducedFrom?: number
 ): SessionRecord | null {
   if (!state.negative || !state.crop) return null;
   return {
     version: SESSION_VERSION,
     fileName,
+    reducedFrom,
     filmType: state.filmType,
     crop: state.crop,
     base: state.base

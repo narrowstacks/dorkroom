@@ -90,7 +90,7 @@ export function rollWidget(
 
   const header = (
     <HStack spacing={5}>
-      <Image systemName="film" size={12} color={pal.accent} />
+      <Image systemName="book" size={12} color={pal.accent} />
       <Text modifiers={oneLine(11, 'semibold', pal.accent)}>IN CAMERA</Text>
     </HStack>
   );

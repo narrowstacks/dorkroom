@@ -1,0 +1,14 @@
+# Job 9: what a 4x5 lens is like on 35mm, and back.
+appId: art.dorkroom.mobile
+---
+- launchApp:
+    clearState: true
+- runFlow: ../wait-for-app.yaml
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'shoot/lens?focal=150&from=4x5&to=full-frame'
+      NAME: 09-lens
+- assertVisible: 'Equivalent focal length, .*'
+- tapOn: 'Swap source and target formats'
+- assertVisible: 'Equivalent focal length, .*'

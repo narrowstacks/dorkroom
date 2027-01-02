@@ -25,7 +25,12 @@ import { SegmentedControl } from '@/components/segmented-control';
 import { ShareButton } from '@/components/share-button';
 import { Surface } from '@/components/surface';
 import { WarningsCard } from '@/components/warnings-card';
+import { useAnnounceResult } from '@/hooks/use-announce-result';
 import { useLinkOverrides } from '@/hooks/use-link-overrides';
+import {
+  cameraExposureAnnouncement,
+  comparisonAnnouncement,
+} from '@/lib/announce-result';
 import { readingFromValues } from '@/lib/log-frame';
 import { buildCameraExposureShare } from '@/lib/share-text';
 
@@ -78,6 +83,29 @@ function CameraExposureScreenBody({
     values.aperture,
     values.shutterSpeed,
     values.iso
+  );
+
+  // A preset warning is announced above; do not talk over it with the EV.
+  useAnnounceResult(
+    exposureValue.isValid && !warning
+      ? cameraExposureAnnouncement(exposureValue.ev, settings)
+      : null
+  );
+  // Only for a change to B: one to A already announces the exposure value.
+  useAnnounceResult(
+    comparison.isValid
+      ? comparisonAnnouncement(
+          comparison.stopsDifference,
+          describeComparison(comparison)
+        )
+      : null,
+    {
+      changeKey: formatSettings(
+        values.compareAperture,
+        values.compareShutterSpeed,
+        values.compareIso
+      ),
+    }
   );
 
   return (
@@ -139,6 +167,7 @@ function CameraExposureScreenBody({
           className="text-sm text-ink-60"
           // Each segment speaks this label itself (see accessibilityLabel).
           accessibilityElementsHidden
+          importantForAccessibility="no"
         >
           {SOLVE_FOR_LABEL}
         </Text>

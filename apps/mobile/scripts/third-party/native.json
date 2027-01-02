@@ -1,0 +1,245 @@
+{
+  "packageLicenses": {
+    "@expo/ui": "expo",
+    "expo-router": "expo",
+    "@react-native-community/slider": "slider",
+    "@react-native/assets-registry": "react-native",
+    "@react-native/js-polyfills": "react-native",
+    "@react-native/normalize-colors": "react-native",
+    "@react-native/virtualized-lists": "react-native",
+    "hermes-compiler": "hermes",
+    "metro-runtime": "metro",
+    "react-native-mmkv": "mmkv-rn",
+    "react-native-nitro-image": "nitro-image",
+    "react-native-nitro-modules": "nitro",
+    "react-native-vision-camera": "vision-camera",
+    "react-native-vision-camera-worklets": "vision-camera",
+    "standard-navigation": "standard-navigation"
+  },
+  "linkedPackages": {
+    "both": [
+      "@expo/dom-webview",
+      "@expo/log-box",
+      "expo-font",
+      "expo-json-utils",
+      "expo-manifests",
+      "expo-modules-core",
+      "expo-splash-screen",
+      "expo-status-bar",
+      "expo-updates-interface",
+      "react-native-nitro-image"
+    ],
+    "ios": ["expo-application", "expo-modules-jsi"],
+    "android": ["expo-image-loader", "expo-system-ui"]
+  },
+  "libraries": [
+    { "name": "Hermes", "license": "MIT", "text": "hermes", "on": "both" },
+    {
+      "name": "Folly",
+      "license": "Apache-2.0",
+      "text": "apache-2.0",
+      "on": "both",
+      "notice": "Copyright (c) Meta Platforms, Inc. and affiliates."
+    },
+    { "name": "glog", "license": "BSD-3-Clause", "text": "glog", "on": "both" },
+    { "name": "Boost", "license": "BSL-1.0", "text": "boost", "on": "both" },
+    { "name": "{fmt}", "license": "MIT", "text": "fmt", "on": "both" },
+    {
+      "name": "double-conversion",
+      "license": "BSD-3-Clause",
+      "text": "double-conversion",
+      "on": "both"
+    },
+    {
+      "name": "fast_float",
+      "license": "MIT",
+      "text": "fast_float",
+      "on": "both"
+    },
+    { "name": "MMKV", "license": "BSD-3-Clause", "text": "mmkv", "on": "both" },
+    { "name": "Skia", "license": "BSD-3-Clause", "text": "skia", "on": "both" },
+    {
+      "name": "HarfBuzz",
+      "license": "MIT-Modern-Variant",
+      "text": "harfbuzz",
+      "on": "both"
+    },
+    {
+      "name": "libjpeg-turbo",
+      "license": "IJG AND BSD-3-Clause AND Zlib",
+      "text": "libjpeg-turbo",
+      "on": "both",
+      "notice": "This software is based in part on the work of the Independent JPEG Group."
+    },
+    {
+      "name": "libpng",
+      "license": "libpng-2.0",
+      "text": "libpng",
+      "on": "both"
+    },
+    { "name": "zlib", "license": "Zlib", "text": "zlib", "on": "both" },
+    { "name": "Expat", "license": "MIT", "text": "expat", "on": "both" },
+    {
+      "name": "libwebp",
+      "license": "BSD-3-Clause",
+      "text": "libwebp",
+      "on": "both"
+    },
+    {
+      "name": "libavif",
+      "license": "BSD-2-Clause",
+      "text": "libavif",
+      "on": "both"
+    },
+    {
+      "name": "dav1d",
+      "license": "BSD-2-Clause",
+      "text": "dav1d",
+      "on": "both"
+    },
+    {
+      "name": "libgrapheme",
+      "license": "ISC",
+      "text": "libgrapheme",
+      "on": "ios"
+    },
+    {
+      "name": "SDWebImage",
+      "license": "MIT",
+      "text": "sdwebimage",
+      "on": "ios"
+    },
+    {
+      "name": "SDWebImageWebPCoder",
+      "license": "MIT",
+      "text": "sdwebimage-webp",
+      "on": "ios"
+    },
+    {
+      "name": "SDWebImageAVIFCoder",
+      "license": "MIT",
+      "text": "sdwebimage-avif",
+      "on": "ios"
+    },
+    {
+      "name": "SDWebImageSVGCoder",
+      "license": "MIT",
+      "text": "sdwebimage-svg",
+      "on": "ios"
+    },
+    {
+      "name": "FreeType",
+      "license": "FTL",
+      "text": "freetype",
+      "on": "android",
+      "notice": "Portions of this software are copyright The FreeType Project (www.freetype.org). All rights reserved."
+    },
+    { "name": "ICU", "license": "Unicode-3.0", "text": "icu", "on": "android" },
+    {
+      "name": "AndroidX, CameraX, Compose and Media3",
+      "license": "Apache-2.0",
+      "text": "apache-2.0",
+      "on": "android",
+      "notice": "Copyright The Android Open Source Project"
+    },
+    {
+      "name": "Material Components for Android",
+      "license": "Apache-2.0",
+      "text": "apache-2.0",
+      "on": "android"
+    },
+    {
+      "name": "Kotlin and kotlinx.coroutines",
+      "license": "Apache-2.0",
+      "text": "apache-2.0",
+      "on": "android",
+      "notice": "Copyright JetBrains s.r.o. and Kotlin Programming Language contributors"
+    },
+    {
+      "name": "OkHttp, Okio and zstd-kmp",
+      "license": "Apache-2.0",
+      "text": "apache-2.0",
+      "on": "android",
+      "notice": "Copyright Square, Inc."
+    },
+    {
+      "name": "Zstandard",
+      "license": "BSD-3-Clause",
+      "text": "zstd",
+      "on": "android"
+    },
+    { "name": "Brotli", "license": "MIT", "text": "brotli", "on": "android" },
+    { "name": "Fresco", "license": "MIT", "text": "fresco", "on": "android" },
+    {
+      "name": "fbjni, SoLoader and Infer annotations",
+      "license": "Apache-2.0",
+      "text": "apache-2.0",
+      "on": "android",
+      "notice": "Copyright (c) Meta Platforms, Inc. and affiliates."
+    },
+    {
+      "name": "JSR 305 and javax.inject",
+      "license": "Apache-2.0",
+      "text": "apache-2.0",
+      "on": "android"
+    },
+    {
+      "name": "Gson",
+      "license": "Apache-2.0",
+      "text": "apache-2.0",
+      "on": "android",
+      "notice": "Copyright Google Inc."
+    },
+    {
+      "name": "Glide",
+      "license": "BSD-2-Clause AND MIT AND Apache-2.0",
+      "text": "glide",
+      "on": "android"
+    },
+    {
+      "name": "glide-transformations",
+      "license": "Apache-2.0",
+      "text": "apache-2.0",
+      "on": "android"
+    },
+    {
+      "name": "APNG4Android",
+      "license": "Apache-2.0",
+      "text": "apache-2.0",
+      "on": "android"
+    },
+    {
+      "name": "AndroidSVG",
+      "license": "Apache-2.0",
+      "text": "apache-2.0",
+      "on": "android"
+    },
+    {
+      "name": "Android Image Cropper",
+      "license": "Apache-2.0",
+      "text": "apache-2.0",
+      "on": "android"
+    },
+    {
+      "name": "BlurView",
+      "license": "Apache-2.0",
+      "text": "apache-2.0",
+      "on": "android",
+      "notice": "Copyright 2025 Dmytro Saviuk"
+    },
+    {
+      "name": "Apache Commons IO and Commons Codec",
+      "license": "Apache-2.0",
+      "text": "apache-2.0",
+      "on": "android",
+      "notice": "This product includes software developed at The Apache Software Foundation (https://www.apache.org/)."
+    },
+    { "name": "Pika", "license": "MIT", "text": "pika", "on": "android" },
+    {
+      "name": "Google Play services location",
+      "license": "Android Software Development Kit License",
+      "text": "play-services",
+      "on": "android"
+    }
+  ]
+}

@@ -1,12 +1,14 @@
-import { SymbolView } from 'expo-symbols';
-import type { ComponentProps } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { useDimInk, usePhaseHue } from '@/theme/use-phase-accent';
+import { AppSymbol } from '@/components/app-symbol';
+import { RowChevron } from '@/components/row-chevron';
+import { useLineLimit } from '@/hooks/use-line-limit';
+import type { AppSymbolName } from '@/theme/symbols';
+import { usePhaseHue } from '@/theme/use-phase-accent';
 
-type SymbolName = ComponentProps<typeof SymbolView>['name'];
+type SymbolName = AppSymbolName;
 
 const ROW_CLASS =
-  'min-h-11 flex-row items-center gap-3 rounded-xl border-hw border-line bg-surface px-4';
+  'min-h-touch flex-row items-center gap-3 rounded-xl border-hw border-line bg-surface px-4 py-2';
 
 interface RowContentProps {
   symbol: SymbolName;
@@ -18,27 +20,25 @@ interface RowContentProps {
 /** What a row shows, shared by the real row and its invisible placeholder. */
 function RowContent({ symbol, label, detail, chevron }: RowContentProps) {
   const hue = usePhaseHue();
-  const chevronInk = useDimInk('rgba(255,255,255,0.4)');
+  const labelLines = useLineLimit(1);
   return (
     <>
-      <SymbolView name={symbol} size={20} tintColor={hue} />
+      <AppSymbol name={symbol} size={20} tintColor={hue} />
       <Text
-        numberOfLines={detail === undefined ? 1 : undefined}
-        className={`text-base text-white ${detail === undefined ? 'flex-1' : ''}`}
+        numberOfLines={detail === undefined ? labelLines : undefined}
+        className={`text-base text-white ${detail === undefined ? 'flex-1' : 'shrink'}`}
       >
         {label}
       </Text>
       {detail === undefined ? null : (
         <Text
-          numberOfLines={1}
+          numberOfLines={labelLines}
           className="flex-1 text-right text-sm text-ink-60"
         >
           {detail}
         </Text>
       )}
-      {chevron ? (
-        <SymbolView name="chevron.right" size={13} tintColor={chevronInk} />
-      ) : null}
+      {chevron ? <RowChevron size={16} /> : null}
     </>
   );
 }

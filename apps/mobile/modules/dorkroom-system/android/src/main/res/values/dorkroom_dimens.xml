@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <dimen name="dorkroom_widget_radius">16dp</dimen>
+  <dimen name="dorkroom_widget_cell_radius">12dp</dimen>
+</resources>

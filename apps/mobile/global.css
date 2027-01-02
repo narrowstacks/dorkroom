@@ -20,6 +20,7 @@
   --sl-selected: #ffffff;
   --sl-selected-ink: #0b0b0c;
   --sl-ok: #6ee7b7;
+  --sl-danger: #fc8596;
   --sl-paper: #a3a3a3;
   --sl-paper-ink: rgba(0, 0, 0, 0.7);
   --sl-paper-print: #404040;
@@ -28,10 +29,10 @@
   --sl-window: #161618;
   --sl-ink-80: rgba(255, 255, 255, 0.8);
   --sl-ink-70: rgba(255, 255, 255, 0.7);
-  --sl-ink-60: rgba(255, 255, 255, 0.6);
-  --sl-ink-55: rgba(255, 255, 255, 0.55);
-  --sl-ink-50: rgba(255, 255, 255, 0.5);
-  --sl-ink-45: rgba(255, 255, 255, 0.45);
-  --sl-ink-40: rgba(255, 255, 255, 0.4);
-  --sl-ink-30: rgba(255, 255, 255, 0.3);
+  --sl-ink-60: rgba(255, 255, 255, 0.65);
+  --sl-ink-55: rgba(255, 255, 255, 0.62);
+  --sl-ink-50: rgba(255, 255, 255, 0.6);
+  --sl-ink-45: rgba(255, 255, 255, 0.585);
+  --sl-ink-40: rgba(255, 255, 255, 0.575);
+  --sl-ink-30: rgba(255, 255, 255, 0.42);
 }

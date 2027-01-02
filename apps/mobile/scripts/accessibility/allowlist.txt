@@ -1,0 +1,13 @@
+# Accepted findings of the accessibility audit, one per line:
+#
+#   platform | size | screen | check | element | reason
+#
+# platform: ios or android. size: default, largest or *. screen: a name from
+# the audit log, or *. check: the check's name. element: text that the
+# reported element must contain. The reason is required. Keep this list short:
+# fix a finding first, and add it here only if the tool is wrong about it.
+
+android | * | 21-backup | DuplicateSpeakableTextCheck | "Back up" | The screen's title and the one button that does it. The title is not a control.
+android | * | 26-roll-detail | DuplicateSpeakableTextCheck | "Add frame" | The plus in the bar and the button below it do the same thing.
+android | * | 27-frame-form | DuplicateSpeakableTextCheck | "Add frame" | The screen's title and the one button that does it. The title is not a control.
+android | * | 30-lens-sheet | DuplicateSpeakableTextCheck | "Add lens" | The sheet's title and the one button that does it. The title is not a control.

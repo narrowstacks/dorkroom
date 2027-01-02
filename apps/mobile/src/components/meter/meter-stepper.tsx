@@ -1,5 +1,7 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { ScalingText } from '@/components/scaling-text';
 import { readoutText as MONO } from '@/theme/tokens';
+import { TOUCH_TARGET } from '@/theme/touch-target';
 import { GlassPill } from './glass-pill';
 
 const SHADOW = {
@@ -31,25 +33,39 @@ export function MeterStepper({
         onPress={onDecrement}
         accessibilityRole="button"
         accessibilityLabel={decrementLabel}
-        hitSlop={12}
-        style={styles.button}
+        style={styles.target}
       >
-        <Text style={[MONO, SHADOW, styles.buttonText]}>−</Text>
+        <View style={styles.button}>
+          <ScalingText
+            // A sign in a fixed 30pt disc, spoken by the button's label.
+            allowFontScaling={false}
+            style={[MONO, SHADOW, styles.buttonText]}
+          >
+            −
+          </ScalingText>
+        </View>
       </Pressable>
-      <Text
+      <ScalingText
         style={[MONO, SHADOW, styles.label]}
         className="font-semibold tracking-wider text-white"
       >
         {label}
-      </Text>
+      </ScalingText>
       <Pressable
         onPress={onIncrement}
         accessibilityRole="button"
         accessibilityLabel={incrementLabel}
-        hitSlop={12}
-        style={styles.button}
+        style={styles.target}
       >
-        <Text style={[MONO, SHADOW, styles.buttonText]}>＋</Text>
+        <View style={styles.button}>
+          <ScalingText
+            // A sign in a fixed 30pt disc, spoken by the button's label.
+            allowFontScaling={false}
+            style={[MONO, SHADOW, styles.buttonText]}
+          >
+            ＋
+          </ScalingText>
+        </View>
       </Pressable>
     </GlassPill>
   );
@@ -57,10 +73,16 @@ export function MeterStepper({
 
 const styles = StyleSheet.create({
   container: {
-    gap: 8,
-    minHeight: 42,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
+    gap: 0,
+    minHeight: TOUCH_TARGET,
+    paddingHorizontal: 2,
+    paddingVertical: 0,
+  },
+  target: {
+    width: TOUCH_TARGET,
+    height: TOUCH_TARGET,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   button: {
     width: 30,

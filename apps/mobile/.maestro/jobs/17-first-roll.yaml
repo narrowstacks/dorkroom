@@ -1,0 +1,32 @@
+# The first roll with no camera saved: New roll adds the camera in place, then shows the roll form with it picked.
+appId: art.dorkroom.mobile
+---
+- launchApp:
+    clearState: true
+- runFlow: ../wait-for-app.yaml
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'shoot/film-log'
+      NAME: first-1-empty
+- scrollUntilVisible:
+    element: 'New roll'
+- tapOn:
+    text: 'New roll'
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: 'Add a camera'
+    timeout: 15000
+- takeScreenshot: first-2-no-camera
+- tapOn: 'Add a camera'
+- tapOn:
+    id: 'Model'
+- inputText: 'Bessa R'
+- pressKey: Enter
+- tapOn:
+    text: 'Add camera'
+    index: -1
+- extendedWaitUntil:
+    visible: 'Camera: Bessa R'
+    timeout: 15000
+- takeScreenshot: first-3-roll-form

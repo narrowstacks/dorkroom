@@ -1,9 +1,10 @@
 // eslint-disable-next-line react-doctor/rn-prefer-reanimated -- JS-thread Animated is intentional: the drag is a JS-thread PanResponder (no gesture-handler) and reanimated's worklet babel plugin isn't wired up; the ruler commits on release so there are no React re-renders during the drag, keeping the glide smooth.
-import { Animated, Text, View } from 'react-native';
+import { Animated, View } from 'react-native';
+import { ScalingText } from '@/components/scaling-text';
 import { readoutText as MONO } from '@/theme/tokens';
 import { BlurPanel } from './blur-panel';
 import type { ScrubField } from './meter-readout';
-import { METER_MAX_FONT_SCALE } from './over-video';
+import { RULER_MAX_FONT_SCALE } from './over-video';
 import { SCRUB_COL_WIDTH, SCRUB_GAP } from './scrub-math';
 
 const SHADOW = {
@@ -107,8 +108,8 @@ export function ScrubOverlay({
                       className="bg-white/30"
                     />
                   )}
-                  <Text
-                    maxFontSizeMultiplier={METER_MAX_FONT_SCALE}
+                  <ScalingText
+                    maxFontSizeMultiplier={RULER_MAX_FONT_SCALE}
                     style={[MONO, SHADOW]}
                     className={
                       option.action
@@ -119,7 +120,7 @@ export function ScrubOverlay({
                     }
                   >
                     {option.label}
-                  </Text>
+                  </ScalingText>
                 </View>
               ))}
               {/* Inter-cycle gap. */}

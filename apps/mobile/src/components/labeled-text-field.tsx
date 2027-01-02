@@ -1,5 +1,8 @@
-import type { Ref } from 'react';
+import { type Ref, useId } from 'react';
 import { Text, TextInput, View } from 'react-native';
+import { INK } from '@/theme/ink';
+import { inputName, unlabelledInputName } from '@/theme/input-name';
+import { SINGLE_LINE_INPUT } from '@/theme/single-line-input';
 import { useDimInk } from '@/theme/use-phase-accent';
 
 interface LabeledTextFieldProps {
@@ -8,7 +11,8 @@ interface LabeledTextFieldProps {
   accessibilityLabel?: string;
   value: string;
   onChangeText: (value: string) => void;
-  keyboardType?: 'default' | 'numeric' | 'decimal-pad';
+  keyboardType?:
+    'default' | 'numeric' | 'decimal-pad' | 'numbers-and-punctuation';
   placeholder?: string;
   /** Focus the field on mount (raises the keyboard immediately). */
   autoFocus?: boolean;
@@ -32,14 +36,22 @@ export function LabeledTextField({
   multiline = false,
   inputRef,
 }: LabeledTextFieldProps) {
-  const placeholderColor = useDimInk('#71717a');
+  const labelId = useId();
+  const name = accessibilityLabel ?? label;
+  const placeholderColor = useDimInk(INK.hint);
   return (
     <View className="gap-1">
       {/* An empty label leaves no blank line above the field. */}
-      {label ? <Text className="text-sm text-ink-60">{label}</Text> : null}
+      {label ? (
+        <Text nativeID={labelId} className="text-sm text-ink-60">
+          {label}
+        </Text>
+      ) : null}
       <TextInput
         ref={inputRef}
-        accessibilityLabel={accessibilityLabel ?? label}
+        // For the test flows: the label has the same words as the field.
+        testID={name}
+        {...(label ? inputName(labelId, name) : unlabelledInputName(name))}
         value={value}
         onChangeText={onChangeText}
         keyboardType={keyboardType}
@@ -54,7 +66,12 @@ export function LabeledTextField({
         textAlignVertical={multiline ? 'top' : undefined}
         // Grows to a few lines, then scrolls inside itself: the caret line is always
         // in the box, which the sheet keeps above the keyboard.
-        style={multiline ? { minHeight: 88, maxHeight: 132 } : undefined}
+        // One line: see `SINGLE_LINE_INPUT`.
+        style={
+          multiline
+            ? { minHeight: 88, maxHeight: 132 }
+            : { minHeight: 48, ...SINGLE_LINE_INPUT }
+        }
         className="rounded-xl border-hw border-line bg-surface px-4 py-3 text-base text-white"
       />
     </View>

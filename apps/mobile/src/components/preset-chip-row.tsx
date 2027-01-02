@@ -44,9 +44,9 @@ export function PresetChipRow<T extends string | number>({
               accessibilityRole="button"
               accessibilityLabel={option.accessibilityLabel}
               accessibilityState={{ selected }}
-              className={`min-h-11 items-center justify-center rounded-full px-4 py-2 ${
+              className={`min-h-touch items-center justify-center rounded-full px-4 py-2 ${
                 selected ? '' : 'border-hw border-line bg-surface'
-              } ${option.dimmed && !selected ? 'opacity-50' : ''}`}
+              }`}
               style={
                 selected
                   ? {
@@ -58,7 +58,15 @@ export function PresetChipRow<T extends string | number>({
               }
             >
               <Text
-                className={selected ? undefined : 'text-ink-70'}
+                // Dimmed by ink level, not opacity: it can still be chosen, so
+                // it has to stay readable.
+                className={
+                  selected
+                    ? undefined
+                    : option.dimmed
+                      ? 'text-ink-40'
+                      : 'text-ink-70'
+                }
                 style={
                   selected
                     ? { color: tint.color, fontWeight: '600' }

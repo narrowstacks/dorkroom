@@ -1,0 +1,28 @@
+# Job 8: units survive a restart and reach the easel screen.
+appId: art.dorkroom.mobile
+---
+- launchApp:
+    clearState: true
+- runFlow: ../wait-for-app.yaml
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'settings'
+      NAME: 08-settings
+- tapOn: 'Metric \(cm\).*|.*Metric \(cm\)'
+- stopApp
+- launchApp:
+    stopApp: false
+- runFlow: ../wait-for-app.yaml
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'print/border?paper=8x10&ratio=3:2&border=0.5'
+      NAME: 08-border-metric
+- assertVisible: '.*cm.*'
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'settings'
+      NAME: 08-settings-back
+- tapOn: 'Imperial \(in\).*|.*Imperial \(in\)'

@@ -1,0 +1,23 @@
+# Taps Start on the Process Timer and leaves it running.
+# iOS asks about notifications. Maestro sometimes answers by itself while the
+# flow is reaching for Allow, and the flow's tap then lands on the Pause button
+# behind the prompt. Resume undoes that one stray tap.
+appId: art.dorkroom.mobile
+---
+- tapOn:
+    text: 'Start'
+    retryTapIfNoChange: false
+- tapOn:
+    text: 'Allow'
+    retryTapIfNoChange: false
+    optional: true
+- scrollUntilVisible:
+    element: 'Pause|Resume'
+- runFlow:
+    when:
+      visible: 'Resume'
+    commands:
+      - tapOn:
+          text: 'Resume'
+          retryTapIfNoChange: false
+- assertVisible: 'Pause'

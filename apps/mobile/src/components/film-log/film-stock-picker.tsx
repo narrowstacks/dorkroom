@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   Pressable,
   SectionList,
@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { BottomSheet } from '@/components/bottom-sheet';
 import { SearchBar } from '@/components/development/search-bar';
+import { PickerChevron } from '@/components/picker-chevron';
 import type { FilmStock } from '@/schemas/film-log.schema';
 import { selectableRowStyle, useSelectionTint } from '@/theme/use-phase-accent';
 import { buildFilmSections, type FilmSection } from './film-stock-picker-logic';
@@ -36,12 +37,19 @@ export function FilmStockPicker({
   const [open, setOpen] = useState(false);
   const tint = useSelectionTint();
   const [query, setQuery] = useState('');
+  const listRef = useRef<SectionList<FilmStock, FilmSection>>(null);
   const selected = films.find((f) => f.id === value);
 
   const sections = useMemo(
     () => buildFilmSections(films, query),
     [films, query]
   );
+
+  // New results start at the top, wherever the last ones were scrolled to.
+  const search = (text: string) => {
+    setQuery(text);
+    listRef.current?.getScrollResponder()?.scrollTo({ y: 0, animated: false });
+  };
 
   const close = () => {
     setOpen(false);
@@ -60,7 +68,7 @@ export function FilmStockPicker({
         }}
         accessibilityRole="button"
         accessibilityState={{ selected: isSelected }}
-        className="rounded-xl border px-4 py-3"
+        className="min-h-touch rounded-xl border px-4 py-3"
         style={selectableRowStyle(tint, isSelected)}
       >
         <Text className="text-base text-white">
@@ -78,27 +86,30 @@ export function FilmStockPicker({
         onPress={() => setOpen(true)}
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${selected ? `${selected.brand} ${selected.name}` : placeholder}`}
-        className="flex-row items-center justify-between rounded-xl border-hw border-line bg-surface px-4 py-3"
+        className="min-h-touch flex-row items-center justify-between gap-3 rounded-xl border-hw border-line bg-surface px-4 py-3"
       >
         <Text
           className={
-            selected ? 'text-base text-white' : 'text-base text-ink-40'
+            selected
+              ? 'flex-1 text-base text-white'
+              : 'flex-1 text-base text-ink-40'
           }
         >
           {selected ? `${selected.brand} ${selected.name}` : placeholder}
         </Text>
-        <Text className="text-ink-70">▾</Text>
+        <PickerChevron />
       </Pressable>
 
       <BottomSheet visible={open} title={label} onClose={close}>
         <View className="mb-3">
           <SearchBar
             value={query}
-            onChangeText={setQuery}
+            onChangeText={search}
             placeholder="Search brand or film"
           />
         </View>
         <SectionList
+          ref={listRef}
           sections={sections}
           keyExtractor={(item) => item.id}
           // Enough rows to fill the list at once: the sheet takes its height from
@@ -108,7 +119,10 @@ export function FilmStockPicker({
           contentContainerStyle={{ gap: 4 }}
           keyboardShouldPersistTaps="handled"
           renderSectionHeader={({ section }) => (
-            <Text className="bg-[#161618] px-1 pb-1 pt-3 text-xs uppercase tracking-wide text-ink-40">
+            <Text
+              accessibilityRole="header"
+              className="bg-[#161618] px-1 pb-1 pt-3 text-xs uppercase tracking-wide text-ink-40"
+            >
               {section.title}
             </Text>
           )}

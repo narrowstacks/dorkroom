@@ -24,7 +24,7 @@ export function InverterButton({
       disabled={disabled}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
-      className={`flex-1 items-center rounded-xl py-3 ${
+      className={`min-h-touch items-center justify-center rounded-xl py-3 ${
         primary
           ? disabled
             ? 'opacity-40'
@@ -34,7 +34,7 @@ export function InverterButton({
       style={primary ? commit.fill : undefined}
     >
       <Text
-        className={`font-semibold ${primary ? '' : disabled ? 'text-ink-40' : 'text-white'}`}
+        className={`text-center font-semibold ${primary ? '' : disabled ? 'text-ink-40' : 'text-white'}`}
         style={primary ? commit.label : undefined}
       >
         {label}

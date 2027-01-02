@@ -1,5 +1,6 @@
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import { Fragment } from 'react';
 import { Text, useWindowDimensions, View } from 'react-native';
+import { AppSymbol } from '@/components/app-symbol';
 import { Button } from '@/components/button';
 import { FrameMapThumbnail } from '@/components/film-log/frame-map-thumbnail';
 import { Surface } from '@/components/surface';
@@ -16,6 +17,8 @@ import {
   stacksSummary,
 } from '@/lib/roll-summary';
 import type { RollStatus } from '@/schemas/film-log.schema';
+import { INK } from '@/theme/ink';
+import type { AppSymbolName } from '@/theme/symbols';
 import { useDimInk, usePhaseHue } from '@/theme/use-phase-accent';
 
 // A glyph per state, so the track never rests on colour alone (under
@@ -24,7 +27,7 @@ const STEP_SYMBOL = {
   done: 'checkmark.circle.fill',
   current: 'circle.inset.filled',
   upcoming: 'circle',
-} satisfies Record<LifecycleStepState, SymbolViewProps['name']>;
+} satisfies Record<LifecycleStepState, AppSymbolName>;
 
 /** In camera, Shot, Developed, with the roll's step marked. One VoiceOver
  * element; a column at the accessibility text sizes. */
@@ -36,42 +39,40 @@ function LifecycleTrack({
   stacked: boolean;
 }) {
   const hue = usePhaseHue();
-  const dim = useDimInk('rgba(255,255,255,0.5)');
+  const dim = useDimInk(INK.icon);
   const { fontScale } = useWindowDimensions();
   const steps = lifecycleTrack(status);
   return (
     <View
       accessible
+      accessibilityRole="text"
       accessibilityLabel={lifecycleTrackLabel(status)}
       className={stacked ? 'gap-2' : 'flex-row items-center gap-2'}
     >
       {steps.map((step, index) => {
         const ink = step.state === 'upcoming' ? dim : hue;
         return (
-          <View
-            key={step.status}
-            className={
-              stacked || index === 0
-                ? 'flex-row items-center gap-2'
-                : 'min-w-0 flex-1 flex-row items-center gap-2'
-            }
-          >
+          <Fragment key={step.status}>
+            {/* The lines, not the steps, share the spare width, so they are
+                equally long whatever the labels are. */}
             {index > 0 && !stacked ? (
-              <View className="h-px flex-1 bg-edge" />
+              <View className="h-px min-w-2 flex-1 bg-edge" />
             ) : null}
-            <SymbolView
-              name={STEP_SYMBOL[step.state]}
-              size={lifecycleGlyphSize(fontScale)}
-              tintColor={ink}
-            />
-            {/* `shrink`, so a label wraps rather than clips. */}
-            <Text
-              className={`shrink text-sm ${step.state === 'current' ? 'font-semibold' : 'font-medium'}`}
-              style={{ color: ink }}
-            >
-              {step.label}
-            </Text>
-          </View>
+            <View className="shrink flex-row items-center gap-2">
+              <AppSymbol
+                name={STEP_SYMBOL[step.state]}
+                size={lifecycleGlyphSize(fontScale)}
+                tintColor={ink}
+              />
+              {/* `shrink`, so a label wraps rather than clips. */}
+              <Text
+                className={`shrink text-sm ${step.state === 'current' ? 'font-semibold' : 'font-medium'}`}
+                style={{ color: ink }}
+              >
+                {step.label}
+              </Text>
+            </View>
+          </Fragment>
         );
       })}
     </View>

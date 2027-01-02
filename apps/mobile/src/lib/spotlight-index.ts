@@ -14,10 +14,11 @@ import {
   formatRecipeTemp,
   formatRecipeTime,
   resolveDilution,
+  UNKNOWN_DILUTION,
 } from '@/components/development/recipe-format';
 import { frameLensName } from '@/lib/camera-lenses';
 import { rollLabel, rollStatusLabel } from '@/lib/film-log-options';
-import { cameraDisplayName } from '@/lib/gear-display';
+import { rollCameraName } from '@/lib/gear-display';
 import { framesLabel } from '@/lib/widgets/roll-widget-props';
 import type { Camera, FilmRoll, Lens } from '@/schemas/film-log.schema';
 
@@ -101,8 +102,7 @@ export function rollSpotlightItem(
 ): SpotlightItem | null {
   const id = spotlightPath('rolls', roll.id);
   if (id === null) return null;
-  const found = cameras.find((c) => c.id === roll.cameraId);
-  const camera = found ? cameraDisplayName(found) : undefined;
+  const camera = rollCameraName(roll, cameras);
   const lensNames = roll.shots.map((shot) =>
     frameLensName(
       shot,
@@ -158,7 +158,7 @@ export function recipeSpotlightItem(
   if (!film || !developer) return null;
   const filmName = `${film.brand} ${film.name}`.trim();
   const developerName = `${developer.manufacturer} ${developer.name}`.trim();
-  const dilution = resolveDilution(recipe, developer).trim();
+  const dilution = resolveDilution(recipe, developer) ?? UNKNOWN_DILUTION;
   const description = joinParts([
     formatRecipeTime(recipe.timeMinutes),
     dilution,

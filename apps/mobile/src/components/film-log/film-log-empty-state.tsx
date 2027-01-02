@@ -1,10 +1,12 @@
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { Text, View } from 'react-native';
+import { AppSymbol } from '@/components/app-symbol';
 import { Button } from '@/components/button';
+import { INK } from '@/theme/ink';
+import type { AppSymbolName } from '@/theme/symbols';
 import { useDimInk, usePhaseHue } from '@/theme/use-phase-accent';
 
 // The tab bar's own symbols, so the track reads as the tabs it points at.
-const TRACK: { label: string; symbol: SymbolViewProps['name'] }[] = [
+const TRACK: { label: string; symbol: AppSymbolName }[] = [
   { label: 'Shoot', symbol: 'camera' },
   { label: 'Develop', symbol: 'flask' },
   { label: 'Print', symbol: 'photo.on.rectangle' },
@@ -14,10 +16,11 @@ const TRACK: { label: string; symbol: SymbolViewProps['name'] }[] = [
  * One VoiceOver element. Wraps at large text sizes. */
 function LifecycleTrack() {
   const hue = usePhaseHue();
-  const dim = useDimInk('rgba(255,255,255,0.5)');
+  const dim = useDimInk(INK.icon);
   return (
     <View
       accessible
+      accessibilityRole="text"
       accessibilityLabel="Shoot, then Develop, then Print"
       className="flex-row flex-wrap items-center justify-center gap-x-2 gap-y-1"
     >
@@ -26,9 +29,9 @@ function LifecycleTrack() {
         return (
           <View key={step.label} className="flex-row items-center gap-2">
             {index > 0 ? (
-              <SymbolView name="chevron.right" size={11} tintColor={dim} />
+              <AppSymbol name="chevron.right" size={11} tintColor={dim} />
             ) : null}
-            <SymbolView name={step.symbol} size={16} tintColor={ink} />
+            <AppSymbol name={step.symbol} size={16} tintColor={ink} />
             <Text className="text-sm font-medium" style={{ color: ink }}>
               {step.label}
             </Text>
@@ -42,28 +45,26 @@ function LifecycleTrack() {
 /**
  * The Film Log with no rolls: a glyph, "Load a roll", one sentence on how a
  * roll moves through the tabs, the lifecycle track, the screen's one
- * full-width commit, and a hint about cameras and lenses.
+ * full-width commit, Restore for a log from another phone, and where the saved
+ * cameras and lenses are.
  */
 interface FirstRollEmptyStateProps {
-  /** From `firstRollHint`: what to do about cameras and lenses. */
-  hint: string;
+  /** From `firstRollHint`: where the saved cameras and lenses are. */
+  hint: string | null;
   onNewRoll: () => void;
+  /** Someone with a new phone lands here: their log is in a backup. */
+  onRestore: () => void;
 }
 
 export function FirstRollEmptyState({
   hint,
   onNewRoll,
+  onRestore,
 }: FirstRollEmptyStateProps) {
   const hue = usePhaseHue();
   return (
     <View className="items-center gap-5 px-4 pt-10">
-      <SymbolView
-        name="film"
-        size={44}
-        tintColor={hue}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      />
+      <AppSymbol name="book" size={44} tintColor={hue} />
       <View className="items-center gap-2">
         <Text
           accessibilityRole="header"
@@ -77,13 +78,13 @@ export function FirstRollEmptyState({
         </Text>
       </View>
       <LifecycleTrack />
-      <Button
-        variant="commit"
-        label="New roll"
-        onPress={onNewRoll}
-        className="self-stretch"
-      />
-      <Text className="text-center text-sm text-ink-40">{hint}</Text>
+      <View className="gap-3 self-stretch">
+        <Button variant="commit" label="New roll" onPress={onNewRoll} />
+        <Button label="Restore a backup" onPress={onRestore} />
+      </View>
+      {hint === null ? null : (
+        <Text className="text-center text-sm text-ink-40">{hint}</Text>
+      )}
     </View>
   );
 }

@@ -8,6 +8,7 @@ import {
   type SafelightCopy,
   type SharedSafelightCopy,
 } from '@/lib/safelight-reconcile';
+import { watchSafelightSwitch } from '@/lib/safelight-switch';
 import { type SharedDefaults, sharedDefaults } from '@/lib/shared-defaults';
 
 // Safelight mode is one persisted boolean. MMKV reads are synchronous, so the
@@ -160,6 +161,8 @@ const store = createSafelightStore({
   shared: sharedDefaults,
   appState: AppState,
 });
+
+watchSafelightSwitch(store.reconcile);
 
 export const getSafelight: () => boolean = store.get;
 export const setSafelight: (on: boolean) => void = store.set;

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app's own colours (src/theme/accents.ts, src/lib/widgets/widget-palette.ts); a test compares them. -->
+<resources>
+  <color name="dorkroom_shoot">#facc15</color>
+  <color name="dorkroom_develop">#2dd4bf</color>
+  <color name="dorkroom_print">#fc8596</color>
+  <color name="dorkroom_widget_bg">#0b0b0c</color>
+  <color name="dorkroom_widget_cell">#1c1c1e</color>
+  <color name="dorkroom_widget_ink">#ffffff</color>
+  <color name="dorkroom_widget_ink_secondary">#d4d4d8</color>
+  <color name="dorkroom_widget_ink_tertiary">#8e8e93</color>
+</resources>

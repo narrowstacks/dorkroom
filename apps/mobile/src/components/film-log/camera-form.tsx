@@ -24,6 +24,7 @@ import { SegmentedControl } from '@/components/segmented-control';
 import { useCameras } from '@/hooks/use-film-log';
 import { useFormState } from '@/hooks/use-form-state';
 import { FORMAT_OPTIONS } from '@/lib/film-log-options';
+import { blockedByNewerFilmLog } from '@/lib/film-log-read-only';
 import {
   addCamera,
   deleteCamera,
@@ -105,6 +106,7 @@ export function CameraForm({ visible, camera, onClose }: CameraFormProps) {
   const onSave = () => {
     const cleanName = sanitizeText(form.name, 80);
     if (!cleanName) return;
+    if (blockedByNewerFilmLog()) return;
     const fixed = form.lensKind === 'fixed';
     const fixedName = sanitizeText(form.fixedName, 80);
     const fields = {
@@ -137,7 +139,7 @@ export function CameraForm({ visible, camera, onClose }: CameraFormProps) {
 
   // Asks first, like Delete roll; once confirmed it deletes exactly as before.
   const onDelete = () => {
-    if (!camera) return;
+    if (!camera || blockedByNewerFilmLog()) return;
     const { title, message } = deleteCameraAlert(
       cameraDisplayName(camera),
       rollsUsingCamera(getRolls(), camera.id)
@@ -256,9 +258,9 @@ export function CameraForm({ visible, camera, onClose }: CameraFormProps) {
                   }
                   accessibilityRole="button"
                   accessibilityLabel={`Remove ${back}`}
-                  className="flex-row items-center gap-1 rounded-full border-hw border-line bg-surface px-3 py-1.5"
+                  className="min-h-touch flex-row items-center gap-1 rounded-full border-hw border-line bg-surface px-3 py-1.5"
                 >
-                  <Text className="text-white">{back}</Text>
+                  <Text className="shrink text-white">{back}</Text>
                   <Text className="text-ink-40">×</Text>
                 </Pressable>
               ))}

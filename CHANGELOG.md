@@ -9,6 +9,7 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 
 ### Added
 
+- **The privacy policy covers the phone app on iOS and Android.** A new section explains that the app has no analytics, that camera frames, photos, the film log and frame locations stay on your device unless you share them, what the roll map, phone search, widgets, notifications and your device's own backups use, what a backup file holds, and what the per-install client ID is for. It also says who makes Dorkroom and where to write. (refs #537)
 - **Your search stays put.** A search on the home page is now part of its address, so going back from a calculator, reloading, bookmarking or sending the link to a friend brings the search and its answer back. (fixes #549)
 - **Ask the search a camera exposure question.** Type "f/8 1/125 to f/2.8", "f/8 1/125 iso 400", "sunny 16 iso 400", "ev 15" or "1/60 f5.6 +2 stops" and the answer appears, with a link that opens Camera Exposure filled in with your settings. (fixes #550)
 - **A simpler way to find a development time.** /development now opens on a film and a developer picker instead of a table. Pick both, or search for something like "hp5 800 xtol", and the time appears with its temperature and mixing amounts. Switch between published speeds and temperatures with one tap. A recipe not at 20°C is flagged as high or low temperature, here and on a film's page on /films. Your saved and custom recipes appear alongside the rest, and a filter narrows to either. Picking a film also shows the recipes of its rebrands. Recipe previews no longer claim "Standard" agitation when a recipe does not say. (#679)
@@ -42,6 +43,7 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 
 ### Fixed
 
+- **Calculator fields no longer guess at a typo.** Reciprocity asks you to check a time such as "1m30", "-30s" or "30s 30s" instead of using part of it, and shows the seconds of times over an hour. A dilution with no developer in it, such as 0+10, gives no mixing amounts, and Mat Cut refuses a negative reveal written as a decimal, as it did for a fraction.
 - **Blade readings match the print on the Border page.** With a horizontal offset, the left and right blade readings were swapped compared with the preview and the border widths. They now follow the print as drawn. **If you wrote down left and right readings for an offset print, set them again from the page.** A positive offset moves the print left. The preview, saved presets and the Blade Readings card for portrait paper are as they were. (fixes #807)
 - **/development recovers better.** A failed refresh no longer claims the recipes did not load: they stay usable, with a short note and Retry. The Film and Developer sheets on phones have a Retry too, and a custom recipe opens once you fix its missing film or developer. (fixes #701, #702, #782)
 - **A shared recipe's Close button stays on screen.** On short windows the dialog now scrolls inside instead of running off the top. (fixes #703)

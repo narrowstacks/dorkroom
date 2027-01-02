@@ -1,20 +1,22 @@
 import {
-  convertDisplayToInches,
-  convertInchesToDisplay,
-  convertInchesToInputValue,
-  formatMeasurement,
   INCH_MARKS,
   matBorderToInput,
   type MatPreset,
-  type MeasurementUnit,
   parseMatInput,
   stripMatSuffix,
   toFraction,
   toFractionInput,
-} from '@dorkroom/logic';
+} from '../constants/mat-calculator';
+import {
+  convertDisplayToInches,
+  convertInchesToDisplay,
+  convertInchesToInputValue,
+  formatMeasurement,
+  type MeasurementUnit,
+} from './unit-conversion';
 
 /**
- * Unit boundary for the mat calculator.
+ * Unit boundary for the mat calculator, shared by the website and the app.
  *
  * Form state, persistence and every calculation stay in **inches** (see
  * `useMatCalculator`); these helpers are the only place inches become

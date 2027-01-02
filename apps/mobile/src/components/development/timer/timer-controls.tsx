@@ -8,6 +8,7 @@ import {
 } from 'lucide-react-native';
 import type { ComponentType } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { ResponsiveRow } from '@/components/responsive-row';
 import type { TimerStatus } from '@/lib/timer/types';
 import { useCommitStyle } from '@/theme/use-phase-accent';
 
@@ -51,10 +52,10 @@ function SecondaryButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled }}
-      className={`flex-1 items-center gap-1 rounded-xl border-hw border-line bg-surface py-3 ${disabled ? 'opacity-30' : ''}`}
+      className={`min-h-touch items-center justify-center gap-1 rounded-xl border-hw border-line bg-surface py-3 ${disabled ? 'opacity-30' : ''}`}
     >
       <Icon size={20} color="#ffffff" />
-      <Text className="text-xs text-ink-70">{label}</Text>
+      <Text className="text-center text-xs text-ink-70">{label}</Text>
     </Pressable>
   );
 }
@@ -97,7 +98,7 @@ export function TimerControls({
         accessibilityRole="button"
         accessibilityLabel={primary.label}
         accessibilityState={{ disabled: primaryDisabled }}
-        className={`flex-row items-center justify-center gap-2 rounded-2xl py-4 ${primaryDisabled ? 'opacity-40' : 'active:opacity-80'}`}
+        className={`min-h-touch flex-row items-center justify-center gap-2 rounded-2xl py-4 ${primaryDisabled ? 'opacity-40' : 'active:opacity-80'}`}
         style={commit.fill}
       >
         <PrimaryIcon size={22} color={commit.ink} />
@@ -106,7 +107,7 @@ export function TimerControls({
         </Text>
       </Pressable>
 
-      <View className="flex-row gap-3">
+      <ResponsiveRow>
         <SecondaryButton
           icon={SkipBack}
           label="Prev stage"
@@ -125,7 +126,7 @@ export function TimerControls({
           onPress={onReset}
           disabled={!hasStages || status === 'idle'}
         />
-      </View>
+      </ResponsiveRow>
     </View>
   );
 }

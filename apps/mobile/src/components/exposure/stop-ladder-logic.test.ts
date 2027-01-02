@@ -12,6 +12,7 @@ import {
   LADDER_INCREMENTS,
   ladderFontSize,
   spokenStops,
+  stacksLadder,
   storedStopsText,
 } from './stop-ladder-logic';
 
@@ -242,5 +243,13 @@ describe('ladderFontSize', () => {
     expect(ladderFontSize(['10m 24s', '5s'])).toBe(13);
     expect(ladderFontSize(['59m 59.9s'])).toBe(11);
     expect(ladderFontSize([])).toBe(15);
+  });
+});
+
+describe('stacksLadder', () => {
+  it('turns the cells into rows only at the accessibility sizes', () => {
+    expect(stacksLadder(1)).toBe(false);
+    expect(stacksLadder(1.35)).toBe(false);
+    expect(stacksLadder(1.64)).toBe(true);
   });
 });

@@ -59,13 +59,12 @@ export function filmLogCaption(
 }
 
 /**
- * The hint under the first-roll empty state. A new roll needs a camera (the
- * roll form sends you to Cameras & lenses without one), so with none it says
- * to add one first; otherwise it only says where they live.
+ * The hint under the first-roll empty state: where the saved cameras and
+ * lenses live. None without a camera, since New roll asks for one itself.
  */
-export function firstRollHint(cameraCount: number): string {
+export function firstRollHint(cameraCount: number): string | null {
   return cameraCount === 0
-    ? 'Add your cameras and lenses first, in the More menu.'
+    ? null
     : 'Your cameras and lenses are in the More menu.';
 }
 
@@ -124,8 +123,8 @@ export interface RollRowText {
 }
 
 /**
- * A roll row's text. `cameraName` is undefined when the camera was deleted:
- * the row then leaves it out rather than say "Unknown camera".
+ * A roll row's text. `cameraName` is undefined when the camera was deleted
+ * before rolls kept its name: the row then leaves it out rather than say "Unknown camera".
  */
 export function rollRowText(
   roll: Pick<FilmRoll, 'name' | 'filmStockName' | 'iso' | 'shots' | 'status'>,

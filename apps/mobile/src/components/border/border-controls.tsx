@@ -84,7 +84,7 @@ export function BorderExpandedControls({
       <Pressable
         onPress={calc.resetToDefaults}
         accessibilityRole="button"
-        className="items-center rounded-full border border-edge-15 py-3 active:opacity-60"
+        className="min-h-touch items-center justify-center rounded-full border border-edge-15 py-3 active:opacity-60"
       >
         <Text className="font-semibold text-ink-80">Reset to defaults</Text>
       </Pressable>

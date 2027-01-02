@@ -30,14 +30,14 @@ export function formatDuration(seconds: number): string {
 }
 
 /**
- * Render a stage temperature as `68°F · 20°C` (or `75.2°F · 24°C`), or null
+ * Render a stage temperature as `20°C · 68°F` (or `24°C · 75.2°F`), or null
  * when the stage has no process-critical temperature (e.g. a running-water
  * wash). Both scales use the shared 0.1° rule; whole values drop the `.0`.
  */
 export function formatTemp(temperatureF: number | null): string | null {
   if (temperatureF == null || !Number.isFinite(temperatureF)) return null;
   const opts = { trimTrailingZero: true };
-  return `${formatTemperature(temperatureF, 'fahrenheit', opts)} · ${formatTemperature(toCelsius(temperatureF), 'celsius', opts)}`;
+  return `${formatTemperature(toCelsius(temperatureF), 'celsius', opts)} · ${formatTemperature(temperatureF, 'fahrenheit', opts)}`;
 }
 
 /** Human label for a stage kind, used in the preset editor's kind picker. */

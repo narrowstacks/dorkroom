@@ -1,5 +1,5 @@
 import { Check, Plus } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   FlatList,
   Pressable,
@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { BottomSheet } from '@/components/bottom-sheet';
 import { SearchBar } from '@/components/development/search-bar';
+import { PickerChevron } from '@/components/picker-chevron';
 import { usePhaseHue } from '@/theme/use-phase-accent';
 import { MAX_BODY_SHARE } from './form-sheet-layout';
 import { type GearOption, pickerRows } from './gear-picker-logic';
@@ -58,6 +59,7 @@ export function GearPickerField({
 }: GearPickerFieldProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const listRef = useRef<FlatList<Row>>(null);
   const hue = usePhaseHue();
   const { height: windowHeight } = useWindowDimensions();
 
@@ -71,6 +73,12 @@ export function GearPickerField({
       ...result.rows.map((option) => ({ kind: 'option' as const, option })),
     ];
   }, [options, query]);
+
+  // New results start at the top, wherever the last ones were scrolled to.
+  const search = (text: string) => {
+    setQuery(text);
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  };
 
   const close = () => {
     setOpen(false);
@@ -92,7 +100,7 @@ export function GearPickerField({
           }}
           accessibilityRole="button"
           accessibilityLabel={`Add ${item.name}`}
-          className="min-h-11 flex-row items-center gap-3 py-3 active:opacity-60"
+          className="min-h-touch flex-row items-center gap-3 py-3 active:opacity-60"
         >
           <Plus size={18} color={hue} />
           <Text className="flex-1 text-base" style={{ color: hue }}>
@@ -112,7 +120,7 @@ export function GearPickerField({
         }
         accessibilityRole="button"
         accessibilityState={{ selected }}
-        className="min-h-11 flex-row items-center justify-between gap-3 py-3 active:opacity-60"
+        className="min-h-touch flex-row items-center justify-between gap-3 py-3 active:opacity-60"
       >
         <View className="flex-1">
           <Text
@@ -125,9 +133,7 @@ export function GearPickerField({
             {title}
           </Text>
           {detail ? (
-            <Text className="text-sm text-ink-50" numberOfLines={2}>
-              {detail}
-            </Text>
+            <Text className="text-sm text-ink-50">{detail}</Text>
           ) : null}
         </View>
         {selected ? <Check size={18} color={hue} /> : null}
@@ -142,7 +148,7 @@ export function GearPickerField({
         onPress={() => setOpen(true)}
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${valueLabel ?? placeholder}`}
-        className="flex-row items-center justify-between gap-3 rounded-xl border-hw border-line bg-surface px-4 py-3"
+        className="min-h-touch flex-row items-center justify-between gap-3 rounded-xl border-hw border-line bg-surface px-4 py-3"
       >
         <Text
           className={
@@ -153,18 +159,20 @@ export function GearPickerField({
         >
           {valueLabel ?? placeholder}
         </Text>
-        <Text className="text-ink-70">▾</Text>
+        <PickerChevron />
       </Pressable>
 
       <BottomSheet visible={open} title={label} onClose={close}>
         <View className="mb-3">
           <SearchBar
             value={query}
-            onChangeText={setQuery}
+            onChangeText={search}
             placeholder={searchPlaceholder}
+            accessibilityLabel={`Search, ${label}`}
           />
         </View>
         <FlatList
+          ref={listRef}
           data={rows}
           keyExtractor={rowKey}
           // Enough rows to fill the list at once: the sheet takes its height from

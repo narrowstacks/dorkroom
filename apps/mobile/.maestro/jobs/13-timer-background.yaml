@@ -1,0 +1,32 @@
+# Job 6: the run goes on while the app is away. Compare the two screenshots: the clock must be at least 20 s lower.
+appId: art.dorkroom.mobile
+---
+- launchApp:
+    clearState: true
+- runFlow: ../wait-for-app.yaml
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'develop/recipes/timer'
+      NAME: 06-timer
+- runFlow: ../start-timer.yaml
+# Leave the app for 20 s with the run going, then come back.
+- pressKey: Home
+- extendedWaitUntil:
+    visible: 'this text never appears'
+    timeout: 20000
+    optional: true
+- launchApp:
+    stopApp: false
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'develop/recipes/timer'
+      NAME: 06-back
+- assertVisible: 'Pause'
+- assertNotVisible: 'Start'
+- tapOn: 'Pause'
+- assertVisible: 'Resume'
+- tapOn: 'Resume'
+- tapOn: 'Reset'
+- assertVisible: 'Start'

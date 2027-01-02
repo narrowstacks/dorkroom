@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="dorkroom_channel_running">Timer in progress</string>
+  <string name="dorkroom_channel_running_description">The current stage and the time left while the Process Timer runs</string>
+  <string name="dorkroom_channel_stage">Stage done</string>
+  <string name="dorkroom_channel_stage_description">Sounds when a Process Timer stage ends</string>
+  <string name="dorkroom_channel_agitate">Agitate</string>
+  <string name="dorkroom_channel_agitate_description">Sounds when it is time to agitate</string>
+
+  <string name="dorkroom_timer_next">Next: %1$s</string>
+  <string name="dorkroom_timer_last_stage">Last stage</string>
+  <string name="dorkroom_timer_ends">All done at %1$s</string>
+  <string name="dorkroom_timer_paused">%1$s, paused</string>
+  <string name="dorkroom_timer_left">%1$s left</string>
+  <string name="dorkroom_timer_pause">Pause</string>
+  <string name="dorkroom_timer_resume">Resume</string>
+  <string name="dorkroom_timer_skip">Skip stage</string>
+  <string name="dorkroom_timer_stage_of">Stage %1$d of %2$d</string>
+  <string name="dorkroom_timer_done">Done</string>
+  <string name="dorkroom_timer_finished">Finished at %1$s</string>
+  <string name="dorkroom_timer_open">Tap to open the timer</string>
+
+  <string name="dorkroom_widget_roll">Roll in the camera</string>
+  <string name="dorkroom_widget_roll_description">The roll the meter logs to: its film, EI, camera and how many frames you have shot.</string>
+  <string name="dorkroom_widget_answers">Last answers</string>
+  <string name="dorkroom_widget_answers_description">The last answer from Camera Exposure and Lenses.</string>
+  <string name="dorkroom_widget_timer">Process timer</string>
+  <string name="dorkroom_widget_timer_description">The current stage and the time left while a run is going, or the last run.</string>
+  <string name="dorkroom_widget_favorites">Favorites</string>
+  <string name="dorkroom_widget_favorites_description">Your favorite tools, in the order you set in the app. Tap one to open it.</string>
+
+  <string name="dorkroom_no_roll">No roll in the camera</string>
+  <string name="dorkroom_no_roll_hint">Tap to open the film log.</string>
+  <string name="dorkroom_no_answers">No answers yet</string>
+  <string name="dorkroom_open_app">Open Dorkroom to fill this widget.</string>
+  <string name="dorkroom_open_tool">Open %1$s</string>
+
+  <string name="dorkroom_tile_meter">Light meter</string>
+  <string name="dorkroom_tile_safelight">Safelight</string>
+  <string name="dorkroom_tile_log_frame">Log a frame</string>
+  <string name="dorkroom_tile_start_timer">Start last timer</string>
+  <string name="dorkroom_on">On</string>
+  <string name="dorkroom_off">Off</string>
+
+  <!-- Shown only in the widget picker. -->
+  <string name="dorkroom_sample_film" translatable="false">HP5 Plus</string>
+  <string name="dorkroom_sample_exposure" translatable="false">EI 400</string>
+  <string name="dorkroom_sample_frames">12 frames</string>
+  <string name="dorkroom_sample_tool">Camera Exposure</string>
+  <string name="dorkroom_sample_answer" translatable="false">EV 12</string>
+  <string name="dorkroom_sample_stage">Develop</string>
+  <string name="dorkroom_sample_time" translatable="false">6:30</string>
+  <string name="dorkroom_sample_next">Next: Stop bath</string>
+  <string name="dorkroom_sample_recipes">Recipes</string>
+  <string name="dorkroom_sample_timer">Timer</string>
+  <string name="dorkroom_sample_border">Border</string>
+</resources>

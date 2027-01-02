@@ -264,6 +264,42 @@ describe('analytics events stay in sync with the privacy policy', () => {
  * shapes that used to slip past them: a named property type and a quoted key
  * in the interface, and a quoted or hyphenated name in either document.
  */
+describe('the phone app section', () => {
+  /** `[title, body]` of each bullet under "## The phone app" in PRIVACY.md. */
+  const inMarkdown = (): string[][] => {
+    const section = read(PRIVACY_MD)
+      .split('\n## The phone app\n')[1]
+      ?.split('\n## ')[0];
+    return [...(section ?? '').matchAll(/^- \*\*(.+?)\*\* (.+)$/gm)].map(
+      ([, title = '', body = '']) => [title, body]
+    );
+  };
+  /** The same pairs from the page's `APP_PRACTICES`. */
+  const onPage = (): string[][] => {
+    const list = read(PRIVACY_PAGE)
+      .split('const APP_PRACTICES = [')[1]
+      ?.split('\n];')[0];
+    return [
+      ...(list ?? '').matchAll(
+        /title:\s*(['"])(.+?)\1,\s*body:\s*(['"])(.+?)\3,\n/g
+      ),
+    ].map(([, , title = '', , body = '']) => [title, body]);
+  };
+
+  it('says the same thing, in the same order, in PRIVACY.md and on the page', () => {
+    expect(inMarkdown().length).toBeGreaterThan(5);
+    expect(onPage()).toEqual(inMarkdown());
+  });
+
+  it('is a privacy policy for both systems with a contact, as Google Play asks', () => {
+    for (const text of [read(PRIVACY_MD), read(PRIVACY_PAGE)]) {
+      expect(text).toContain('Privacy policy');
+      expect(text).toContain('iOS and Android');
+      expect(text).toMatch(/mailto:\S+@\S+/);
+    }
+  });
+});
+
 describe('the Referer header', () => {
   /**
    * The analytics scripts post to our own origin, where the default policy

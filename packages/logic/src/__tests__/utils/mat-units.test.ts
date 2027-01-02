@@ -1,13 +1,12 @@
+import { act, renderHook } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import {
   calculateMatLayout,
-  convertDisplayToInches,
   MAT_CALCULATOR_DEFAULTS,
   MAT_PRESETS,
   parseMatInput,
-  useMatCalculator,
-} from '@dorkroom/logic';
-import { act, renderHook } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+} from '../../constants/mat-calculator';
+import { useMatCalculator } from '../../hooks/use-mat-calculator';
 import {
   formatMatPresetLabel,
   formatMatPreview,
@@ -16,7 +15,8 @@ import {
   matStepLabel,
   matValueToDisplay,
   stepMatDisplay,
-} from '../mat-units';
+} from '../../utils/mat-units';
+import { convertDisplayToInches } from '../../utils/unit-conversion';
 
 describe('formatMatValue', () => {
   it('renders imperial as a nearest-1/16 fraction with an inch mark', () => {

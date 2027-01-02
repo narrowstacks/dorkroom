@@ -1,4 +1,4 @@
-import { makeMatFormatter } from '@dorkroom/logic';
+import { formatMatValue, makeMatFormatter } from '@dorkroom/logic';
 import { describe, expect, it } from 'vitest';
 import {
   buildMatWarnings,
@@ -18,12 +18,15 @@ describe('buildMatWarnings', () => {
   };
 
   it('returns no warnings for a valid matching layout', () => {
-    expect(buildMatWarnings(base)).toEqual([]);
+    expect(buildMatWarnings(base, 'imperial')).toEqual([]);
   });
 
   it('includes invalid and reveal mismatch warnings independently', () => {
     expect(
-      buildMatWarnings({ ...base, valid: false, hasRevealMismatch: true })
+      buildMatWarnings(
+        { ...base, valid: false, hasRevealMismatch: true },
+        'imperial'
+      )
     ).toEqual([
       'Check inputs. The outer mat must be positive and the borders must leave a window larger than zero on both axes.',
       'Window does not match a 0.25" reveal. Actual overlap: 0.5" L/R · 0.75" T/B.',
@@ -32,7 +35,10 @@ describe('buildMatWarnings', () => {
 
   it('points at the reveal when only the reveal does not parse', () => {
     expect(
-      buildMatWarnings({ ...base, valid: false, revealValid: false })
+      buildMatWarnings(
+        { ...base, valid: false, revealValid: false },
+        'imperial'
+      )
     ).toEqual([
       'Check the reveal. Enter a measurement such as 1/8 or 0.125, or leave it empty for no reveal.',
     ]);
@@ -40,15 +46,50 @@ describe('buildMatWarnings', () => {
 
   it('preserves negative overlap values when the formatter only supports magnitudes', () => {
     expect(
-      buildMatWarnings({
-        ...base,
-        hasRevealMismatch: true,
-        fmt: (value: number) => (value < 0 ? '' : `${value}"`),
-        overlapLeft: -0.75,
-        overlapTop: -1.75,
-      })
+      buildMatWarnings(
+        {
+          ...base,
+          hasRevealMismatch: true,
+          fmt: (value: number) => (value < 0 ? '' : `${value}"`),
+          overlapLeft: -0.75,
+          overlapTop: -1.75,
+        },
+        'imperial'
+      )
     ).toEqual([
       'Window does not match a 0.25" reveal. Actual overlap: -0.75" L/R · -1.75" T/B.',
+    ]);
+  });
+});
+
+describe('buildMatWarnings in metric', () => {
+  const fmt = (value: number) => formatMatValue(value, 'metric');
+
+  it('gives centimeters, and an example that reads as centimeters', () => {
+    const calc = {
+      valid: true,
+      revealValid: true,
+      hasRevealMismatch: true,
+      fmt,
+      revVal: 0.25,
+      overlapLeft: 1,
+      overlapTop: -1,
+    };
+    expect(buildMatWarnings(calc, 'metric')).toEqual([
+      'Window does not match a 0.6cm reveal. Actual overlap: 2.5cm L/R · -2.5cm T/B.',
+    ]);
+    expect(
+      buildMatWarnings(
+        {
+          ...calc,
+          valid: false,
+          revealValid: false,
+          hasRevealMismatch: false,
+        },
+        'metric'
+      )
+    ).toEqual([
+      'Check the reveal. Enter a measurement such as 0.3, or leave it empty for no reveal.',
     ]);
   });
 });

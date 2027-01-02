@@ -1,4 +1,7 @@
 import {
+  formatMatPresetLabel,
+  formatMatPreview,
+  formatMatValue,
   formatSignedMatValue,
   MAT_PRESETS,
   matCalculatorLink,
@@ -28,11 +31,6 @@ import { useShareLink } from '../../lib/use-share-link';
 import { FractionField } from './fraction-field';
 import { MatDiagram } from './mat-diagram';
 import { MatInfoSection } from './mat-info-section';
-import {
-  formatMatPresetLabel,
-  formatMatPreview,
-  formatMatValue,
-} from './mat-units';
 
 interface PresetRowProps {
   outerW: string;
