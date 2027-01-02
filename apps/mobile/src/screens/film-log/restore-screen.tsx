@@ -21,10 +21,11 @@ import {
   NOTHING_TO_RESTORE,
   planRows,
   planWarnings,
+  runFailureText,
   undoQuestion,
 } from '@/lib/backup/backup-text';
 import type { ImportMode } from '@/lib/backup/import-plan';
-import { isFilmLogReadOnly } from '@/lib/film-log-storage';
+import { isFilmLogReadOnly, isRestoreUnfinished } from '@/lib/film-log-storage';
 
 function PlanRow({ label, detail }: DetailRow) {
   return (
@@ -147,12 +148,18 @@ export function RestoreScreen() {
     useFilmLogRestore();
   const { on: safelight } = useSafelight();
   const readOnly = isFilmLogReadOnly();
+  const unfinished = isRestoreUnfinished();
 
   return (
     <Screen>
       {message ? <StatusMessage text={message} /> : null}
 
-      {readOnly ? (
+      {unfinished ? (
+        // The message of the run that just failed says the same.
+        message ? null : (
+          <StatusMessage text={runFailureText('waiting')} />
+        )
+      ) : readOnly ? (
         <Surface>
           <Text className="text-base text-ink-80">
             A newer version of Dorkroom saved the film log on this phone, so

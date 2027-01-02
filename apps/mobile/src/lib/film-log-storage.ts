@@ -3,7 +3,7 @@
 // lib/stored-collection.ts: records that fail their schema are skipped on read
 // and moved to `<key>.quarantine` before a write replaces them (issue #532).
 import { createMMKV } from 'react-native-mmkv';
-import { finishPendingCommit } from '@/lib/backup/journal';
+import { finishPendingCommit, hasPendingCommit } from '@/lib/backup/journal';
 import {
   cleanGearName,
   knownBrand,
@@ -67,7 +67,14 @@ export const openFilmLog = (): StoreOpenResult => {
 // Runs here, at module load, so it is done before any hook reads.
 export const storeOpenResult = openFilmLog();
 
-/** True when a newer app version wrote the film log. Every write is dropped,
+/** True when a restore or undo had no room to finish and will at the next start
+ * (`backup/journal.ts`). The log is read-only until then, for this reason and
+ * not because of a newer app version. */
+export const isRestoreUnfinished = (): boolean =>
+  isFilmLogReadOnly() && hasPendingCommit(storage);
+
+/** True when a newer app version wrote the film log, or a restore has yet to
+ * finish (`isRestoreUnfinished`). Every write is dropped,
  * so callers must also skip side effects such as deleting photo files that
  * the protected records still reference. */
 export const isFilmLogReadOnly = (): boolean => isReadOnly(storage);

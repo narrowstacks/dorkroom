@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildRollsExport } from '@/lib/film-log-export';
+import { storedSchemaVersion } from '@/lib/schema-version';
 import type { JsonObject } from '@/lib/stored-collection';
 import {
   camerasSchema,
@@ -287,4 +288,83 @@ it.each([
   ['file:a', false],
 ])('photo name %s is safe: %s', (name, safe) => {
   expect(isSafePhotoName(name)).toBe(safe);
+});
+
+describe('a log a newer app version saved', () => {
+  it.each(['7', 'seven', '99999999999999999999'])(
+    'at version %s is refused politely by this one',
+    (schemaVersion) => {
+      const store = memoryStore({ ...stored(fullLog), schemaVersion });
+      const { document } = buildBackup(
+        input(stored(fullLog), { schemaVersion: storedSchemaVersion(store) })
+      );
+      expect(String(document.schemaVersion)).toBe(schemaVersion);
+      expect(reason(JSON.stringify(document))).toBe('newer');
+    }
+  );
+});
+
+describe('words with braces around an exported log', () => {
+  const text = JSON.stringify(
+    {
+      app: 'dorkroom',
+      kind: 'film-log',
+      version: 1,
+      rolls: [roll('r', { notes: 'a "quoted } brace" {' })],
+    },
+    null,
+    2
+  );
+
+  it.each([
+    ['before', `{see below} ${text}`],
+    ['after', `${text}\n\nThanks :-} {bye}`],
+    ['on both sides, unbalanced', `:-{ "log" {\n${text}\n} }`],
+    ['that look like ours', `It starts {"app":"dorkroom"} or so: ${text} }`],
+    ['that look like ours, unclosed', `{"app":"dorkroom" is it: ${text} }`],
+  ])('%s', (_, content) => {
+    expect(parsed(content).records.rolls).toEqual([
+      roll('r', { notes: 'a "quoted } brace" {' }),
+    ]);
+  });
+
+  it('are still no backup without one', () => {
+    expect(reason('{see below} :-}')).toBe('not-backup');
+    expect(reason(`{x} ${text.slice(0, -40)}`)).toBe('damaged');
+  });
+
+  it('do not take for ever', () => {
+    const many = '{"app":"dorkroom"'.repeat(100_000);
+    const start = performance.now();
+    expect(reason(many)).toBe('damaged');
+    expect(performance.now() - start).toBeLessThan(5000);
+  });
+});
+
+describe('the frames of a roll', () => {
+  const read = (shots: JsonObject['shots']) =>
+    parsed(edited({ collections: { rolls: [roll('r', { shots })] } })).records
+      .rolls[0]?.shots;
+
+  it('that are not frames stay where they are', () => {
+    const shots = [null, shot('s'), 7, 'x', shot('s', { notes: 'b' }), []];
+    expect(read(shots)).toEqual([
+      null,
+      shot('s'),
+      7,
+      'x',
+      shot('s-2', { notes: 'b' }),
+      [],
+    ]);
+  });
+
+  it('get the ids the log shows them under', () => {
+    const shots = [{ id: 's' }, shot('s'), shot('s'), { id: 's-2' }];
+    const expected = [{ id: 's' }, shot('s'), shot('s-2'), { id: 's-2' }];
+    expect(read(shots)).toEqual(expected);
+    expect(rollsSchema.parse([roll('r', { shots })])[0]?.shots).toEqual([
+      shot('s'),
+      shot('s-2'),
+    ]);
+  });
 });

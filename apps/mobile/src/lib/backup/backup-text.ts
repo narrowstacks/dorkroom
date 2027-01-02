@@ -100,12 +100,19 @@ export function planRows(plan: ImportPlan): DetailRow[] {
               .join(', '),
     });
     if (key !== 'rolls') continue;
-    const { frames, photos } = summary;
+    const { frames, photos, combined } = summary;
     rows.push({
       label: 'Frames',
       detail:
         mode === 'merge'
-          ? `${frames.inBackup} in the backup, ${frames.added} in new rolls`
+          ? [
+              `${frames.inBackup} in the backup`,
+              `${frames.added} in new rolls`,
+              combined.joined > 0 &&
+                `${combined.joined} new in rolls already here`,
+            ]
+              .filter(Boolean)
+              .join(', ')
           : `${frames.inBackup} in the backup`,
     });
     if (photos.inBackup > 0) {
@@ -135,6 +142,7 @@ export function planWarnings(opened: OpenedBackup, plan: ImportPlan): string[] {
     Object.values(summary.collections).reduce((n, c) => n + c.damaged, 0) +
     summary.timerPresets.damaged;
   const { removed, photos, sharedCameras } = summary;
+  const { mayReturn } = summary.combined;
   const { renumbered } = opened.backup;
   const warnings: string[] = [];
   if (removed.rolls > 0) {
@@ -157,6 +165,11 @@ export function planWarnings(opened: OpenedBackup, plan: ImportPlan): string[] {
       `${count(photos.missing, 'photo')} ${photos.missing === 1 ? 'is' : 'are'} not in this file. ${photos.missing === 1 ? 'Its frame is' : 'Their frames are'} restored without ${photos.missing === 1 ? 'it' : 'them'}.`
     );
   }
+  if (mayReturn > 0) {
+    warnings.push(
+      `${frameCountLabel(mayReturn)} ${mayReturn === 1 ? 'is' : 'are'} only in the older copy of ${mayReturn === 1 ? 'its' : 'their'} roll. Merging keeps ${mayReturn === 1 ? 'it' : 'them'}, so a frame you deleted may come back.`
+    );
+  }
   if (renumbered > 0) {
     warnings.push(
       `${count(renumbered, 'record')} had the same id as another one. Both are kept.`
@@ -173,7 +186,7 @@ export function planWarnings(opened: OpenedBackup, plan: ImportPlan): string[] {
 /** Under the Merge and Replace choice. */
 export const MODE_NOTES = {
   merge:
-    'Adds what is missing and keeps everything on this phone. Where a roll differs, the one changed last stays.',
+    'Adds what is missing and keeps everything on this phone. Where a roll differs, its details come from the copy changed last, and the frames of both are kept.',
   replace:
     'Makes the film log match the backup. What is on this phone is saved first, so you can undo this. Timer presets and favorites are only added to.',
 } satisfies Record<ImportMode, string>;
@@ -189,6 +202,7 @@ export function resultText({
 }: RestoreResult): string {
   const { summary, mode } = plan;
   const { rolls } = summary.collections;
+  const { joined } = summary.combined;
   const copied = summary.photos.toCopy - damagedPhotos;
   const withPhotos = copied > 0 ? ` and ${count(copied, 'photo')}` : '';
   const parts = [
@@ -200,6 +214,11 @@ export function resultText({
           ? `${count(copied, 'photo')} restored.`
           : 'The backup was merged.',
   ];
+  if (joined > 0) {
+    parts.push(
+      `${frameCountLabel(joined)} added to rolls that were already here.`
+    );
+  }
   if (damagedPhotos > 0) {
     parts.push(
       `${count(damagedPhotos, 'photo')} in the backup ${damagedPhotos === 1 ? 'was' : 'were'} damaged and left out.`
@@ -226,6 +245,9 @@ const OPEN_FAILURES = {
 export const openFailureText = (reason: OpenFailure): string =>
   OPEN_FAILURES[reason];
 
+const unfinished = (what: string): string =>
+  `${what} could not finish, most likely because this phone is full. Nothing is lost: it will finish the next time Dorkroom opens. Free some space, then close Dorkroom completely and open it again. Until then the film log may look incomplete and cannot be changed.`;
+
 const RUN_FAILURES = {
   'read-only':
     'A newer version of Dorkroom saved this film log, so this version cannot change it. Update the app first.',
@@ -234,6 +256,10 @@ const RUN_FAILURES = {
   'log-changed':
     'The film log changed while the photos were being copied, so nothing was restored. Try again.',
   'no-undo': 'There is no restore to undo.',
+  'restore-unfinished': unfinished('The restore'),
+  'undo-unfinished': unfinished('The undo'),
+  waiting:
+    'The last restore or undo has not finished. It will finish the next time Dorkroom opens: free some space on this phone, then close Dorkroom completely and open it again. Until then the film log cannot be changed.',
 } satisfies Record<RunFailure, string>;
 
 export const runFailureText = (failure: RunFailure): string =>

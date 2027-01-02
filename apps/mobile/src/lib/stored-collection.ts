@@ -304,7 +304,7 @@ export const isJsonText = (value: JsonValue | undefined): value is string =>
   typeof value === 'string';
 
 export function readRawCollection(
-  store: StringStore,
+  store: Pick<StringStore, 'getString'>,
   key: string,
   schema: z.ZodType
 ): RawCollection {
@@ -332,7 +332,10 @@ export function readRawCollection(
 }
 
 /** The raw entries quarantined for `key`, oldest first. */
-export function getQuarantined(store: StringStore, key: string): string[] {
+export function getQuarantined(
+  store: Pick<StringStore, 'getString'>,
+  key: string
+): string[] {
   return readQuarantine(store.getString(quarantineKey(key)));
 }
 

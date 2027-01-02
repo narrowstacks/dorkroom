@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { isReadOnly, markReadOnly } from '@/lib/stored-collection';
 import { memoryStore } from '@/test/backup-device';
-import { commitTogether, finishPendingCommit, JOURNAL_KEY } from './journal';
+import {
+  commitTogether,
+  finishPendingCommit,
+  hasPendingCommit,
+  JOURNAL_KEY,
+  settledReader,
+} from './journal';
 
 const before = { rolls: 'old rolls', cameras: 'old cameras' };
 const after = { rolls: 'new rolls', cameras: 'new cameras', lenses: 'new' };
@@ -85,5 +91,65 @@ describe('finishPendingCommit', () => {
     finishPendingCommit(store);
     expect(isReadOnly(store)).toBe(true);
     expect(store.getString(JOURNAL_KEY)).toBeDefined();
+  });
+});
+
+describe('a journal that cannot be taken away', () => {
+  const later = {
+    rolls: 'logged since',
+    cameras: 'new cameras',
+    lenses: 'new',
+  };
+
+  it('is never applied again over later data', () => {
+    const store = memoryStore(before);
+    store.remove = () => false;
+    commitTogether(store, after);
+    for (const [key, value] of Object.entries(later)) store.set(key, value);
+    const reopened = memoryStore(Object.fromEntries(store.values));
+    expect(finishPendingCommit(reopened)).toBe(false);
+    expect(Object.fromEntries(reopened.values)).toEqual(later);
+  });
+
+  it('is not applied again after it was finished at a start', () => {
+    const store = memoryStore({
+      ...before,
+      [JOURNAL_KEY]: JSON.stringify(after),
+    });
+    store.remove = () => false;
+    expect(finishPendingCommit(store)).toBe(true);
+    expect(isReadOnly(store)).toBe(false);
+    store.set('rolls', 'logged since');
+    expect(finishPendingCommit(store)).toBe(false);
+    expect(store.getString('rolls')).toBe('logged since');
+  });
+
+  it('stops all writes when it cannot be marked as done either', () => {
+    const store = memoryStore(before);
+    let writes = 0;
+    store.beforeSet = () => {
+      writes += 1;
+      if (writes > 4) throw new Error('disk full');
+    };
+    store.remove = () => false;
+    expect(() => commitTogether(store, after)).toThrow();
+    expect(hasPendingCommit(store)).toBe(true);
+    expect(isReadOnly(store)).toBe(true);
+    const { getString } = settledReader(store);
+    expect(Object.keys(after).map(getString)).toEqual(Object.values(after));
+  });
+
+  it('is pending when a new key cannot be removed while going back', () => {
+    const store = memoryStore(before);
+    store.beforeSet = (key) => {
+      if (key === 'cameras') throw new Error('disk full');
+    };
+    store.remove = () => false;
+    // `lenses` is new and is written first, so going back has to remove it.
+    const { lenses, ...rest } = after;
+    expect(() => commitTogether(store, { lenses, ...rest })).toThrow(
+      'disk full'
+    );
+    expect(hasPendingCommit(store)).toBe(true);
   });
 });

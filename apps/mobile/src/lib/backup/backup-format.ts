@@ -26,6 +26,7 @@ import {
   perCollection,
   SCHEMAS,
 } from '@/lib/film-log-collections';
+import { freshIds } from '@/lib/fresh-ids';
 import {
   CURRENT_SCHEMA_VERSION,
   MIGRATIONS,
@@ -41,6 +42,7 @@ import {
   type StringStore,
 } from '@/lib/stored-collection';
 import { timerPresetSchema } from '@/lib/timer/presets';
+import { shotSchema } from '@/schemas/film-log.schema';
 
 export const BACKUP_KIND = 'film-log-backup';
 /** What the app's earlier "Export all data" text calls itself. */
@@ -61,8 +63,9 @@ export interface BackupDocument {
   app: 'dorkroom';
   kind: typeof BACKUP_KIND;
   formatVersion: number;
-  /** Of the records (`schema-version.ts`), so an older file can be migrated. */
-  schemaVersion: number;
+  /** Of the records (`schema-version.ts`), so an older file can be migrated and
+   * an older app refuses a newer one. Text only as `storedSchemaVersion` says. */
+  schemaVersion: number | string;
   appVersion: string;
   createdAt: string;
   collections: PerCollection<JsonObject[]>;
@@ -74,7 +77,9 @@ export interface BackupDocument {
   photos: { included: boolean; count: number };
 }
 
-export function snapshotLog(store: StringStore): LogSnapshot {
+export function snapshotLog(
+  store: Pick<StringStore, 'getString'>
+): LogSnapshot {
   return perCollection((key) => readRawCollection(store, key, SCHEMAS[key]));
 }
 
@@ -119,6 +124,9 @@ export interface PhotoFile {
 
 export interface BuildBackupInput {
   log: LogSnapshot;
+  /** `storedSchemaVersion` of the store the log was read from; this build's own
+   * when left out. */
+  schemaVersion?: number | string;
   timerPresets: RawCollection;
   favoriteToolIds: readonly string[];
   /** The photo folder: file name to size in bytes. */
@@ -173,7 +181,7 @@ export function buildBackup(input: BuildBackupInput): BuiltBackup {
       app: 'dorkroom',
       kind: BACKUP_KIND,
       formatVersion: BACKUP_FORMAT_VERSION,
-      schemaVersion: CURRENT_SCHEMA_VERSION,
+      schemaVersion: input.schemaVersion ?? CURRENT_SCHEMA_VERSION,
       appVersion: input.appVersion,
       createdAt: input.createdAt,
       collections: perCollection((key) => log[key].records),
@@ -235,8 +243,34 @@ export type ParseResult =
 
 const versionSchema = z.number().int().nonnegative();
 
+/** Where the object that starts at `from` ends, or -1 when it does not. */
+function endOfObject(content: string, from: number): number {
+  let depth = 0;
+  let inText = false;
+  for (let at = from; at < content.length; at += 1) {
+    const char = content[at];
+    if (inText) {
+      if (char === '\\') at += 1;
+      else if (char === '"') inText = false;
+    } else if (char === '"') inText = true;
+    else if (char === '{') depth += 1;
+    else if (char === '}') {
+      depth -= 1;
+      if (depth === 0) return at + 1;
+    }
+  }
+  return -1;
+}
+
+/** How both of our files begin. It cannot match inside a JSON string, where
+ * the quotes are escaped. */
+const OUR_START = /\{\s*"app"\s*:\s*"dorkroom"/g;
+/** Each start is read to the end of the text at worst, so not without limit. */
+const MAX_STARTS = 50;
+
 /** JSON from a file's text. Text pasted into a mail or a note can have words
- * around the JSON, so a failed parse is tried again on the outermost braces. */
+ * around the JSON, braces among them, so a failed parse is tried again from
+ * where our JSON begins to the brace that closes it. */
 function readJson(text: string): JsonValue | undefined {
   const attempt = (candidate: string): JsonValue | undefined => {
     try {
@@ -247,10 +281,22 @@ function readJson(text: string): JsonValue | undefined {
   };
   const whole = attempt(text.replace(/^\uFEFF/, ''));
   if (whole !== undefined) return whole;
+  let starts = 0;
+  for (const { index } of text.matchAll(OUR_START)) {
+    starts += 1;
+    if (starts > MAX_STARTS) break;
+    const end = endOfObject(text, index);
+    const found = end < 0 ? undefined : attempt(text.slice(index, end));
+    if (isJsonObject(found) && isOurKind(own(found, 'kind'))) return found;
+  }
+  // Written by something that put the fields in another order.
   const from = text.indexOf('{');
   const to = text.lastIndexOf('}');
   return from >= 0 && to > from ? attempt(text.slice(from, to + 1)) : undefined;
 }
+
+const isOurKind = (kind: JsonValue | undefined): boolean =>
+  kind === BACKUP_KIND || kind === TEXT_EXPORT_KIND;
 
 /** Walks without recursion, so the depth it refuses cannot hurt it. */
 function isTooDeep(value: JsonValue): boolean {
@@ -306,42 +352,54 @@ function withoutLabels(roll: JsonValue): JsonValue {
     : plain;
 }
 
+/** The id each record is known by, in order, or undefined for one that repeats
+ * an earlier record word for word. A different record under a used id gets a new
+ * one derived from it, always the same for the same list: a log and the backup
+ * made of it agree, so importing twice still changes nothing. */
+export function uniqueIds(
+  records: readonly JsonObject[]
+): (JsonValue | undefined)[] {
+  const ids = new Set(records.map((record) => record.id));
+  const seen = new Map<JsonValue | undefined, Set<string>>();
+  return records.map((record) => {
+    const json = JSON.stringify(record);
+    const earlier = seen.get(record.id);
+    if (!earlier) {
+      seen.set(record.id, new Set([json]));
+      return record.id;
+    }
+    if (earlier.has(json)) return undefined;
+    earlier.add(json);
+    let n = 2;
+    while (ids.has(`${String(record.id)}-${n}`)) n += 1;
+    const id = `${String(record.id)}-${n}`;
+    ids.add(id);
+    return id;
+  });
+}
+
 interface UniqueRecords {
   records: JsonObject[];
   repeated: number;
   renumbered: number;
 }
 
-/** Gives every record its own id. A word-for-word repeat is dropped; a
- * different record under a used id gets a new one derived from it, always the
- * same for the same file, so importing twice still changes nothing. */
+/** Gives every record its own id and drops word-for-word repeats. */
 function withUniqueIds(records: readonly JsonObject[]): UniqueRecords {
-  const ids = new Set(records.map((record) => record.id));
-  const seen = new Map<JsonValue | undefined, Set<string>>();
-  let repeated = 0;
   let renumbered = 0;
-  const unique: JsonObject[] = [];
-  for (const record of records) {
-    const json = JSON.stringify(record);
-    const earlier = seen.get(record.id);
-    if (!earlier) {
-      seen.set(record.id, new Set([json]));
-      unique.push(record);
-      continue;
-    }
-    if (earlier.has(json)) {
-      repeated += 1;
-      continue;
-    }
-    earlier.add(json);
-    let n = 2;
-    while (ids.has(`${String(record.id)}-${n}`)) n += 1;
-    const id = `${String(record.id)}-${n}`;
-    ids.add(id);
+  const ids = uniqueIds(records);
+  const unique = records.flatMap((record, index) => {
+    const id = ids[index];
+    if (id === undefined) return [];
+    if (id === record.id) return [record];
     renumbered += 1;
-    unique.push({ ...record, id });
-  }
-  return { records: unique, repeated, renumbered };
+    return [{ ...record, id }];
+  });
+  return {
+    records: unique,
+    repeated: records.length - unique.length,
+    renumbered,
+  };
 }
 
 interface ReadRecords {
@@ -383,12 +441,25 @@ function readRecords(
   return { valid, damaged };
 }
 
-/** A roll whose frames all have their own id. */
-function withUniqueShots(roll: JsonObject): JsonObject {
-  const shots = shotsOf(roll);
-  const ids = new Set(shots.map((shot) => shot.id));
-  if (ids.size === shots.length) return roll;
-  return { ...roll, shots: withUniqueIds(shots).records };
+/** The id of an entry of a roll's `shots`, or undefined when the app cannot
+ * read it as a frame. */
+export const readableShotId = (shot: JsonValue): string | undefined =>
+  shotSchema.safeParse(shot).data?.id;
+
+/** A roll whose readable frames all have their own id, the one the log shows
+ * them under (`shotsSchema`). What is not readable stays in its place. */
+export function withUniqueShots(roll: JsonObject): JsonObject {
+  const { shots } = roll;
+  if (!Array.isArray(shots)) return roll;
+  const fresh = new Map(freshIds(shots.map(readableShotId)));
+  if (fresh.size === 0) return roll;
+  return {
+    ...roll,
+    shots: shots.map((shot, index) => {
+      const id = fresh.get(index);
+      return id !== undefined && isJsonObject(shot) ? { ...shot, id } : shot;
+    }),
+  };
 }
 
 const NEWER: ParseResult = { ok: false, reason: 'newer' };
@@ -418,7 +489,10 @@ export function parseBackup(content: string): ParseResult {
 
 function parseDocument(json: JsonObject): ParseResult {
   const format = versionSchema.safeParse(own(json, 'formatVersion'));
-  const schema = versionSchema.safeParse(own(json, 'schemaVersion'));
+  const stored = own(json, 'schemaVersion');
+  // Not a number: a newer build's, see `storedSchemaVersion`.
+  if (format.success && isJsonText(stored)) return NEWER;
+  const schema = versionSchema.safeParse(stored);
   if (!format.success || !schema.success) return DAMAGED;
   if (
     format.data > BACKUP_FORMAT_VERSION ||

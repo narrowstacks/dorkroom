@@ -17,12 +17,14 @@ import {
   timerPreset,
 } from '@/test/backup-fixtures';
 import {
+  BackupRunError,
   cleanUpInterruptedRestore,
   getUndo,
   openBackup,
   type OpenedBackup,
   planRestore,
   readPhone,
+  type RestoreResult,
   runBackup,
   runRestore,
   undoRestore,
@@ -438,4 +440,202 @@ it('planRestore counts against the phone as it is now', async () => {
     frames: 1,
   });
   expect(planRestore(opened, 'merge', phone).summary.removed.rolls).toBe(0);
+});
+
+describe('a full disk', () => {
+  /** Fails the given writes, counted from 0, and the removals of store keys
+   * that fall between them. */
+  function fillDisk(device: MemoryDevice, isFull: (write: number) => boolean) {
+    let writes = 0;
+    const write = (): void => {
+      writes += 1;
+      if (isFull(writes - 1)) throw new Error('disk full');
+    };
+    device.photos.beforeWrite = write;
+    device.safety.beforeWrite = write;
+    device.log.beforeSet = write;
+    const remove = device.log.remove;
+    device.log.remove = (key) => !isFull(writes) && remove(key);
+    return { writes: () => writes };
+  }
+
+  /** The app started again, with room on the disk. */
+  async function reopen(device: MemoryDevice): Promise<MemoryDevice> {
+    const fresh = memoryDevice(Object.fromEntries(device.log.values));
+    device.photos.beforeWrite = () => {};
+    device.safety.beforeWrite = () => {};
+    const next = { ...device, log: fresh.log };
+    finishPendingCommit(next.log);
+    await cleanUpInterruptedRestore(next);
+    return next;
+  }
+
+  /** How a run ended: 'none', the `RunFailure`, or the error as text. */
+  async function outcomeOf(run: Promise<RestoreResult | void>) {
+    try {
+      await run;
+      return 'none';
+    } catch (error) {
+      return error instanceof BackupRunError ? error.failure : String(error);
+    }
+  }
+
+  const dataOf = (device: MemoryDevice) => {
+    const { photoFiles, ...state } = readPhone(device);
+    return { ...state, photos: [...photoFiles].sort() };
+  };
+
+  /** Every run of failing writes: where it starts and how long it lasts. */
+  async function everyOutage(
+    writesNeeded: number,
+    attempt: (isFull: (write: number) => boolean) => Promise<string>
+  ): Promise<Set<string>> {
+    const outcomes = new Set<string>();
+    for (let from = 0; from < writesNeeded; from += 1) {
+      for (const length of [1, 2, 3, 5, 8, 13, Infinity]) {
+        outcomes.add(await attempt((n) => n >= from && n < from + length));
+      }
+    }
+    return outcomes;
+  }
+
+  it.each(['merge', 'replace'] as const)(
+    'leaves a %s undone, or finishes it at the next start',
+    async (mode) => {
+      const bytes = await backupBytes(oldPhone());
+      const whole = busyPhone();
+      const { writes } = fillDisk(whole, () => false);
+      await restore(bytes, whole, mode);
+      const expected = dataOf(whole);
+      const original = dataOf(busyPhone());
+
+      const outcomes = await everyOutage(writes(), async (isFull) => {
+        const device = busyPhone();
+        const opened = await open(bytes, device);
+        const before = contents(device);
+        fillDisk(device, isFull);
+        const failure = await outcomeOf(
+          runRestore(opened, sourceOf(bytes), mode, device)
+        );
+        if (failure === 'none') {
+          expect(dataOf(device)).toEqual(expected);
+          return 'done';
+        }
+        if (failure !== 'restore-unfinished') {
+          expect(failure).toContain('disk full');
+          expect(contents(device)).toEqual(before);
+          expect(device.safety.files.size).toBe(0);
+          return 'unchanged';
+        }
+        // A backup made meanwhile holds the log as it will be.
+        expect(readPhone(device).log).toEqual(expected.log);
+        await expect(
+          runRestore(opened, sourceOf(bytes), mode, device)
+        ).rejects.toMatchObject({ failure: 'waiting' });
+        await expect(undoRestore(device)).rejects.toMatchObject({
+          failure: 'waiting',
+        });
+        const next = await reopen(device);
+        expect(dataOf(next)).toEqual(expected);
+        expect((await getUndo(next))?.changedSince).toBe(false);
+        await undoRestore(next);
+        expect(dataOf(next)).toEqual(original);
+        expect(next.safety.files.size).toBe(0);
+        return 'finished later';
+      });
+      expect([...outcomes].sort()).toEqual(['finished later', 'unchanged']);
+    }
+  );
+
+  it('leaves an undo undone, or finishes it at the next start', async () => {
+    const bytes = await backupBytes(oldPhone());
+    const restored = async (): Promise<MemoryDevice> => {
+      const device = busyPhone();
+      await restore(bytes, device, 'replace');
+      return device;
+    };
+    const original = dataOf(busyPhone());
+    const whole = await restored();
+    const { writes } = fillDisk(whole, () => false);
+    await undoRestore(whole);
+    expect(dataOf(whole)).toEqual(original);
+
+    const outcomes = await everyOutage(writes(), async (isFull) => {
+      const device = await restored();
+      const before = contents(device);
+      fillDisk(device, isFull);
+      const failure = await outcomeOf(undoRestore(device));
+      if (failure === 'none') {
+        expect(dataOf(device)).toEqual(original);
+        return 'done';
+      }
+      if (failure !== 'undo-unfinished') {
+        expect(contents(device)).toEqual(before);
+        expect([...device.safety.files.keys()]).toEqual([
+          'before-last-restore.json',
+        ]);
+        return 'unchanged';
+      }
+      const next = await reopen(device);
+      expect(dataOf(next)).toEqual(original);
+      expect(next.safety.files.size).toBe(0);
+      return 'finished later';
+    });
+    expect([...outcomes].sort()).toEqual(['finished later', 'unchanged']);
+  });
+
+  it('keeps a timer preset added before the restore finished', async () => {
+    const device = busyPhone();
+    const opened = await open(await backupBytes(oldPhone()), device);
+    const bytes = await backupBytes(oldPhone());
+    let full = false;
+    fillDisk(device, () => full);
+    const { beforeSet } = device.log;
+    device.log.beforeSet = (key) => {
+      full ||= key === 'rolls';
+      beforeSet(key);
+    };
+    await expect(
+      runRestore(opened, sourceOf(bytes), 'merge', device)
+    ).rejects.toMatchObject({ failure: 'restore-unfinished' });
+    const added = { ...timerPreset, id: 'p2', name: 'Just now' };
+    device.timerPresets.write({ records: [added], quarantine: [] });
+    full = false;
+    const next = await reopen(device);
+    expect(next.timerPresets.read().records).toEqual([added, timerPreset]);
+    expect(next.favorites.read()).toEqual(['meter', 'border']);
+  });
+});
+
+it('a backup of a log a newer version saved says so', async () => {
+  const device = memoryDevice({ ...stored(fullLog), schemaVersion: '7' });
+  markReadOnly(device.log);
+  const bytes = await backupBytes(device);
+  const result = await openBackup(
+    sourceOf(bytes),
+    async () => '',
+    memoryDevice()
+  );
+  expect(result).toEqual({ ok: false, reason: 'newer' });
+});
+
+it('undoing a merge of two versions of a roll puts back the phone\u2019s', async () => {
+  const device = busyPhone();
+  const before = readPhone(device);
+  const other = memoryDevice(
+    stored({
+      rolls: [
+        roll('mine', {
+          updatedAt: '2026-06-01T10:00:00.000Z',
+          shots: [shot('t', { photo: photo('mine.jpg', '2026-06-01') }), null],
+        }),
+      ],
+    }),
+    { 'mine.jpg': jpeg(9) }
+  );
+  const { plan } = await restore(await backupBytes(other), device);
+  expect(plan.next.rolls.records[0]?.shots).toHaveLength(3);
+  expect(device.photos.files.size).toBe(2);
+  await undoRestore(device);
+  expect(readPhone(device)).toEqual(before);
 });
