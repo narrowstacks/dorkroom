@@ -201,7 +201,8 @@ export class Gl845 {
       askMore();
     }
     if (received < target.length) return false;
-    await this.#bulkDone();
+    // The picture is whole by now, so a failure here must not throw it away.
+    await this.#bulkDone().catch(() => undefined);
     return true;
   }
 
@@ -228,6 +229,10 @@ export class Gl845 {
    *  always zero there. */
   async readEndStatus(): Promise<void> {
     await this.#in({ request: REQUEST_BUFFER, value: VALUE_READ, index: 0 }, 1);
+  }
+
+  waitForSignal(limitMs: number): Promise<number | null> {
+    return this.#usb.waitForSignal(limitMs);
   }
 
   sleep(ms: number): Promise<void> {

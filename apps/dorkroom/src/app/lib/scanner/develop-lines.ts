@@ -5,6 +5,21 @@ import type { ScanImage } from './types';
  *  4, 12 and 24 lines at 600, 1800 and 3600 dpi. */
 const COLOUR_ROW_GAPS_PER_INCH = 300;
 
+interface Lines {
+  dpi: number;
+  width: number;
+  lines: number;
+}
+
+const rowGap = ({ dpi }: Lines) => (2 * dpi) / COLOUR_ROW_GAPS_PER_INCH;
+
+/** Room for the picture that `alignAndHalve` makes. */
+export function emptyPicture(plan: Lines): ScanImage {
+  const { dpi, width, lines } = plan;
+  const height = Math.floor((lines - 2 * rowGap(plan)) / 2);
+  return { width, height, dpi, rgb: new Uint16Array(width * height * 3) };
+}
+
 /**
  * Turns the scanner's lines into a picture: puts the three colours of each
  * spot back together and averages line pairs, as the scanner reads twice as
@@ -13,12 +28,12 @@ const COLOUR_ROW_GAPS_PER_INCH = 300;
  */
 export function alignAndHalve(
   raw: Uint8Array,
-  { dpi, width, lines }: { dpi: number; width: number; lines: number }
+  plan: Lines,
+  picture = emptyPicture(plan)
 ): ScanImage {
-  const gap = (2 * dpi) / COLOUR_ROW_GAPS_PER_INCH;
-  const height = Math.floor((lines - 2 * gap) / 2);
+  const gap = rowGap(plan);
+  const { width, height, rgb } = picture;
   const stride = width * 6;
-  const rgb = new Uint16Array(width * height * 3);
   for (let colour = 0; colour < 3; colour++) {
     for (let y = 0; y < height; y++) {
       let from = (2 * y + colour * gap) * stride + colour * 2;
@@ -32,5 +47,5 @@ export function alignAndHalve(
       }
     }
   }
-  return { width, height, dpi, rgb };
+  return picture;
 }

@@ -38,7 +38,7 @@ async function replay(
     onDifference: (difference) => differences.push(difference),
     onImageEnd: () => stop.abort(),
   });
-  const run = new ScanRun(usb, scanPlan(dpi, lines), infrared);
+  const run = new ScanRun(usb, scanPlan(dpi, lines), { infrared });
   await run.start();
   await run.calibrate();
   await run.moveToFilm();

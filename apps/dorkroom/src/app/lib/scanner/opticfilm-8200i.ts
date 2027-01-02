@@ -20,7 +20,8 @@ import {
   shadingMemory,
   zeroOffsets,
 } from './calibration';
-import { alignAndHalve } from './develop-lines';
+import { alignAndHalve, emptyPicture } from './develop-lines';
+import { removeDust } from './dust-removal';
 import {
   bytesToWords,
   Gl845,
@@ -52,6 +53,7 @@ export const OPTICFILM_8200I: ScannerModel = {
   vendorId: 0x07b3,
   productId: 0x130d,
   resolutions: [600, 900, 1200, 1800, 3600],
+  infrared: true,
 };
 
 /** Sensor pixels per inch, and motor steps that give that many lines. */
@@ -83,6 +85,16 @@ const RECORDED_LINES = new Map([
 ]);
 
 const POLL_MS = 15;
+/** A feed by a set number of steps takes up to 3.5 s in the recordings. */
+const FEED_LIMIT_MS = 8_000;
+const HOME_LIMIT_MS = 60_000;
+/** The scanner signals that the carriage reached its reference mark. */
+const SIGNAL_REACHED = 0x20;
+/** An old signal answers at once. The recordings show 3 to 5 ms. */
+const OLD_SIGNAL_MS = 100;
+/** The signal comes after 2.61 s in every recording. Without a stop the
+ *  carriage would run about 1.7 mm further every second, to its end. */
+const SIGNAL_LIMIT_MS = 3_200;
 
 const WHOLE_SENSOR: Register[] = [...registers('30=00 31=14')];
 
@@ -179,6 +191,10 @@ const ramp = (stepTime: number) =>
     )
   );
 
+/** Room for the raw lines of one pass. */
+const imageBuffer = ({ lines, width }: ScanPlan) =>
+  new Uint8Array(lines * width * 6);
+
 /** One run through the scanner. */
 export class ScanRun {
   readonly #chip: Gl845;
@@ -188,10 +204,13 @@ export class ScanRun {
 
   /** With `infrared` the run uses the infrared lamp, which shines through
    *  the dyes of colour film but not through dust. */
-  constructor(usb: ScannerTransport, plan: ScanPlan, infrared = false) {
+  constructor(
+    usb: ScannerTransport,
+    plan: ScanPlan,
+    { infrared = false, buffer = imageBuffer(plan) } = {}
+  ) {
     this.#infrared = infrared;
-    // First, so that a computer short of memory fails before the motor moves.
-    this.#image = new Uint8Array(plan.lines * plan.width * 6);
+    this.#image = buffer;
     this.#chip = new Gl845(usb);
     this.#plan = plan;
   }
@@ -207,7 +226,7 @@ export class ScanRun {
     }
     if (!(await this.#waitForHome())) {
       throw new ScannerFault(
-        'calibration',
+        'not-home',
         'The film carriage did not get back to its start position.'
       );
     }
@@ -273,7 +292,7 @@ export class ScanRun {
     );
     await this.#setFrontEnd(2, [0, 0, 0]);
     await this.#clearPointers(2);
-    const gains = frontEndGains(await this.#measure(10_378, 1));
+    const gains = frontEndGains(await this.#measure(10_378, 1), this.#infrared);
     await this.#setFrontEnd(2, gains);
 
     await chip.write([...WHOLE_SENSOR, ...registers('32=02 33=14')]);
@@ -331,6 +350,7 @@ export class ScanRun {
     const { rampSteps, scanSlow } = this.#plan;
     await this.#layOutMemory();
     await chip.sleep(210);
+    await chip.waitForSignal(OLD_SIGNAL_MS);
     await this.#set(
       '80=ff 01=22 04=62 05=48',
       bytes3(0x3d, LONG_FEED),
@@ -346,9 +366,15 @@ export class ScanRun {
     );
     await this.#writeFeedTables(LONG_RAMP);
     await this.#set('0f=01');
-    await chip.sleep(2610);
+    const arrived = await this.#waitForMark();
     await this.#set('02=08');
     await this.#set('3d=00 3e=00 3f=01');
+    if (!arrived) {
+      throw new ScannerFault(
+        'no-answer',
+        'The film carriage did not report its position in time.'
+      );
+    }
     await this.#waitForFeed();
     await chip.sleep(380);
     await this.#set('02=18');
@@ -385,12 +411,14 @@ export class ScanRun {
       bytes3(0x25, lines * 2),
       '05=40'
     );
-    await this.#set('01=23');
-    await this.#set('0f=01');
-    await this.#waitForData();
     let complete = false;
+    let reading = false;
     let failure: unknown;
     try {
+      await this.#set('01=23');
+      await this.#set('0f=01');
+      await this.#waitForData();
+      reading = true;
       complete = await chip.readImage(raw, {
         signal: options.signal,
         inFlight: options.inFlight,
@@ -401,13 +429,29 @@ export class ScanRun {
     }
     // Whatever happened, stop the sensor so that the carriage goes home.
     try {
-      if (!complete) await chip.cancelImage();
+      if (reading && !complete) await chip.cancelImage();
+    } catch (cause) {
+      failure ??= cause;
+    }
+    try {
       await this.#stopScan();
     } catch (cause) {
-      throw failure ?? cause;
+      await this.halt();
+      failure ??= cause;
     }
+    // The picture is whole, so a problem after it must not throw it away. The
+    // next scan looks at the carriage first and reports what it finds.
+    if (complete) return raw;
     if (failure) throw failure;
-    return complete ? raw : null;
+    return null;
+  }
+
+  /** Stops the motor and the sensor after a failure, as far as the scanner
+   *  still listens. */
+  async halt(): Promise<void> {
+    for (const line of ['02=08', '3d=00 3e=00 3f=01', '01=22']) {
+      await this.#set(line).catch(() => undefined);
+    }
   }
 
   async #stopScan(): Promise<void> {
@@ -424,6 +468,22 @@ export class ScanRun {
   /** Waits for the carriage. False when it does not arrive in time. */
   waitForHome(): Promise<boolean> {
     return this.#waitForHome();
+  }
+
+  /** True when the scanner signals in time that the carriage has reached its
+   *  reference mark. The caller has to stop the motor at once either way. */
+  async #waitForMark(): Promise<boolean> {
+    const started = performance.now();
+    for (;;) {
+      const left = started + SIGNAL_LIMIT_MS - performance.now();
+      // Also false for a signal that this page was too busy to hear in time.
+      if (left <= 0) return false;
+      const signal = await this.#chip.waitForSignal(left);
+      if (signal === null) return false;
+      if (signal & SIGNAL_REACHED) {
+        return performance.now() - started <= SIGNAL_LIMIT_MS;
+      }
+    }
   }
 
   async #set(...parts: (string | Register[])[]): Promise<void> {
@@ -516,18 +576,19 @@ export class ScanRun {
         const status = await this.#chip.read(0x41);
         return (status & STATUS.feedDone) !== 0 && !(status & STATUS.motorOn);
       },
-      20_000,
+      FEED_LIMIT_MS,
       'The film carriage did not finish its move.'
     );
   }
 
   async #waitForHome(): Promise<boolean> {
-    for (let waited = 0; waited < 60_000; waited += 100) {
+    const deadline = performance.now() + HOME_LIMIT_MS;
+    for (;;) {
       const status = await this.#chip.read(0x41);
       if (status & STATUS.atHome && !(status & STATUS.motorOn)) return true;
+      if (performance.now() > deadline) return false;
       await this.#chip.sleep(100);
     }
-    return false;
   }
 
   async #waitUntil(
@@ -535,11 +596,15 @@ export class ScanRun {
     limitMs: number,
     problem: string
   ): Promise<void> {
-    for (let waited = 0; waited < limitMs; waited += POLL_MS) {
+    // By the clock, because a background tab stretches every sleep.
+    const deadline = performance.now() + limitMs;
+    for (;;) {
       if (await done()) return;
+      if (performance.now() > deadline) {
+        throw new ScannerFault('no-answer', problem);
+      }
       await this.#chip.sleep(POLL_MS);
     }
-    throw new ScannerFault('no-answer', problem);
   }
 }
 
@@ -562,16 +627,54 @@ export function openOpticFilm8200i(usb: ScannerTransport): FilmScanner {
 
 async function scanFrame(
   usb: ScannerTransport,
-  { dpi, onProgress, signal }: ScanRequest
+  request: ScanRequest
 ): Promise<ScanImage> {
+  const { dpi, cleanDust, onProgress, signal } = request;
   if (!OPTICFILM_8200I.resolutions.includes(dpi)) {
     throw new RangeError(`This scanner has no ${dpi} dpi setting.`);
   }
   const plan = scanPlan(dpi);
-  const run = new ScanRun(usb, plan);
+  // All memory before the motor moves, so running out cannot cost a scan.
+  const buffer = imageBuffer(plan);
+  const colour = emptyPicture(plan);
+  const infrared = cleanDust ? emptyPicture(plan) : undefined;
   const report = (phase: ScanPhase, fraction: number | null = null) =>
     onProgress?.({ phase, fraction });
 
+  const raw = await runPass(new ScanRun(usb, plan, { buffer }), signal, report);
+  alignAndHalve(raw, plan, colour);
+  if (!infrared) return colour;
+
+  report('infrared');
+  try {
+    const second = await runPass(
+      new ScanRun(usb, plan, { buffer, infrared: true }),
+      signal,
+      (phase, fraction) => {
+        if (phase === 'scanning') report('infrared', fraction);
+      }
+    );
+    alignAndHalve(second, plan, infrared);
+  } catch (cause) {
+    signal?.throwIfAborted();
+    console.error('The infrared pass failed.', cause);
+    const dust = { repaired: 0, skipped: false, failed: true };
+    return { ...colour, dust };
+  }
+  report('cleaning', 0);
+  const { image, repaired, skipped } = await removeDust(colour, infrared, {
+    signal,
+    onProgress: (fraction) => report('cleaning', fraction),
+  });
+  return { ...image, dust: { repaired, skipped } };
+}
+
+/** One trip of the carriage, from home and back. Returns the raw lines. */
+async function runPass(
+  run: ScanRun,
+  signal: AbortSignal | undefined,
+  report: (phase: ScanPhase, fraction?: number | null) => void
+): Promise<Uint8Array<ArrayBuffer>> {
   report('starting');
   signal?.throwIfAborted();
   await run.start();
@@ -579,17 +682,23 @@ async function scanFrame(
   report('calibrating');
   // From here the carriage is off its home spot, and the recordings show only
   // one way back: stopping a scan. So a stop waits until the scan has begun.
-  await run.calibrate();
-  report('moving');
-  await run.moveToFilm();
+  try {
+    await run.calibrate();
+    report('moving');
+    await run.moveToFilm();
+  } catch (cause) {
+    await run.halt();
+    throw cause;
+  }
   report('scanning', 0);
   const raw = await run.scan({
     signal,
     onFraction: (fraction) => report('scanning', fraction),
   });
   report('returning');
-  await run.waitForHome();
+  // The next scan checks this again, so it cannot spoil a finished one.
+  await run.waitForHome().catch(() => false);
   signal?.throwIfAborted();
   if (!raw) throw new DOMException('The scan was stopped.', 'AbortError');
-  return alignAndHalve(raw, plan);
+  return raw;
 }

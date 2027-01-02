@@ -7,7 +7,9 @@ import type { ControlSetup, ScannerTransport } from './types';
  */
 export type RecordedStep =
   | { t: 'in' | 'out'; q: number; v: number; i: number; d: string; n: number }
-  | { t: 'bi' | 'bo'; o: number; n: number };
+  | { t: 'bi' | 'bo'; o: number; n: number }
+  /** A signal that the scanner sent by itself. */
+  | { t: 'ii'; d: string; n: number };
 
 export interface Recording {
   steps: readonly RecordedStep[];
@@ -203,6 +205,14 @@ export class ReplayTransport implements ScannerTransport {
     return data;
   }
 
+  async waitForSignal() {
+    this.#leaveBulkIn();
+    const step = this.#nextCommand();
+    if (step?.t !== 'ii') throw this.#mismatch('a wait for a signal', step);
+    this.#at++;
+    return fromHex(step.d)[0];
+  }
+
   async sleep() {
     // A recording is always ready.
   }
@@ -234,7 +244,7 @@ export class ReplayTransport implements ScannerTransport {
 
   #mismatch(sent: string, step: RecordedStep | undefined) {
     const expected = step
-      ? 'd' in step
+      ? 'q' in step
         ? `${step.t} ${step.q}/${step.v}/${step.i} ${step.d}`
         : `${step.t} of ${step.n} bytes`
       : 'the end of the recording';

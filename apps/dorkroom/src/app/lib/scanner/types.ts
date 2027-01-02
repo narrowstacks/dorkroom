@@ -17,10 +17,30 @@ export interface ScanImage {
   /** Interleaved R, G, B, row-major, `width * height * 3` samples. Linear
    *  light: 0 is no light, 65535 is the calibrated light of the bare lamp. */
   rgb: Uint16Array<ArrayBuffer>;
+  /** What dust removal did, when it was asked for. */
+  dust?: DustReport;
+}
+
+export interface DustReport {
+  /** Share of pixels changed, 0..1. */
+  repaired: number;
+  /** True when nothing was changed because the film itself blocks infrared,
+   *  as silver black-and-white film and Kodachrome do. */
+  skipped: boolean;
+  /** True when the infrared pass went wrong. The scan is good but uncleaned,
+   *  and the scanner needs to be switched off and on. */
+  failed?: boolean;
 }
 
 export type ScanPhase =
-  'starting' | 'calibrating' | 'moving' | 'scanning' | 'returning';
+  | 'starting'
+  | 'calibrating'
+  | 'moving'
+  | 'scanning'
+  | 'returning'
+  /** All of the second pass, with the infrared lamp. */
+  | 'infrared'
+  | 'cleaning';
 
 export interface ScanProgress {
   phase: ScanPhase;
@@ -30,6 +50,8 @@ export interface ScanProgress {
 
 export interface ScanRequest {
   dpi: number;
+  /** Scans a second time in infrared and removes dust with it. */
+  cleanDust?: boolean;
   onProgress?: (progress: ScanProgress) => void;
   /** Stops the scan. The driver still sends the carriage home before the
    *  promise rejects with an `AbortError`. */
@@ -42,7 +64,8 @@ export type ScannerFailure =
   | 'access-denied'
   | 'no-answer'
   | 'unexpected-answer'
-  | 'calibration';
+  | 'calibration'
+  | 'not-home';
 
 export class ScannerFault extends Error {
   readonly reason: ScannerFailure;
@@ -75,6 +98,10 @@ export interface ScannerTransport {
   controlOut(setup: ControlSetup, data: Uint8Array<ArrayBuffer>): Promise<void>;
   bulkIn(length: number): Promise<Uint8Array<ArrayBuffer>>;
   bulkOut(data: Uint8Array<ArrayBuffer>): Promise<void>;
+  /** Waits for the scanner to speak up by itself and returns its byte, or null
+   *  after `limitMs`. A wait that ran out stays open, so the next call still
+   *  hears the signal that the earlier one missed. */
+  waitForSignal(limitMs: number): Promise<number | null>;
   /** Waits between status reads. A recording returns at once. */
   sleep(ms: number): Promise<void>;
   close(): Promise<void>;
@@ -87,6 +114,8 @@ export interface ScannerModel {
   productId: number;
   /** Resolutions the driver offers, low to high. */
   resolutions: readonly number[];
+  /** True when it has an infrared lamp, so `cleanDust` can work. */
+  infrared: boolean;
 }
 
 /** An open scanner. One scan at a time. */

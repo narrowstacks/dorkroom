@@ -19,6 +19,12 @@ const CODES_APART = TOP_CODE - MIDDLE_CODE;
 const COVERED = { from: 19, to: 51 };
 const MAX_LEVEL = 0xffff;
 const MAX_GAIN_CODE = 63;
+/** Limits for a lamp that looks healthy. Its brightest spot reads 34,200 to
+ *  43,300 in the recordings, and 16,600 to 18,900 in infrared. Half the light,
+ *  less than the highest gain can lift, or full scale is a fault. */
+const LAMP_TOO_DARK = 17_000;
+const INFRARED_TOO_DARK = 10_100;
+const LAMP_TOO_BRIGHT = 65_000;
 /** Pixels averaged when looking for the brightest spot of the lamp. */
 const PEAK_PIXELS = 4;
 
@@ -78,7 +84,8 @@ export const infraredOffsets = (low: Words, high: Words) =>
 
 /** Gain codes that bring the brightest spot of the lamp to full scale. The
  *  front end multiplies by 6 / (1 + 5 * (63 - code) / 63). */
-export function frontEndGains(lamp: Words): Rgb {
+export function frontEndGains(lamp: Words, infrared = false): Rgb {
+  const darkest = infrared ? INFRARED_TOO_DARK : LAMP_TOO_DARK;
   const width = lamp.length / 3;
   return eachColour((c) => {
     let peak = 0;
@@ -88,11 +95,13 @@ export function frontEndGains(lamp: Words): Rgb {
       for (let i = x; i < end; i++) sum += lamp[i * 3 + c];
       peak = Math.max(peak, sum / (end - x));
     }
-    const code = Math.floor(75.6 * (1 - peak / MAX_LEVEL));
-    if (code > MAX_GAIN_CODE) {
-      throw new ScannerFault('calibration', 'The lamp is too dark to scan.');
+    if (peak < darkest || peak > LAMP_TOO_BRIGHT) {
+      throw new ScannerFault(
+        'calibration',
+        `The lamp is too ${peak < darkest ? 'dark' : 'bright'} to scan.`
+      );
     }
-    return Math.max(0, code);
+    return Math.floor(75.6 * (1 - peak / MAX_LEVEL));
   });
 }
 
@@ -109,6 +118,11 @@ const PIXELS_PER_BLOCK = 42;
 const DATA_PER_BLOCK = 126;
 const WORDS_PER_BLOCK = 256;
 const UNITY_GAIN = 0x2000;
+/** Gains are 1.03 to 1.61 in the recordings. More than this means that film,
+ *  a holder or dirt covers the calibration spot. */
+const HIGHEST_GAIN = 2.5;
+/** Share of columns that may be dirty or clipped. */
+const FAULTY_COLUMNS = 0.01;
 /** What the bare lamp should read after correction, red a little higher. */
 const WHITE_TARGET: Rgb = [66_846, 66_191, 66_191];
 const INFRARED_TARGET: Rgb = [77_824, 77_824, 77_824];
@@ -136,6 +150,25 @@ function columnLevels(reading: Words, width: number): Uint16Array {
     levels[i] = Math.floor(sum / (lines - 2 * TRIM));
   }
   return levels;
+}
+
+/** Refuses a lamp reading that would spoil the picture without a word. */
+function checkWhite(levels: Uint16Array, target: Rgb): void {
+  let covered = 0;
+  let clipped = 0;
+  for (const [i, level] of levels.entries()) {
+    if (level * HIGHEST_GAIN < target[i % 3]) covered++;
+    if (level === MAX_LEVEL) clipped++;
+  }
+  const limit = levels.length * FAULTY_COLUMNS;
+  if (covered > limit || clipped > limit) {
+    throw new ScannerFault(
+      'calibration',
+      covered > limit
+        ? 'Something covers the light where the scanner measures it.'
+        : 'The lamp is too bright to scan.'
+    );
+  }
 }
 
 function smoothDark(levels: Uint16Array, width: number): Uint16Array {
@@ -167,6 +200,7 @@ export function shadingMemory(
   const target = infrared ? INFRARED_TARGET : WHITE_TARGET;
   const darkLevels = smoothDark(columnLevels(dark, width), width);
   const whiteLevels = white && columnLevels(white, width);
+  if (whiteLevels) checkWhite(whiteLevels, target);
   const blocks = Math.floor(width / PIXELS_PER_BLOCK);
   const words = new Uint16Array(
     blocks * WORDS_PER_BLOCK + (width % PIXELS_PER_BLOCK) * 6

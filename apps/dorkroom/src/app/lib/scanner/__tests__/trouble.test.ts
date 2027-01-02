@@ -1,0 +1,183 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { openOpticFilm8200i } from '../opticfilm-8200i';
+import { parseRecording } from '../recording-file';
+import { ReplayTransport } from '../replay-transport';
+import { type ControlSetup, ScannerFault } from '../types';
+
+const recording = parseRecording(
+  new Uint8Array(
+    gunzipSync(
+      readFileSync(
+        join(
+          import.meta.dirname,
+          '../../../../../public/scanner/opticfilm-8200i-600dpi.bin'
+        )
+      )
+    )
+  )
+);
+
+type Trouble =
+  | 'not-home'
+  | 'no-signal'
+  | 'feed-stuck'
+  | 'no-image'
+  | 'cancel-refused'
+  | 'unplugged-after-image';
+
+const STOP_MOTOR = '0208';
+const SENSOR_OFF = '0122';
+/** The recorded scan starts the sensor or the motor 11 times. */
+const LAST_MOVE = 11;
+/** What status register 0x41 keeps saying. */
+const STATUS_ANSWERS = {
+  'not-home': 0xd4,
+  'no-signal': 0xfc,
+  'feed-stuck': 0xc5,
+  'no-image': 0xe5,
+  'cancel-refused': 0xfc,
+  'unplugged-after-image': 0xfc,
+} satisfies Record<Trouble, number>;
+
+/** A recorded scanner that goes wrong at one point and from then on only
+ *  listens. Its sleeps move the clock instead of taking time. */
+class TroubledScanner extends ReplayTransport {
+  readonly sent: string[] = [];
+  #trouble: Trouble;
+  #moves = 0;
+  #signals = 0;
+  #wrong = false;
+
+  constructor(trouble: Trouble) {
+    super(recording);
+    this.#trouble = trouble;
+    this.#wrong = trouble === 'not-home';
+  }
+
+  override async controlOut(
+    setup: ControlSetup,
+    data: Uint8Array<ArrayBuffer>
+  ) {
+    const text =
+      setup.value === 0x8d ? 'cancel' : Buffer.from(data).toString('hex');
+    this.sent.push(text);
+    if (this.#wrong) {
+      if (this.#trouble === 'unplugged-after-image') {
+        throw new ScannerFault('disconnected', 'Unplugged.');
+      }
+      if (text === 'cancel') {
+        throw new ScannerFault('unexpected-answer', 'Refused.');
+      }
+      return;
+    }
+    await super.controlOut(setup, data);
+    if (text === '0f01') this.#moves++;
+    const last = this.#moves === LAST_MOVE;
+    this.#wrong =
+      (this.#trouble === 'feed-stuck' && this.#moves === 1) ||
+      (this.#trouble === 'no-image' && last);
+  }
+
+  override async controlIn(setup: ControlSetup, length: number) {
+    if (!this.#wrong) return super.controlIn(setup, length);
+    if (this.#trouble === 'unplugged-after-image') {
+      throw new ScannerFault('disconnected', 'Unplugged.');
+    }
+    return setup.request === 4
+      ? Uint8Array.of(STATUS_ANSWERS[this.#trouble], 0x55)
+      : new Uint8Array(length).fill(0x55);
+  }
+
+  override async bulkIn(length: number) {
+    if (this.#trouble === 'cancel-refused' && length > 200_000) {
+      this.#wrong = true;
+      throw new ScannerFault('no-answer', 'Nothing came.');
+    }
+    return super.bulkIn(length);
+  }
+
+  imageDone() {
+    this.#wrong = this.#trouble === 'unplugged-after-image';
+  }
+
+  override async waitForSignal() {
+    this.#signals++;
+    if (this.#trouble === 'no-signal' && this.#signals === 2) {
+      this.#wrong = true;
+      return null;
+    }
+    return super.waitForSignal();
+  }
+
+  override async sleep(ms: number) {
+    vi.advanceTimersByTime(ms);
+  }
+}
+
+async function scanWith(trouble: Trouble) {
+  const usb = new TroubledScanner(trouble);
+  const result = await openOpticFilm8200i(usb)
+    .scan({
+      dpi: 600,
+      onProgress: ({ phase, fraction }) => {
+        if (phase === 'scanning' && fraction === 1) usb.imageDone();
+      },
+    })
+    .catch((cause: Error) => cause);
+  return { usb, result };
+}
+
+describe('a scanner that goes wrong', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['performance'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('is not moved when the carriage is not at home', async () => {
+    const { usb, result } = await scanWith('not-home');
+    expect(result).toMatchObject({ reason: 'not-home' });
+    expect(usb.sent).not.toContain('0f01');
+  });
+
+  it('is stopped, and not moved on, when its signal never comes', async () => {
+    const { usb, result } = await scanWith('no-signal');
+    expect(result).toMatchObject({ reason: 'no-answer' });
+    const after = usb.sent.slice(usb.sent.lastIndexOf('0f01') + 1);
+    expect(after[0]).toBe(STOP_MOTOR);
+    expect(after).toContain(SENSOR_OFF);
+  });
+
+  it('is stopped when a move does not end', async () => {
+    const { usb, result } = await scanWith('feed-stuck');
+    expect(result).toMatchObject({ reason: 'no-answer' });
+    expect(usb.sent.slice(-3)).toEqual([
+      STOP_MOTOR,
+      '3d003e003f01',
+      SENSOR_OFF,
+    ]);
+  });
+
+  it('is sent home when the scan starts but no picture comes', async () => {
+    const { usb, result } = await scanWith('no-image');
+    expect(result).toMatchObject({ reason: 'no-answer' });
+    const after = usb.sent.slice(usb.sent.lastIndexOf('0f01') + 1);
+    expect(after).toContain(SENSOR_OFF);
+  });
+
+  it('is sent home even when it refuses to cancel', async () => {
+    const { usb, result } = await scanWith('cancel-refused');
+    expect(result).toMatchObject({ reason: 'no-answer' });
+    const after = usb.sent.slice(usb.sent.indexOf('cancel') + 1);
+    expect(after).toContain(SENSOR_OFF);
+  });
+
+  it('still gives the picture when unplugged after the last line', async () => {
+    const { result } = await scanWith('unplugged-after-image');
+    expect(result).toMatchObject({ width: 864, dpi: 600 });
+  });
+});

@@ -76,7 +76,7 @@ function sent(result: USBOutTransferResult, length: number): void {
 
 /** Opens a scanner that the person already picked. */
 export async function openWebUsb(device: USBDevice): Promise<ScannerTransport> {
-  let claimed: { interfaceNumber: number; input: number; output: number };
+  let claimed: ReturnType<typeof findEndpoints>;
   try {
     if (!device.opened) await device.open();
     if (!device.configuration) await device.selectConfiguration(1);
@@ -101,6 +101,7 @@ export async function openWebUsb(device: USBDevice): Promise<ScannerTransport> {
     recipient: 'device',
     ...setup,
   });
+  let signal: Promise<Bytes> | undefined;
   return {
     controlIn: async (setup, length) =>
       received(await within(device.controlTransferIn(request(setup), length))),
@@ -117,6 +118,24 @@ export async function openWebUsb(device: USBDevice): Promise<ScannerTransport> {
     },
     async bulkOut(data) {
       sent(await within(device.transferOut(claimed.output, data)), data.length);
+    },
+    async waitForSignal(limitMs) {
+      signal ??= device.transferIn(claimed.signal, 1).then(received);
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const limit = new Promise<null>((resolve) => {
+        timer = setTimeout(() => resolve(null), limitMs);
+      });
+      try {
+        const answer = await Promise.race([signal, limit]);
+        if (!answer) return null;
+        signal = undefined;
+        return answer[0] ?? 0;
+      } catch (cause) {
+        signal = undefined;
+        return throwFault(cause);
+      } finally {
+        clearTimeout(timer);
+      }
     },
     sleep: (ms) =>
       new Promise((resolve) => {
@@ -135,11 +154,15 @@ function findEndpoints(device: USBDevice) {
     const bulk = alternate.endpoints.filter(({ type }) => type === 'bulk');
     const input = bulk.find(({ direction }) => direction === 'in');
     const output = bulk.find(({ direction }) => direction === 'out');
-    if (input && output) {
+    const signal = alternate.endpoints.find(
+      ({ type, direction }) => type === 'interrupt' && direction === 'in'
+    );
+    if (input && output && signal) {
       return {
         interfaceNumber,
         input: input.endpointNumber,
         output: output.endpointNumber,
+        signal: signal.endpointNumber,
       };
     }
   }

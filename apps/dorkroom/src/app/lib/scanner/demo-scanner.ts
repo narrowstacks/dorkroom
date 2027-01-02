@@ -33,6 +33,7 @@ export async function openDemoScanner(): Promise<FilmScanner> {
       ...OPTICFILM_8200I,
       name: 'Recorded OpticFilm 8200i',
       resolutions: [600],
+      infrared: false,
     },
     // A recording plays once, so every scan starts a new one.
     scan: (request) =>
