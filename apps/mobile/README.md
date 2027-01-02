@@ -163,8 +163,7 @@ bunx expo start --dev-client --host lan         # Metro; phone must be on same W
 
 ## Out of scope (v1)
 
-Development-recipes DB, custom recipes, favorites, in-app sharing/deep links,
-border image overlay.
+Custom recipes, favorite recipes, border image overlay.
 
 ## License
 

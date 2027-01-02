@@ -1,7 +1,6 @@
 // Film roll tracker domain: zod schemas and the types inferred from them.
-// Mobile-only for now (MMKV-backed); kept aligned with @dorkroom/api's `Film`
-// so the stubbed film picker can later swap to the real `useFilms()` with a
-// one-file mapping. See lib/film-stocks-stub.ts.
+// Mobile-only (MMKV-backed). A roll keeps its film as plain text beside the
+// catalogue id, so it reads the same with no catalogue (see lib/film-stocks.ts).
 //
 // The schemas (a) validate data read back from MMKV (corruption: caller falls
 // back to []) and (b) shape the export envelope.
