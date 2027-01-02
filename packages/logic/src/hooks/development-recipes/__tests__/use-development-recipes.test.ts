@@ -1,6 +1,6 @@
 import type { Combination, Developer, Film } from '@dorkroom/api';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { queryKeys } from '../../../queries/query-keys';
@@ -254,6 +254,43 @@ describe('useDevelopmentRecipes', () => {
 
   const wrapper = ({ children }: { children: ReactNode }) =>
     createElement(QueryClientProvider, { client: queryClient }, children);
+
+  describe('isLoaded', () => {
+    it('stays true, with the recipes, when a refetch fails', async () => {
+      const { result } = renderHook(() => useDevelopmentRecipes(), {
+        wrapper,
+      });
+      await act(async () => {
+        await queryClient
+          .fetchQuery({
+            queryKey: queryKeys.films.list(),
+            queryFn: () => Promise.reject(new Error('offline')),
+            staleTime: 0,
+          })
+          .catch(() => undefined);
+      });
+      await waitFor(() => expect(result.current.error).toBe('offline'));
+      expect(result.current.isLoaded).toBe(true);
+      expect(result.current.isLoading).toBe(false);
+      expect(result.current.filteredCombinations).toHaveLength(6);
+    });
+
+    it('is false when a list never loaded', async () => {
+      queryClient.removeQueries({ queryKey: queryKeys.films.list() });
+      await queryClient
+        .fetchQuery({
+          queryKey: queryKeys.films.list(),
+          queryFn: () => Promise.reject(new Error('offline')),
+        })
+        .catch(() => undefined);
+      queryClient.setDefaultOptions({ queries: { retryOnMount: false } });
+      const { result } = renderHook(() => useDevelopmentRecipes(), {
+        wrapper,
+      });
+      expect(result.current.isLoaded).toBe(false);
+      expect(result.current.error).toBe('offline');
+    });
+  });
 
   describe('getFilmById', () => {
     it('resolves by slug', () => {
