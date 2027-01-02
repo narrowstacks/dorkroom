@@ -15,6 +15,7 @@ import {
 import { runFailureText, type SavedBackup } from '@/lib/backup/backup-text';
 import {
   backupDevice,
+  canSaveToFolder,
   pause,
   saveToFolder,
   scratchUri,
@@ -100,7 +101,9 @@ export function useFilmLogBackup() {
           ),
         });
         setStep({ kind: 'done', file });
-        void share(file);
+        // Android's share sheet can send the file but seldom keeps it on the
+        // phone, so there the two buttons are the next step.
+        if (!canSaveToFolder) void share(file);
       } catch (error) {
         setStep({ kind: 'ready' });
         if (!isAbort(error)) {

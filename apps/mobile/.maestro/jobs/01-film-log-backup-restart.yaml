@@ -16,12 +16,7 @@ appId: art.dorkroom.mobile
     index: -1
 - waitForAnimationToEnd
 - takeScreenshot: backup-2-share-sheet
-# The system's share sheet opens by itself. Close it.
-- runFlow:
-    when:
-      platform: Android
-    commands:
-      - back
+# On iOS the system's share sheet opens by itself. Close it.
 - runFlow:
     when:
       platform: iOS

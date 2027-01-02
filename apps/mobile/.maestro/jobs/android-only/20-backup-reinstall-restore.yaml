@@ -14,8 +14,6 @@ appId: art.dorkroom.mobile
 - tapOn:
     text: 'Back up'
     index: -1
-- waitForAnimationToEnd
-- back
 - extendedWaitUntil:
     visible: 'Backup ready, .*'
     timeout: 15000

@@ -14,7 +14,7 @@ import { canSaveToFolder } from '@/lib/backup/device';
 
 /**
  * Back up the film log (#533): what the file will hold, whether to include the
- * photos and how large they are, one button, then the share sheet. Opened from
+ * photos and how large they are, one button, then the share sheet on iOS or the ways to save it on Android. Opened from
  * Settings and from the Film Log's More menu.
  */
 export function BackupScreen() {
