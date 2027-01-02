@@ -32,4 +32,4 @@ Before flow 20: `adb shell mkdir -p /sdcard/Documents/dorkroom-ci` and empty it.
 - 01, iOS: closing the share sheet. It tries `Close`, then a swipe down. If it fails, look at `backup-2-share-sheet`.
 - 20: the folder and file pickers are Android's, and their words change between versions. Look at `trip-2` and `trip-4`.
 - 02 and 04 on a slow runner: raise the timeouts before calling it an app bug.
-- 04: an iOS alert for notifications can appear after Start; the flow taps Allow when it does.
+- 04: an iOS alert for notifications can appear after Start; `start-timer.yaml` taps Allow when it does, and Resume if that tap paused the run.
