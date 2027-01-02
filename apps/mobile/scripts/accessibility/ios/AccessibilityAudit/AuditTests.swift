@@ -119,11 +119,22 @@ final class AuditTests: XCTestCase {
       try? XCUIScreen.main.screenshot().pngRepresentation.write(to: image)
 
       let (issues, failures) = runAudit(types)
-      for issue in issues
-      where seen.insert([issue.check, issue.element, issue.detail].joined(separator: "|")).inserted {
+      var unplacedTextStays: Bool?
+      for issue in issues {
+        var level = "ERROR"
+        var detail = issue.detail
+        if Self.isUnplacedText(issue) {
+          let stays = unplacedTextStays ?? unplacedTextStaysWhenMoved()
+          unplacedTextStays = stays
+          if !stays {
+            level = "INFO"
+            detail += " Gone once the screen was scrolled a little, so it was text cut by an edge or a bar."
+          }
+        }
+        let key = [issue.check, issue.element, level, detail].joined(separator: "|")
+        guard seen.insert(key).inserted else { continue }
         write([
-          "issue", name, String(page), "ERROR", issue.check, issue.element, issue.bounds,
-          issue.detail,
+          "issue", name, String(page), level, issue.check, issue.element, issue.bounds, detail,
         ])
       }
       for failure in failures { write(["incomplete", name, failure]) }
@@ -149,6 +160,31 @@ final class AuditTests: XCTestCase {
       "screen", name, String(page), reachedEnd ? "to the end" : "stopped before the end",
       opening.joined(separator: " / "),
     ])
+  }
+
+  /// The audit reads the picture of the screen and looks for an element behind
+  /// each text it finds. It cannot say which text it means.
+  private static func isUnplacedText(_ issue: Issue) -> Bool {
+    issue.check == "elementDetection" && issue.element == noElement
+  }
+
+  /// Text cut in half by the screen's edge, or seen through the glass tab bar,
+  /// reads as letters no element has. Text that no element describes is still
+  /// there after a short scroll; a cut line is not.
+  private func unplacedTextStaysWhenMoved() -> Bool {
+    guard app.scrollViews.firstMatch.exists || app.tables.firstMatch.exists
+      || app.collectionViews.firstMatch.exists
+    else { return true }
+    let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+    for distance in [-60.0, 95.0] {
+      let end = middle.withOffset(CGVector(dx: 0, dy: distance))
+      middle.press(
+        forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
+      settle(atLeast: 1)
+      let (issues, failures) = runAudit([.elementDetection])
+      if failures.isEmpty && !issues.contains(where: Self.isUnplacedText) { return false }
+    }
+    return true
   }
 
   /// Runs the checks together. If that throws (a check can time out), runs them
@@ -177,6 +213,8 @@ final class AuditTests: XCTestCase {
     return (issues, failures)
   }
 
+  private static let noElement = "(no element given)"
+
   private static func name(of type: XCUIAccessibilityAuditType) -> String {
     let names = typeNames.filter { type.contains($0.0) }.map { $0.1 }
     return names.isEmpty ? "type \(type.rawValue)" : names.joined(separator: "+")
@@ -188,7 +226,7 @@ final class AuditTests: XCTestCase {
     // would fail the test.
     guard let element = issue.element, let now = try? element.snapshot() else {
       return Issue(
-        check: name(of: issue.auditType), element: "(no element given)", bounds: "", detail: detail)
+        check: name(of: issue.auditType), element: noElement, bounds: "", detail: detail)
     }
     var facts = [kind(now.elementType)]
     if !now.identifier.isEmpty { facts.append("id " + now.identifier) }

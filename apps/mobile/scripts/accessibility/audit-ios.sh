@@ -45,7 +45,11 @@ run_audit base default || status=1
 run_audit base largest || status=1
 xcrun simctl ui "$udid" content_size large
 export MAESTRO_DRIVER_STARTUP_TIMEOUT=600000
-maestro --device "$udid" test --test-output-dir "$out/seed" .maestro/seed-film-log.yaml || status=1
+if ! maestro --device "$udid" test --test-output-dir "$out/seed" .maestro/seed-film-log.yaml; then
+  status=1
+  mkdir -p "$out/failing"
+  find "$out/seed" -name '*.png' -exec cp {} "$out/failing/" \;
+fi
 run_audit extra default || status=1
 run_audit extra largest || status=1
 node "$audit/report.ts" report ios "$out" || status=1

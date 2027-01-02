@@ -16,6 +16,10 @@
   `incomplete`, `count` per screen and `total`. An issue or an incomplete screen
   fails the job. Screens with either are printed as captures; all are in the
   `accessibility-*` artifacts.
+- On iOS, "potentially inaccessible text" with no element comes from reading the
+  picture, and a line cut by the screen's edge or seen through the tab bar sets
+  it off. The audit then scrolls a little and looks again: an issue if it stays,
+  a `note` if it goes.
 - `allowlist.txt` is for findings where the tool is wrong, each with a reason.
   Fix the app first.
 - A pass is not proof. Android has no check for clipped text, so look at its

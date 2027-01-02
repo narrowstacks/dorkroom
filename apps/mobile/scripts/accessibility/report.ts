@@ -155,8 +155,8 @@ const hasNoInk = ({ check, detail, bounds }: Finding) =>
 export interface AuditReport {
   lines: string[];
   failed: boolean;
-  /** Screens to show: those with an open finding or an incomplete audit. */
-  show: { size: string; screen: string }[];
+  /** Parts to show: those with an open finding, and the first of an incomplete audit. */
+  show: { size: string; screen: string; page: number }[];
 }
 
 export function buildReport(
@@ -176,6 +176,7 @@ export function buildReport(
       const isHere = (item: { size: string; screen: string }) =>
         item.size === size && item.screen === screen;
       const count = { open: 0, allowed: 0, notes: 0 };
+      const pages = new Set<number>();
       for (const finding of results.findings.filter(isHere)) {
         const entry = allowlist.find((e) => allows(platform, e, finding));
         let word = 'issue';
@@ -188,6 +189,7 @@ export function buildReport(
           count.allowed += 1;
         } else {
           count.open += 1;
+          pages.add(Number(finding.page));
         }
         lines.push(
           [
@@ -216,7 +218,8 @@ export function buildReport(
       totals.allowed += count.allowed;
       totals.notes += count.notes;
       totals.incomplete += reasons.length;
-      if (count.open > 0 || reasons.length > 0) show.push(here);
+      if (reasons.length > 0) pages.add(1);
+      for (const page of pages) show.push({ ...here, page });
       const extent = audited
         ? `${audited.pages} part(s), ${audited.end}`
         : 'not audited';
@@ -269,12 +272,12 @@ function report(platform: string, folder: string): boolean {
   console.log(lines.join('\n'));
   mkdirSync(join(folder, 'failing'), { recursive: true });
   writeFileSync(join(folder, 'report.txt'), `${lines.join('\n')}\n`);
-  for (const { size, screen } of show) {
-    const image = join(folder, size, `${screen}-p1.png`);
+  for (const { size, screen, page } of show) {
+    const image = join(folder, size, `${screen}-p${page}.png`);
     if (existsSync(image)) {
       copyFileSync(
         image,
-        join(folder, 'failing', `${platform}-${size}-${screen}.png`)
+        join(folder, 'failing', `${platform}-${size}-${screen}-p${page}.png`)
       );
     }
   }

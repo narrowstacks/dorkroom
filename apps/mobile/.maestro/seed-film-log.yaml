@@ -2,7 +2,8 @@
 # can be opened. Used by scripts/accessibility, not by the screen captures.
 appId: art.dorkroom.mobile
 ---
-- stopApp
+- launchApp
+- runFlow: wait-for-app.yaml
 - openLink: dorkroom:///shoot/film-log/gear
 - tapOn:
     text: 'Open'
@@ -19,7 +20,8 @@ appId: art.dorkroom.mobile
     text: 'Add camera'
     index: 1
 - assertVisible: 'Edit Test camera'
-- stopApp
+- launchApp
+- runFlow: wait-for-app.yaml
 - openLink: dorkroom:///shoot/film-log/roll-form
 - tapOn:
     text: 'Open'
@@ -34,7 +36,8 @@ appId: art.dorkroom.mobile
     element: 'Start roll'
 - tapOn: 'Start roll'
 - assertNotVisible: 'Start roll'
-- stopApp
+- launchApp
+- runFlow: wait-for-app.yaml
 - openLink: dorkroom:///shoot/film-log/shot
 - tapOn:
     text: 'Open'
@@ -45,7 +48,8 @@ appId: art.dorkroom.mobile
 - scrollUntilVisible:
     element: 'Add frame'
 - tapOn: 'Add frame'
-- stopApp
+- launchApp
+- runFlow: wait-for-app.yaml
 - openLink: dorkroom:///shoot/film-log
 - tapOn:
     text: 'Open'

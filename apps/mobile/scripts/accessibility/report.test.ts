@@ -67,7 +67,7 @@ describe('the report', () => {
       expect(report.lines[0]).toBe(
         `A11Y issue | ios | default | a | contrast (${level}) | "Save" (button) | [0,0,9,9] | part 1: low`
       );
-      expect(report.show).toEqual([{ size: 'default', screen: 'a' }]);
+      expect(report.show).toEqual([{ size: 'default', screen: 'a', page: 1 }]);
     }
   });
 
