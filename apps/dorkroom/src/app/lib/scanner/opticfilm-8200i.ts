@@ -96,6 +96,9 @@ const OLD_SIGNAL_MS = 100;
 /** The signal comes after 2.61 s in every recording. Without a stop the
  *  carriage would run about 1.7 mm further every second, to its end. */
 const SIGNAL_LIMIT_MS = 3_200;
+/** Anything earlier is an old signal, and stopping there would scan the wrong
+ *  piece of film. */
+const SIGNAL_EARLIEST_MS = 2_000;
 
 const WHOLE_SENSOR: Register[] = [...registers('30=00 31=14')];
 
@@ -351,7 +354,10 @@ export class ScanRun {
     const { rampSteps, scanSlow } = this.#plan;
     await this.#layOutMemory();
     await chip.sleep(210);
-    await chip.waitForSignal(OLD_SIGNAL_MS);
+    for (let i = 0; i < 4; i++) {
+      const old = await chip.waitForSignal(OLD_SIGNAL_MS);
+      if (old === null || old & SIGNAL_REACHED) break;
+    }
     await this.#set(
       '80=ff 01=22 04=62 05=48',
       bytes3(0x3d, LONG_FEED),
@@ -434,12 +440,7 @@ export class ScanRun {
     } catch (cause) {
       failure ??= cause;
     }
-    try {
-      await this.#stopScan();
-    } catch (cause) {
-      await this.halt();
-      failure ??= cause;
-    }
+    await this.#stopScan();
     // The picture is whole, so a problem after it must not throw it away. The
     // next scan looks at the carriage first and reports what it finds.
     if (complete) return raw;
@@ -455,14 +456,30 @@ export class ScanRun {
     }
   }
 
+  /** Turning the sensor off is what sends the carriage home. Tries twice, and
+   *  cuts the motor only when the scanner accepts neither. */
+  async #sendHome(): Promise<void> {
+    try {
+      await this.#set('01=22');
+    } catch {
+      await this.#set('01=22').catch(() => this.halt());
+    }
+  }
+
   async #stopScan(): Promise<void> {
     const off = this.#infrared
-      ? ['03=0f', '03=2f', '03=3f', '03=2f', '01=22']
-      : ['03=3f', '03=2f', '01=22'];
-    for (const line of off) await this.#set(line);
-    await this.#chip.readEndStatus();
-    for (const value of [0x1f, 0x0f, 0x2f, 0x3f, 0x2f, 0x3f]) {
-      await this.#chip.write([[0x03, value]]);
+      ? ['03=0f', '03=2f', '03=3f', '03=2f']
+      : ['03=3f', '03=2f'];
+    for (const line of off) await this.#set(line).catch(() => undefined);
+    await this.#sendHome();
+    // Only the lamp from here on. The motor is on its way and stays alone.
+    try {
+      await this.#chip.readEndStatus();
+      for (const value of [0x1f, 0x0f, 0x2f, 0x3f, 0x2f, 0x3f]) {
+        await this.#chip.write([[0x03, value]]);
+      }
+    } catch {
+      // The next scan sets the lamp again.
     }
   }
 
@@ -474,15 +491,16 @@ export class ScanRun {
   /** True when the scanner signals in time that the carriage has reached its
    *  reference mark. The caller has to stop the motor at once either way. */
   async #waitForMark(): Promise<boolean> {
-    const started = performance.now();
+    const started = this.#chip.now();
     for (;;) {
-      const left = started + SIGNAL_LIMIT_MS - performance.now();
+      const left = started + SIGNAL_LIMIT_MS - this.#chip.now();
       // Also false for a signal that this page was too busy to hear in time.
       if (left <= 0) return false;
       const signal = await this.#chip.waitForSignal(left);
       if (signal === null) return false;
-      if (signal & SIGNAL_REACHED) {
-        return performance.now() - started <= SIGNAL_LIMIT_MS;
+      const after = this.#chip.now() - started;
+      if (signal & SIGNAL_REACHED && after >= SIGNAL_EARLIEST_MS) {
+        return after <= SIGNAL_LIMIT_MS;
       }
     }
   }
@@ -583,11 +601,11 @@ export class ScanRun {
   }
 
   async #waitForHome(): Promise<boolean> {
-    const deadline = performance.now() + HOME_LIMIT_MS;
+    const deadline = this.#chip.now() + HOME_LIMIT_MS;
     for (;;) {
       const status = await this.#chip.read(0x41);
       if (status & STATUS.atHome && !(status & STATUS.motorOn)) return true;
-      if (performance.now() > deadline) return false;
+      if (this.#chip.now() > deadline) return false;
       await this.#chip.sleep(100);
     }
   }
@@ -598,10 +616,10 @@ export class ScanRun {
     problem: string
   ): Promise<void> {
     // By the clock, because a background tab stretches every sleep.
-    const deadline = performance.now() + limitMs;
+    const deadline = this.#chip.now() + limitMs;
     for (;;) {
       if (await done()) return;
-      if (performance.now() > deadline) {
+      if (this.#chip.now() > deadline) {
         throw new ScannerFault('no-answer', problem);
       }
       await this.#chip.sleep(POLL_MS);
@@ -626,6 +644,9 @@ export function openOpticFilm8200i(usb: ScannerTransport): FilmScanner {
   };
 }
 
+const isAbort = (cause: unknown) =>
+  cause instanceof DOMException && cause.name === 'AbortError';
+
 async function scanFrame(
   usb: ScannerTransport,
   request: ScanRequest
@@ -636,7 +657,7 @@ async function scanFrame(
   }
   const plan = scanPlan(dpi);
   // All memory before the motor moves, so running out cannot cost a scan.
-  const buffer = imageBuffer(plan);
+  let buffer: ReturnType<typeof imageBuffer> | undefined = imageBuffer(plan);
   const colour = emptyPicture(plan);
   const infrared = cleanDust ? emptyPicture(plan) : undefined;
   const report = (phase: ScanPhase, fraction: number | null = null) =>
@@ -646,6 +667,22 @@ async function scanFrame(
   alignAndHalve(raw, plan, colour);
   if (!infrared) return colour;
 
+  // The scan is good from here on, so nothing may throw it away.
+  const uncleaned = (
+    problem: 'infrared-pass' | 'cleaning',
+    cause: unknown
+  ): ScanImage => {
+    const stopped = isAbort(cause) && signal?.aborted;
+    if (!stopped) console.error(`Dust removal failed: ${problem}.`, cause);
+    return {
+      ...colour,
+      dust: {
+        repaired: 0,
+        skipped: false,
+        problem: stopped ? 'stopped' : problem,
+      },
+    };
+  };
   report('infrared');
   try {
     const second = await runPass(
@@ -657,17 +694,20 @@ async function scanFrame(
     );
     alignAndHalve(second, plan, infrared);
   } catch (cause) {
-    signal?.throwIfAborted();
-    console.error('The infrared pass failed.', cause);
-    const dust = { repaired: 0, skipped: false, failed: true };
-    return { ...colour, dust };
+    return uncleaned('infrared-pass', cause);
   }
+  // Dust removal needs the room.
+  buffer = undefined;
   report('cleaning', 0);
-  const { image, repaired, skipped } = await removeDust(colour, infrared, {
-    signal,
-    onProgress: (fraction) => report('cleaning', fraction),
-  });
-  return { ...image, dust: { repaired, skipped } };
+  try {
+    const { image, repaired, skipped } = await removeDust(colour, infrared, {
+      signal,
+      onProgress: (fraction) => report('cleaning', fraction),
+    });
+    return { ...image, dust: { repaired, skipped } };
+  } catch (cause) {
+    return uncleaned('cleaning', cause);
+  }
 }
 
 /** One trip of the carriage, from home and back. Returns the raw lines. */
@@ -699,7 +739,6 @@ async function runPass(
   report('returning');
   // The next scan checks this again, so it cannot spoil a finished one.
   await run.waitForHome().catch(() => false);
-  signal?.throwIfAborted();
   if (!raw) throw new DOMException('The scan was stopped.', 'AbortError');
   return raw;
 }

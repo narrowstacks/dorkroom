@@ -50,6 +50,8 @@ const FRONT_END = /^51(0[2-7])3a(..)3b(..)$/;
  *  recording only and without a visible reason. The driver does not. */
 const STRAY_READ = '0000000104000000';
 const SHADING_SETUP = /^00400110/;
+/** The recordings show 2607 to 2616 ms for the signal that ends a feed. */
+const SIGNAL_MS = 2_610;
 
 /**
  * Plays a recorded session back to the driver, as the scanner would.
@@ -70,6 +72,7 @@ export class ReplayTransport implements ScannerTransport {
   readonly #options: ReplayOptions;
   readonly #lastAnswers = new Map<string, Uint8Array<ArrayBuffer>>();
   #at = 0;
+  #clock = 0;
   #usedOfBulkIn = 0;
   #writingShading = false;
   #shadingAt = 0;
@@ -210,11 +213,17 @@ export class ReplayTransport implements ScannerTransport {
     const step = this.#nextCommand();
     if (step?.t !== 'ii') throw this.#mismatch('a wait for a signal', step);
     this.#at++;
+    this.#clock += SIGNAL_MS;
     return fromHex(step.d)[0];
   }
 
-  async sleep(_ms: number): Promise<void> {
-    // A recording is always ready.
+  /** Takes no time, but moves the recording's clock. */
+  async sleep(ms: number): Promise<void> {
+    this.#clock += ms;
+  }
+
+  now(): number {
+    return this.#clock;
   }
 
   async close() {

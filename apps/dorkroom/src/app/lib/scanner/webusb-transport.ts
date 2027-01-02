@@ -18,6 +18,8 @@ function throwFault(cause: unknown): never {
     switch (cause.name) {
       case 'NotFoundError':
       case 'InvalidStateError':
+      // Chrome's name for a transfer that it gave up. Nobody pressed Cancel.
+      case 'AbortError':
         throw new ScannerFault('disconnected', 'The scanner went away.', {
           cause,
         });
@@ -141,6 +143,7 @@ export async function openWebUsb(device: USBDevice): Promise<ScannerTransport> {
       new Promise((resolve) => {
         setTimeout(resolve, ms);
       }),
+    now: () => performance.now(),
     async close() {
       await device.close().catch(() => undefined);
     },

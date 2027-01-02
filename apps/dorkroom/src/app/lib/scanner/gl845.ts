@@ -236,6 +236,10 @@ export class Gl845 {
     return this.#usb.waitForSignal(limitMs);
   }
 
+  now(): number {
+    return this.#usb.now();
+  }
+
   sleep(ms: number): Promise<void> {
     return this.#usb.sleep(ms);
   }

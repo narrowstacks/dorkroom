@@ -27,9 +27,10 @@ export interface DustReport {
   /** True when nothing was changed because the film itself blocks infrared,
    *  as silver black-and-white film and Kodachrome do. */
   skipped: boolean;
-  /** True when the infrared pass went wrong. The scan is good but uncleaned,
-   *  and the scanner needs to be switched off and on. */
-  failed?: boolean;
+  /** Why a good scan was left uncleaned. After a failed `infrared-pass` the
+   *  scanner needs to be switched off and on. `cleaning` failed in this
+   *  browser, most likely for lack of memory. `stopped` was the person. */
+  problem?: 'infrared-pass' | 'cleaning' | 'stopped';
 }
 
 export type ScanPhase =
@@ -54,7 +55,8 @@ export interface ScanRequest {
   cleanDust?: boolean;
   onProgress?: (progress: ScanProgress) => void;
   /** Stops the scan. The driver still sends the carriage home before the
-   *  promise rejects with an `AbortError`. */
+   *  promise rejects with an `AbortError`. Once the colour pass is done, a
+   *  stop only skips dust removal and the scan is kept. */
   signal?: AbortSignal;
 }
 
@@ -104,6 +106,8 @@ export interface ScannerTransport {
   waitForSignal(limitMs: number): Promise<number | null>;
   /** Waits between status reads. A recording returns at once. */
   sleep(ms: number): Promise<void>;
+  /** Milliseconds on a clock that `sleep` moves. */
+  now(): number;
   close(): Promise<void>;
 }
 

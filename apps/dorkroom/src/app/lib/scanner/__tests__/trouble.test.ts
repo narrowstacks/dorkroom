@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { openOpticFilm8200i } from '../opticfilm-8200i';
 import { parseRecording } from '../recording-file';
 import { ReplayTransport } from '../replay-transport';
@@ -23,6 +23,8 @@ const recording = parseRecording(
 type Trouble =
   | 'not-home'
   | 'no-signal'
+  | 'old-signal'
+  | 'busy-after-stop'
   | 'feed-stuck'
   | 'no-image'
   | 'cancel-refused'
@@ -36,6 +38,8 @@ const LAST_MOVE = 11;
 const STATUS_ANSWERS = {
   'not-home': 0xd4,
   'no-signal': 0xfc,
+  'old-signal': 0xfc,
+  'busy-after-stop': 0xfc,
   'feed-stuck': 0xc5,
   'no-image': 0xe5,
   'cancel-refused': 0xfc,
@@ -43,12 +47,13 @@ const STATUS_ANSWERS = {
 } satisfies Record<Trouble, number>;
 
 /** A recorded scanner that goes wrong at one point and from then on only
- *  listens. Its sleeps move the clock instead of taking time. */
+ *  listens. */
 class TroubledScanner extends ReplayTransport {
   readonly sent: string[] = [];
   #trouble: Trouble;
   #moves = 0;
   #signals = 0;
+  #endReads = 0;
   #wrong = false;
 
   constructor(trouble: Trouble) {
@@ -82,7 +87,15 @@ class TroubledScanner extends ReplayTransport {
   }
 
   override async controlIn(setup: ControlSetup, length: number) {
-    if (!this.#wrong) return super.controlIn(setup, length);
+    if (!this.#wrong) {
+      const isEndStatus = setup.request === 12 && setup.index === 0;
+      if (isEndStatus && ++this.#endReads === 2) {
+        if (this.#trouble === 'busy-after-stop') {
+          throw new ScannerFault('unexpected-answer', 'Busy.');
+        }
+      }
+      return super.controlIn(setup, length);
+    }
     if (this.#trouble === 'unplugged-after-image') {
       throw new ScannerFault('disconnected', 'Unplugged.');
     }
@@ -109,11 +122,8 @@ class TroubledScanner extends ReplayTransport {
       this.#wrong = true;
       return null;
     }
+    if (this.#trouble === 'old-signal' && this.#signals === 2) return 0x20;
     return super.waitForSignal(limitMs);
-  }
-
-  override async sleep(ms: number) {
-    vi.advanceTimersByTime(ms);
   }
 }
 
@@ -131,13 +141,6 @@ async function scanWith(trouble: Trouble) {
 }
 
 describe('a scanner that goes wrong', () => {
-  beforeEach(() => {
-    vi.useFakeTimers({ toFake: ['performance'] });
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
   it('is not moved when the carriage is not at home', async () => {
     const { usb, result } = await scanWith('not-home');
     expect(result).toMatchObject({ reason: 'not-home' });
@@ -179,5 +182,25 @@ describe('a scanner that goes wrong', () => {
   it('still gives the picture when unplugged after the last line', async () => {
     const { result } = await scanWith('unplugged-after-image');
     expect(result).toMatchObject({ width: 864, dpi: 600 });
+  });
+
+  it('ignores a signal that comes too early to be the new one', async () => {
+    const { usb, result } = await scanWith('old-signal');
+    expect(result).toMatchObject({ width: 864 });
+    expect(usb.finished).toBe(true);
+  });
+
+  it('keeps its motor on when it only fails after being sent home', async () => {
+    const { usb, result } = await scanWith('busy-after-stop');
+    expect(result).toMatchObject({ width: 864 });
+    expect(usb.sent.at(-1)).toBe(SENSOR_OFF);
+  });
+
+  it('keeps the scan when the infrared pass goes wrong', async () => {
+    // The recording holds one pass, so the second finds no scanner.
+    const scanner = openOpticFilm8200i(new ReplayTransport(recording));
+    const image = await scanner.scan({ dpi: 600, cleanDust: true });
+    expect(image.width).toBe(864);
+    expect(image.dust?.problem).toBe('infrared-pass');
   });
 });
