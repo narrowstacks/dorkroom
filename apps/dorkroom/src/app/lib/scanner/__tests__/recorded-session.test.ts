@@ -50,7 +50,7 @@ describe('a recorded 600 dpi scan', () => {
 
     expect(usb.finished).toBe(true);
     expect(image && sha256(image)).toBe(SHIPPED_IMAGE);
-    expect(differences.filter(({ what }) => what === 'shading')).toEqual([]);
+    expect(differences).toEqual([]);
   });
 
   it('refuses a driver that asks for another resolution', async () => {
@@ -105,6 +105,6 @@ describe.skipIf(names.length === 0)('more recordings', () => {
     } else {
       expect(image).toBeNull();
     }
-    expect(differences.filter(({ what }) => what === 'shading')).toEqual([]);
+    expect(differences).toEqual([]);
   });
 });

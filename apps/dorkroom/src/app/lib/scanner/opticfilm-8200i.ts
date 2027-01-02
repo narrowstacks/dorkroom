@@ -12,9 +12,9 @@
  */
 import {
   darkOffsets,
-  finalGains,
   frontEndGains,
   lampOffsets,
+  pictureGains,
   type Rgb,
   shadingMemory,
   zeroOffsets,
@@ -294,7 +294,7 @@ export class ScanRun {
     );
     const white = await this.#measure(width, SHADING_LINES, true);
     await this.#writeShading(shadingMemory(width, dark, white));
-    await this.#setFrontEnd(2, finalGains(gains, width, white));
+    await this.#setFrontEnd(2, pictureGains(gains));
   }
 
   /** Carries the film from the calibration spot to the sensor. */

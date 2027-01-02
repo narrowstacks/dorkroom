@@ -1,11 +1,26 @@
-/** Placeholder until the recorded arithmetic is worked out. */
+/**
+ * How the OpticFilm 8200i is set up before each scan: the front end's offset
+ * and gain codes, and the table that evens out the sensor's pixels.
+ *
+ * Worked out from public recordings
+ * (https://github.com/jboneng/pyopticfilm_captures, GPL-3.0-or-later). Every
+ * rule gives the recorded values exactly, which the tests check.
+ */
+import { ScannerFault } from './types';
+
 export type Rgb = readonly [number, number, number];
 type Words = Uint16Array;
 
 const MIDDLE_CODE = 0x80;
 const TOP_CODE = 0xff;
+/** Codes between the two offset readings. */
+const CODES_APART = TOP_CODE - MIDDLE_CODE;
 /** Covered sensor pixels, which never see light. */
 const COVERED = { from: 19, to: 51 };
+const MAX_LEVEL = 0xffff;
+const MAX_GAIN_CODE = 63;
+/** Pixels averaged when looking for the brightest spot of the lamp. */
+const PEAK_PIXELS = 4;
 
 const eachColour = (f: (colour: number) => number): Rgb => [f(0), f(1), f(2)];
 
@@ -13,32 +28,75 @@ function coveredMean(reading: Words, colour: number): number {
   let sum = 0;
   for (let x = COVERED.from; x < COVERED.to; x++)
     sum += reading[x * 3 + colour];
-  return sum / (COVERED.to - COVERED.from);
+  return Math.floor(sum / (COVERED.to - COVERED.from));
 }
 
-/** Offset codes count from 0x100 down for negative values. */
-const signed = (code: number) => (code < 0 ? 0x100 | -code : code);
+/** The front end takes an offset as a sign bit and a size. */
+const withSign = (code: number) => {
+  const limited = Math.max(-TOP_CODE, Math.min(TOP_CODE, code));
+  return limited < 0 ? 0x100 | -limited : limited;
+};
 
-function offsets(low: Words, high: Words, target: Rgb): Rgb {
+/**
+ * Offset codes that bring black to zero and then lift it by whole codes worth
+ * at most `lifts`, from readings at code 0x80 (`low`) and 0xff (`high`).
+ */
+function offsets(low: Words, high: Words, lifts: readonly Rgb[]): Rgb {
   return eachColour((c) => {
-    const atMiddle = coveredMean(low, c);
-    const perCode =
-      (coveredMean(high, c) - atMiddle) / (TOP_CODE - MIDDLE_CODE);
-    return signed(Math.ceil(MIDDLE_CODE - (atMiddle - target[c]) / perCode));
+    const black = coveredMean(low, c);
+    const range = coveredMean(high, c) - black;
+    if (range <= 0) {
+      throw new ScannerFault(
+        'calibration',
+        'The sensor did not react to its offset setting.'
+      );
+    }
+    const zero = MIDDLE_CODE - Math.floor((black * CODES_APART) / range);
+    const lift = lifts.reduce(
+      (sum, levels) => sum + Math.floor((levels[c] * CODES_APART) / range),
+      0
+    );
+    return withSign(zero + lift);
   });
 }
 
-export const zeroOffsets = (low: Words, high: Words) =>
-  offsets(low, high, [1, 1, 1]);
+const DARK_LIFT: Rgb = [1280, 1280, 1280];
+const LAMP_LIFT: Rgb = [512, 256, 256];
+
+/** Black at zero, for finding the gains. */
+export const zeroOffsets = (low: Words, high: Words) => offsets(low, high, []);
+/** Black well above zero, so the dark reading cuts nothing off. */
 export const darkOffsets = (low: Words, high: Words) =>
-  offsets(low, high, [1000, 1130, 1200]);
+  offsets(low, high, [DARK_LIFT]);
+/** A little higher still, for the lamp reading and the picture. */
 export const lampOffsets = (low: Words, high: Words) =>
-  offsets(low, high, [1500, 1400, 1400]);
-export const frontEndGains = (_white: Words): Rgb => [33, 25, 35];
-export const finalGains = (gains: Rgb, _width: number, _white: Words): Rgb => [
-  gains[0],
-  gains[1] + 1,
-  gains[2] + 2,
+  offsets(low, high, [DARK_LIFT, LAMP_LIFT]);
+
+/** Gain codes that bring the brightest spot of the lamp to full scale. The
+ *  front end multiplies by 6 / (1 + 5 * (63 - code) / 63). */
+export function frontEndGains(lamp: Words): Rgb {
+  const width = lamp.length / 3;
+  return eachColour((c) => {
+    let peak = 0;
+    for (let x = 0; x < width; x += PEAK_PIXELS) {
+      const end = Math.min(x + PEAK_PIXELS, width);
+      let sum = 0;
+      for (let i = x; i < end; i++) sum += lamp[i * 3 + c];
+      peak = Math.max(peak, sum / (end - x));
+    }
+    const code = Math.floor(75.6 * (1 - peak / MAX_LEVEL));
+    if (code > MAX_GAIN_CODE) {
+      throw new ScannerFault('calibration', 'The lamp is too dark to scan.');
+    }
+    return Math.max(0, code);
+  });
+}
+
+/** Green and blue get a little more gain for the picture itself. */
+export const pictureGains = ([red, green, blue]: Rgb): Rgb => [
+  red,
+  Math.min(MAX_GAIN_CODE, green + 1),
+  Math.min(MAX_GAIN_CODE, blue + 2),
 ];
 
 /** Pixels in one 256-word block of the shading table. The chip does not use
@@ -108,7 +166,7 @@ export function shadingMemory(width: number, dark: Words, white?: Words) {
     words[at] = darkLevels[i];
     words[at + 1] = whiteLevels
       ? Math.min(
-          0xffff,
+          MAX_LEVEL,
           Math.floor(
             (UNITY_GAIN * WHITE_TARGET[i % 3]) / Math.max(1, whiteLevels[i])
           )
