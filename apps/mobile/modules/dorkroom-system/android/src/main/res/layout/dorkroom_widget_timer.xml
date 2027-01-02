@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@android:id/background"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/dorkroom_widget_background"
+  android:clipToOutline="true"
+  android:gravity="center_vertical"
+  android:orientation="vertical"
+  android:padding="14dp"
+  android:theme="@android:style/Theme.DeviceDefault">
+  <TextView
+    android:id="@+id/dorkroom_header"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:ellipsize="end"
+    android:maxLines="1"
+    android:text="@string/dorkroom_widget_timer"
+    android:textColor="@color/dorkroom_widget_ink_tertiary"
+    android:textSize="12sp" />
+  <TextView
+    android:id="@+id/dorkroom_title"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:ellipsize="end"
+    android:maxLines="2"
+    android:text="@string/dorkroom_sample_stage"
+    android:textColor="@color/dorkroom_widget_ink"
+    android:textSize="16sp"
+    android:textStyle="bold" />
+  <Chronometer
+    android:id="@+id/dorkroom_chronometer"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:fontFeatureSettings="tnum"
+    android:ellipsize="end"
+    android:maxLines="1"
+    android:textColor="@color/dorkroom_develop"
+    android:textSize="28sp"
+    android:textStyle="bold"
+    android:visibility="gone" />
+  <TextView
+    android:id="@+id/dorkroom_value"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:fontFeatureSettings="tnum"
+    android:ellipsize="end"
+    android:maxLines="1"
+    android:text="@string/dorkroom_sample_time"
+    android:textColor="@color/dorkroom_develop"
+    android:textSize="28sp"
+    android:textStyle="bold" />
+  <TextView
+    android:id="@+id/dorkroom_detail"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="2dp"
+    android:ellipsize="end"
+    android:maxLines="1"
+    android:text="@string/dorkroom_sample_next"
+    android:textColor="@color/dorkroom_widget_ink_secondary"
+    android:textSize="13sp" />
+  <TextView
+    android:id="@+id/dorkroom_hint"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="2dp"
+    android:ellipsize="end"
+    android:maxLines="1"
+    android:textColor="@color/dorkroom_widget_ink_tertiary"
+    android:textSize="12sp" />
+</LinearLayout>
