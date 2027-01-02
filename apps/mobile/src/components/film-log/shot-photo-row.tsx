@@ -19,7 +19,7 @@ export function ShotPhotoRow({ photo, onChoose, onRemove }: ShotPhotoRowProps) {
     <View className="gap-2">
       <Text className="text-sm text-ink-60">Photo</Text>
       {photo ? (
-        <View className="flex-row items-center gap-3">
+        <View className="flex-row flex-wrap items-center gap-3">
           <Pressable
             onPress={() => setViewerOpen(true)}
             accessibilityRole="imagebutton"

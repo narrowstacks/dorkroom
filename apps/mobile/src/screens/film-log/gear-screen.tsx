@@ -41,7 +41,7 @@ export function GearScreen() {
                   onPress={() => setCameraEdit({ mode: 'edit', camera })}
                   accessibilityRole="button"
                   accessibilityLabel={`Edit ${name}`}
-                  className="min-h-11 flex-row items-center justify-between gap-3 px-4 py-3 active:opacity-70"
+                  className="min-h-touch flex-row items-center justify-between gap-3 px-4 py-3 active:opacity-70"
                 >
                   <View className="flex-1">
                     <Text className="text-base text-white">{name}</Text>
@@ -75,7 +75,7 @@ export function GearScreen() {
                   onPress={() => setLensEdit({ mode: 'edit', lens })}
                   accessibilityRole="button"
                   accessibilityLabel={`Edit ${name}`}
-                  className="min-h-11 flex-row items-center justify-between gap-3 px-4 py-3 active:opacity-70"
+                  className="min-h-touch flex-row items-center justify-between gap-3 px-4 py-3 active:opacity-70"
                 >
                   <View className="flex-1">
                     <Text className="text-base text-white">{name}</Text>

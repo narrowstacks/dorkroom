@@ -102,7 +102,7 @@ export function FrameLocationField({
     const { text, accuracy } = describeLocation(location);
     const spoken = accuracy ? `${text}, ${accuracy}` : text;
     return (
-      <View className="min-h-11 flex-row items-center gap-3 rounded-xl border-hw border-line bg-surface px-4">
+      <View className="min-h-touch flex-row items-center gap-3 rounded-xl border-hw border-line bg-surface px-4">
         <AppSymbol name="location.fill" size={20} tintColor={hue} />
         <Text
           accessibilityLabel={`Location: ${spoken}`}
@@ -117,7 +117,7 @@ export function FrameLocationField({
           onPress={remove}
           accessibilityRole="button"
           accessibilityLabel="Remove location"
-          className="min-h-11 justify-center active:opacity-80"
+          className="min-h-touch min-w-touch items-center justify-center active:opacity-80"
         >
           <Text className="text-base text-ink-60">Remove</Text>
         </Pressable>
@@ -133,7 +133,7 @@ export function FrameLocationField({
         accessibilityRole="button"
         accessibilityLabel={finding ? 'Finding location' : 'Add location'}
         accessibilityState={{ busy: finding }}
-        className="min-h-11 flex-row items-center gap-3 rounded-xl border-hw border-line bg-surface px-4 active:opacity-80"
+        className="min-h-touch flex-row items-center gap-3 rounded-xl border-hw border-line bg-surface px-4 active:opacity-80"
       >
         <AppSymbol name="location" size={20} tintColor={hue} />
         <Text className="flex-1 text-base text-white">

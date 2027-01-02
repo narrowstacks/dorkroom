@@ -2,14 +2,13 @@ import { useImperativeHandle, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useMeasurementUnit } from '@/hooks/use-measurement-unit';
 import { plotFrames } from '@/lib/frame-plot';
+import { TOUCH_TARGET } from '@/theme/touch-target';
 import { useCommitStyle } from '@/theme/use-phase-accent';
 import type { FrameMapProps } from './frame-map-props';
 
 const PIN = 32;
 /** From the box's edge to a pin's centre: a whole pin and its touch area. */
 const INSET = 36;
-/** Brings the 32dp pin to Android's 48dp touch target. */
-const PIN_SLOP = 8;
 
 /**
  * See `frame-map.tsx`. Android's roll map is a drawing: the frames' spots to
@@ -64,32 +63,36 @@ export function FrameMap({
           <Pressable
             key={pin.id}
             onPress={() => onSelect(pin.id)}
-            hitSlop={PIN_SLOP}
             accessibilityRole="button"
             accessibilityLabel={point.title}
             accessibilityHint="Shows this spot"
             accessibilityState={{ selected }}
-            className={`absolute items-center justify-center rounded-full active:opacity-70 ${
-              selected ? 'border-2 border-white' : ''
-            }`}
-            style={[
-              commit.fill,
-              {
-                width: PIN,
-                height: PIN,
-                left: pin.x - PIN / 2,
-                top: pin.y - PIN / 2,
-                zIndex: selected ? 1 : 0,
-              },
-            ]}
+            className="absolute items-center justify-center active:opacity-70"
+            // A full-size target around the smaller pin that is drawn.
+            style={{
+              width: TOUCH_TARGET,
+              height: TOUCH_TARGET,
+              left: pin.x - TOUCH_TARGET / 2,
+              top: pin.y - TOUCH_TARGET / 2,
+              zIndex: selected ? 1 : 0,
+            }}
           >
-            <Text
-              allowFontScaling={false}
-              className="text-xs font-bold"
-              style={{ color: commit.ink }}
+            <View
+              className={`items-center justify-center rounded-full ${
+                selected ? 'border-2 border-white' : ''
+              }`}
+              style={[commit.fill, { width: PIN, height: PIN }]}
             >
-              {point.monogram}
-            </Text>
+              <Text
+                // Two letters in a fixed 32dp pin; the title is in its label
+                // and in the card a tap opens.
+                allowFontScaling={false}
+                className="text-xs font-bold"
+                style={{ color: commit.ink }}
+              >
+                {point.monogram}
+              </Text>
+            </View>
           </Pressable>
         );
       })}

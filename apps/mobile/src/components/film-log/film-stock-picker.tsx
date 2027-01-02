@@ -67,7 +67,7 @@ export function FilmStockPicker({
         }}
         accessibilityRole="button"
         accessibilityState={{ selected: isSelected }}
-        className="rounded-xl border px-4 py-3"
+        className="min-h-touch rounded-xl border px-4 py-3"
         style={selectableRowStyle(tint, isSelected)}
       >
         <Text className="text-base text-white">
@@ -85,11 +85,13 @@ export function FilmStockPicker({
         onPress={() => setOpen(true)}
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${selected ? `${selected.brand} ${selected.name}` : placeholder}`}
-        className="flex-row items-center justify-between rounded-xl border-hw border-line bg-surface px-4 py-3"
+        className="min-h-touch flex-row items-center justify-between gap-3 rounded-xl border-hw border-line bg-surface px-4 py-3"
       >
         <Text
           className={
-            selected ? 'text-base text-white' : 'text-base text-ink-40'
+            selected
+              ? 'flex-1 text-base text-white'
+              : 'flex-1 text-base text-ink-40'
           }
         >
           {selected ? `${selected.brand} ${selected.name}` : placeholder}
@@ -116,7 +118,10 @@ export function FilmStockPicker({
           contentContainerStyle={{ gap: 4 }}
           keyboardShouldPersistTaps="handled"
           renderSectionHeader={({ section }) => (
-            <Text className="bg-[#161618] px-1 pb-1 pt-3 text-xs uppercase tracking-wide text-ink-40">
+            <Text
+              accessibilityRole="header"
+              className="bg-[#161618] px-1 pb-1 pt-3 text-xs uppercase tracking-wide text-ink-40"
+            >
               {section.title}
             </Text>
           )}

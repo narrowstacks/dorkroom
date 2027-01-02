@@ -160,7 +160,7 @@ export function RollFormScreen() {
             <Pressable
               onPress={refetchFilms}
               accessibilityRole="button"
-              className="self-start"
+              className="min-h-touch justify-center self-start"
             >
               <Text className="text-sm text-amber-400">
                 ⚠ Couldn't load the film catalog. Tap to retry, or add your film
@@ -171,7 +171,7 @@ export function RollFormScreen() {
           <Pressable
             onPress={() => setShowCustomFilm(true)}
             accessibilityRole="button"
-            className="self-start"
+            className="min-h-touch justify-center self-start"
           >
             <Text className="text-sm" style={{ color: hue }}>
               + Add a film that isn't listed

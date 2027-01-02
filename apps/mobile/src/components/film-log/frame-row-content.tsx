@@ -7,6 +7,7 @@ import {
   type FrameRowText,
   stacksFrameRow,
 } from '@/lib/frame-row-text';
+import { INK } from '@/theme/ink';
 import { useDimInk, usePhaseHue } from '@/theme/use-phase-accent';
 
 interface FrameRowContentProps {
@@ -21,7 +22,7 @@ export function FrameRowContent({ text, photoFileName }: FrameRowContentProps) {
   const { fontScale } = useWindowDimensions();
   const stacked = stacksFrameRow(fontScale);
   const numberWidth = frameNumberColumnWidth(fontScale);
-  const glyph = useDimInk('rgba(255,255,255,0.5)');
+  const glyph = useDimInk(INK.icon);
 
   const numberText = (
     <Text
@@ -79,8 +80,8 @@ export function FrameRowContent({ text, photoFileName }: FrameRowContentProps) {
     <View
       className={
         stacked
-          ? 'min-h-11 gap-2 px-4 py-3'
-          : 'min-h-11 flex-row items-center gap-3 px-4 py-3'
+          ? 'min-h-touch gap-2 px-4 py-3'
+          : 'min-h-touch flex-row items-center gap-3 px-4 py-3'
       }
     >
       {stacked ? (

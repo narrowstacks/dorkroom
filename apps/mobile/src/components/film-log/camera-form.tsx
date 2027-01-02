@@ -256,9 +256,9 @@ export function CameraForm({ visible, camera, onClose }: CameraFormProps) {
                   }
                   accessibilityRole="button"
                   accessibilityLabel={`Remove ${back}`}
-                  className="flex-row items-center gap-1 rounded-full border-hw border-line bg-surface px-3 py-1.5"
+                  className="min-h-touch flex-row items-center gap-1 rounded-full border-hw border-line bg-surface px-3 py-1.5"
                 >
-                  <Text className="text-white">{back}</Text>
+                  <Text className="shrink text-white">{back}</Text>
                   <Text className="text-ink-40">×</Text>
                 </Pressable>
               ))}
