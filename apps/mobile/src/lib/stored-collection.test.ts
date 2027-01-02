@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { type FilmRoll } from '@/schemas/film-log.schema';
+import { type FilmRoll, filmRollSchema } from '@/schemas/film-log.schema';
 import {
+  addShot,
   deleteRoll,
   getRolls,
   KEYS,
@@ -10,7 +11,7 @@ import {
   updateRoll,
   updateShot,
 } from './film-log-storage';
-import { getQuarantined } from './stored-collection';
+import { getQuarantined, unreadableEntries } from './stored-collection';
 
 const at = '2026-06-20T00:00:00.000Z';
 const roll = <T>(id: string, extra?: T) => ({
@@ -37,6 +38,11 @@ const stored = (key: string = KEYS.rolls) =>
   JSON.parse(storage.getString(key) ?? '[]');
 const quarantined = () =>
   getQuarantined(storage, KEYS.rolls).map((entry) => JSON.parse(entry));
+const unreadable = () =>
+  unreadableEntries(storage, KEYS.rolls, filmRollSchema).map((entry) =>
+    JSON.parse(entry)
+  );
+
 beforeEach(() => storage.clearAll());
 afterEach(() => storage.clearAll());
 
@@ -58,6 +64,7 @@ const damaged = roll('odd', {
         rotation: 90,
       },
     }),
+    { id: 'bad', frameNumber: 'three', notes: 'keep me' },
   ],
 });
 
@@ -116,20 +123,22 @@ describe('a changed record', () => {
       development: { developedAt: at, batch: 'B7' },
     });
     expect(saved.development).not.toHaveProperty('timeSeconds');
-    // Its frames were not changed, so they stay as stored.
-    expect(saved.shots).toEqual(damaged.shots);
+    // Its frames were not changed, so they stay as stored; the damaged one
+    // moves out.
+    expect(saved.shots).toEqual(damaged.shots.slice(0, 2));
     expect(quarantined()).toEqual([
       { id: 'odd', shots: [{ id: 'f1', location: badLocation }] },
       {
         id: 'odd',
         shots: [{ id: 'f2', location: { accuracyMeters: 'close' } }],
       },
+      { id: 'odd', shots: [damaged.shots[2]] },
       { id: 'odd', development: { timeSeconds: 'nine' } },
     ]);
     // Later writes add no second copy.
     updateRoll('odd', { name: 'Again' });
     updateShot('odd', 'f1', { notes: 'x' });
-    expect(quarantined()).toHaveLength(3);
+    expect(quarantined()).toHaveLength(4);
   });
 
   it('keeps the unknown keys of an edited frame and its photo', () => {
@@ -160,6 +169,33 @@ describe('a changed record', () => {
     store([damaged]);
     deleteRoll('odd');
     expect(stored()).toEqual([]);
-    expect(quarantined()).toHaveLength(3);
+    expect(quarantined()).toHaveLength(4);
+  });
+});
+
+describe('a damaged frame', () => {
+  it('does not hide its roll or the good frames', () => {
+    store([damaged]);
+    expect(getRolls()[0]?.shots.map((shot) => shot.id)).toEqual(['f1', 'f2']);
+  });
+
+  it('survives adding a frame to its roll', () => {
+    store([damaged]);
+    addShot('odd', { frameNumber: 4, source: 'meter' });
+    expect(getRolls()[0]?.shots).toHaveLength(3);
+    expect(quarantined()).toContainEqual({
+      id: 'odd',
+      shots: [damaged.shots[2]],
+    });
+  });
+
+  it('is listed as unreadable before and after a write moves it', () => {
+    storage.set(KEYS.rolls, JSON.stringify([damaged, { id: 'hopeless' }]));
+    const before = unreadable();
+    expect(before).toHaveLength(5);
+    expect(before).toContainEqual({ id: 'hopeless' });
+    expect(quarantined()).toEqual([]);
+    updateRoll('odd', { name: 'Renamed' });
+    expect(unreadable()).toHaveLength(5);
   });
 });

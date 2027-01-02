@@ -1,5 +1,6 @@
 import Constants from 'expo-constants';
 import { Linking, View } from 'react-native';
+import { UnreadableRecordsGroup } from '@/components/film-log/unreadable-records-group';
 import { LabeledGroup } from '@/components/labeled-group';
 import { useSafelight } from '@/components/safelight/safelight-provider';
 import { Screen } from '@/components/screen';
@@ -79,6 +80,8 @@ export function SettingsScreen() {
             onChange={safelight.setOn}
           />
         </LabeledGroup>
+
+        <UnreadableRecordsGroup />
 
         <LabeledGroup
           title="About"

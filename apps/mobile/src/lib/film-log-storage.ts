@@ -11,12 +11,14 @@ import {
   type PendingMount,
 } from '@/lib/custom-gear';
 import { deletePhotoFile } from '@/lib/film-log-photos';
+import type { UnreadableRecords } from '@/lib/film-log-unreadable';
 import { generateId } from '@/lib/id';
 import { rollStatusPatch } from '@/lib/roll-lifecycle';
 import { openVersionedStore, type StoreOpenResult } from '@/lib/schema-version';
 import {
   isReadOnly,
   parseCollection,
+  unreadableEntries,
   writeCollection,
 } from '@/lib/stored-collection';
 import {
@@ -76,6 +78,14 @@ export const storeOpenResult = openFilmLog();
  * so callers must also skip side effects such as deleting photo files that
  * the protected records still reference. */
 export const isFilmLogReadOnly = (): boolean => isReadOnly(storage);
+
+/** What could not be read in each collection, as raw JSON: the quarantine and
+ * what the next write would add to it. Collections with nothing are left out. */
+export const getUnreadableRecords = (): UnreadableRecords[] =>
+  Object.entries(SCHEMAS).flatMap(([key, schema]) => {
+    const entries = unreadableEntries<object>(storage, key, schema);
+    return entries.length > 0 ? [{ key, entries }] : [];
+  });
 
 function nowIso(): string {
   return new Date().toISOString();

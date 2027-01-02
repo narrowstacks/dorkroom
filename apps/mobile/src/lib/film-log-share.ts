@@ -18,7 +18,9 @@ import {
   getCustomMounts,
   getLenses,
   getRolls,
+  getUnreadableRecords,
 } from '@/lib/film-log-storage';
+import { buildUnreadableExport } from '@/lib/film-log-unreadable';
 import { cameraDisplayName } from '@/lib/gear-display';
 import type { FilmRoll } from '@/schemas/film-log.schema';
 
@@ -33,6 +35,20 @@ export async function shareRollsAsJson(): Promise<void> {
     exportedAt: new Date().toISOString(),
   });
   await Share.share({ message: JSON.stringify(payload, null, 2) });
+}
+
+/** Opens the share sheet with the records that could not be read, as JSON.
+ * Never throws: a failure shows an alert. */
+export async function shareUnreadableRecords(): Promise<void> {
+  const payload = buildUnreadableExport(
+    getUnreadableRecords(),
+    new Date().toISOString()
+  );
+  try {
+    await Share.share({ message: JSON.stringify(payload, null, 2) });
+  } catch (error) {
+    failed('file with the unreadable records', String(error));
+  }
 }
 
 // Exports (CSV and GPX) live alone in one cache folder. Before each export

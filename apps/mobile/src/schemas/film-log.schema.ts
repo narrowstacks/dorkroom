@@ -166,6 +166,22 @@ export const shotSchema = z.object({
   source: z.enum(['manual', 'meter']),
 });
 
+/** Stands in for a stored frame that does not parse, until it is left out. */
+const UNREADABLE_SHOT: z.infer<typeof shotSchema> = {
+  id: '',
+  frameNumber: 0,
+  source: 'manual',
+};
+
+/**
+ * A roll's frames, read one by one: one that does not parse is left out (and
+ * quarantined on the next write to the roll, see lib/stored-collection.ts)
+ * instead of hiding the whole roll.
+ */
+const shotsSchema = z
+  .array(shotSchema.catch(UNREADABLE_SHOT))
+  .transform((shots) => shots.filter((shot) => shot !== UNREADABLE_SHOT));
+
 /**
  * How a roll was developed, recorded when it is marked developed (from the
  * Process Timer's "Save to roll", or bare `developedAt` from "Mark as
@@ -215,7 +231,7 @@ export const filmRollSchema = z.object({
   /** Roll-level default holder/back. */
   back: z.string().optional(),
   status: z.enum(['active', 'finished', 'developed']),
-  shots: z.array(shotSchema),
+  shots: shotsSchema,
   startedAt: z.string(),
   finishedAt: z.string().optional(),
   /**
