@@ -49,6 +49,13 @@ export interface RgbaImage {
   data: ArrayLike<number>;
   width: number;
   height: number;
+  /**
+   * The same pixels at 16 bits, when the image is a film scanner's: R, G, B
+   * interleaved, linear light, 65535 being the bare lamp. `data` is then only
+   * what the screen shows. Picks and statistics read these samples instead,
+   * because 8 bits leave a dense negative's highlights a handful of values.
+   */
+  linear16?: ArrayLike<number>;
 }
 
 /** User adjustments applied on top of the automatic levels. */
@@ -97,6 +104,19 @@ const BRIGHTER_THAN_BASE = 0.05;
  * negative to 0, which would otherwise read as density 4.
  */
 const CLIPPED_BYTE = 2;
+
+/** The largest 16-bit linear sample. */
+const LINEAR16_MAX = 65_535;
+
+/** {@link CLIPPED_BYTE} for 16-bit linear samples: the density floor. */
+const CLIPPED_LINEAR16 = 6;
+
+/**
+ * Linear light at or above which a channel of a calibrated scan is the bare
+ * lamp. The scanner measured the lamp, so light needs no search: the
+ * clearest film base still absorbs more than this.
+ */
+const SCAN_LIGHT = 0.92;
 
 // Print ------------------------------------------------------------------
 
@@ -260,6 +280,13 @@ export function byteToLinear(byte: number): number {
   return SRGB_TO_LINEAR_LUT[Math.max(0, Math.min(255, Math.round(byte)))];
 }
 
+/** Linear light of one channel of a pixel, from the best samples there are. */
+function linearAt(image: RgbaImage, pixel: number, c: 0 | 1 | 2): number {
+  return image.linear16
+    ? image.linear16[pixel * 3 + c] / LINEAR16_MAX
+    : byteToLinear(image.data[pixel * 4 + c]);
+}
+
 // Geometry -------------------------------------------------------------------
 
 /** Clamp a rectangle to an image, rounding to whole pixels. */
@@ -313,10 +340,10 @@ export function samplePatch(
   const channels: [number[], number[], number[]] = [[], [], []];
   for (let row = rect.y; row < rect.y + rect.height; row++) {
     for (let col = rect.x; col < rect.x + rect.width; col++) {
-      const i = (row * image.width + col) * 4;
-      channels[0].push(byteToLinear(image.data[i]));
-      channels[1].push(byteToLinear(image.data[i + 1]));
-      channels[2].push(byteToLinear(image.data[i + 2]));
+      const pixel = row * image.width + col;
+      channels[0].push(linearAt(image, pixel, 0));
+      channels[1].push(linearAt(image, pixel, 1));
+      channels[2].push(linearAt(image, pixel, 2));
     }
   }
   return [median(channels[0]), median(channels[1]), median(channels[2])];
@@ -496,6 +523,16 @@ export function detectFilmBase(
     Math.floor(Math.sqrt(area / Math.max(1, sampleTarget)))
   );
 
+  const isScan = image.linear16 !== undefined;
+  const isLight = (pixel: number) =>
+    isScan
+      ? ([0, 1, 2] as const).every(
+          (c) => linearAt(image, pixel, c) >= SCAN_LIGHT
+        )
+      : image.data[pixel * 4] >= CLIPPED_LIGHT_BYTE &&
+        image.data[pixel * 4 + 1] >= CLIPPED_LIGHT_BYTE &&
+        image.data[pixel * 4 + 2] >= CLIPPED_LIGHT_BYTE;
+
   const kept: number[] = [];
   let sampled = 0;
   let clippedLight = 0;
@@ -509,11 +546,7 @@ export function detectFilmBase(
       if (r <= CLIPPED_BYTE || g <= CLIPPED_BYTE || b <= CLIPPED_BYTE) {
         continue;
       }
-      if (
-        r >= CLIPPED_LIGHT_BYTE &&
-        g >= CLIPPED_LIGHT_BYTE &&
-        b >= CLIPPED_LIGHT_BYTE
-      ) {
+      if (isLight(i / 4)) {
         clippedLight++;
         continue;
       }
@@ -538,8 +571,9 @@ export function detectFilmBase(
   const order = kept.map((i) => ({ i, y: lum(i) })).sort((a, b) => b.y - a.y);
 
   // One photo has one exposure of the light table: when it clipped, it has
-  // already been excluded, and a bright population left over is film.
-  const lightClipped = clippedLight >= MIN_POPULATION * sampled;
+  // already been excluded, and a bright population left over is film. A
+  // scanner measured its lamp, so there the same always holds.
+  const lightClipped = isScan || clippedLight >= MIN_POPULATION * sampled;
   const { start, lightOrange } = lightClipped
     ? { start: 0, lightOrange: { redBlue: 1, redGreen: 1 } }
     : lightPopulationEnd(order, sampled, filmType, image);
@@ -562,9 +596,9 @@ export function detectFilmBase(
   if (band.length === 0) return null;
   const channels: [number[], number[], number[]] = [[], [], []];
   for (const { i } of band) {
-    channels[0].push(byteToLinear(image.data[i]));
-    channels[1].push(byteToLinear(image.data[i + 1]));
-    channels[2].push(byteToLinear(image.data[i + 2]));
+    channels[0].push(linearAt(image, i / 4, 0));
+    channels[1].push(linearAt(image, i / 4, 1));
+    channels[2].push(linearAt(image, i / 4, 2));
   }
   const rgb: Rgb = [
     median(channels[0]),
@@ -814,11 +848,16 @@ function sampleDensities(
     Math.ceil(Math.sqrt((rect.width * rect.height) / Math.max(1, sampleTarget)))
   );
   const normalized = normalizeBase(base, filmType);
-  const channels = [
-    new Uint8Array(block * block),
-    new Uint8Array(block * block),
-    new Uint8Array(block * block),
-  ];
+  // Code values of the block being measured: bytes, or a scan's 16 bits.
+  const { linear16 } = image;
+  const source = linear16 ?? image.data;
+  const step = linear16 ? 3 : 4;
+  const clipLevel = linear16 ? CLIPPED_LINEAR16 : CLIPPED_BYTE;
+  const toLinear = (code: number) =>
+    linear16 ? code / LINEAR16_MAX : byteToLinear(code);
+  const blockValues = () =>
+    linear16 ? new Uint16Array(block * block) : new Uint8Array(block * block);
+  const channels = [blockValues(), blockValues(), blockValues()];
   const samples: Rgb[] = [];
   const partial: Rgb[] = [];
   const clipped = [0, 0, 0];
@@ -830,26 +869,22 @@ function sampleDensities(
       let n = 0;
       for (let row = by; row < by + h; row++) {
         for (let col = bx; col < bx + w; col++) {
-          const i = (row * image.width + col) * 4;
-          channels[0][n] = image.data[i];
-          channels[1][n] = image.data[i + 1];
-          channels[2][n] = image.data[i + 2];
+          const i = (row * image.width + col) * step;
+          channels[0][n] = source[i];
+          channels[1][n] = source[i + 1];
+          channels[2][n] = source[i + 2];
           n++;
         }
       }
-      const medianByte = (c: number) => {
+      const medianCode = (c: number) => {
         const sorted = channels[c].subarray(0, n).sort();
         return sorted[n >> 1];
       };
-      const bytes = [medianByte(0), medianByte(1), medianByte(2)];
-      const isClipped = bytes.map((b) => b <= CLIPPED_BYTE);
+      const codes = [medianCode(0), medianCode(1), medianCode(2)];
+      const isClipped = codes.map((code) => code <= clipLevel);
       if (isClipped.every(Boolean)) continue;
       const d = densityOf(
-        [
-          byteToLinear(bytes[0]),
-          byteToLinear(bytes[1]),
-          byteToLinear(bytes[2]),
-        ],
+        [toLinear(codes[0]), toLinear(codes[1]), toLinear(codes[2])],
         normalized,
         filmType
       );
@@ -1083,15 +1118,18 @@ export function analyzeNegative({
 }: AnalyzeNegativeInput): NegativeStatistics {
   const normalized = normalizeBase(base, filmType);
   const measured = sampleDensities(image, base, filmType, region, sampleTarget);
-  const samples = [
-    ...measured.samples,
-    ...completeClipped(
-      measured.samples,
-      measured.partial,
-      measured.clipped,
-      normalized
-    ),
-  ];
+  // A scan has no crushed channel to estimate: 16 bits reach the density floor.
+  const samples = image.linear16
+    ? measured.samples
+    : [
+        ...measured.samples,
+        ...completeClipped(
+          measured.samples,
+          measured.partial,
+          measured.clipped,
+          normalized
+        ),
+      ];
   if (samples.length === 0) {
     return {
       filmType,
@@ -1536,4 +1574,98 @@ export function invertImageReference(
     out[i + 3] = 255;
   }
   return out;
+}
+
+// 16-bit pass ----------------------------------------------------------------
+
+/** Steps in the tables below, enough that interpolating is exact to a code. */
+const TABLE_STEPS = 1 << 15;
+
+/** `f` tabulated over `from..to` and read back by linear interpolation. */
+function tabulate(
+  f: (x: number) => number,
+  from: number,
+  to: number
+): (x: number) => number {
+  const scale = TABLE_STEPS / (to - from);
+  const table = new Float64Array(TABLE_STEPS + 2);
+  for (let k = 0; k < table.length; k++) table[k] = f(from + k / scale);
+  return (x) => {
+    const at = Math.max(0, Math.min(TABLE_STEPS, (x - from) * scale));
+    const k = Math.floor(at);
+    return table[k] + (table[k + 1] - table[k]) * (at - k);
+  };
+}
+
+/** The 16-bit code value (sRGB-encoded) of a saturated print density. */
+function outputCode16(saturated: number): number {
+  return (
+    linearToSrgb(Math.max(0, Math.min(1, reflectance(saturated)))) *
+    LINEAR16_MAX
+  );
+}
+
+/** Inverts linear 16-bit RGB samples into sRGB-encoded 16-bit RGB samples. */
+export type Linear16Inverter = (
+  rgb: ArrayLike<number>,
+  out: Uint16Array
+) => void;
+
+/**
+ * The 16-bit counterpart of {@link invertImageInto}, for film scans: what
+ * {@link invertPixel} gives each pixel, to within a code value, from linear
+ * 16-bit samples to sRGB-encoded 16-bit samples. No step passes through 8
+ * bits. The tables are built once, so a caller can run an image in bands.
+ *
+ * `out` may be `rgb` itself: each pixel is read before it is written.
+ */
+export function createLinear16Inverter(
+  coeffs: InversionCoefficients
+): Linear16Inverter {
+  if (coeffs.filmType === 'bw') return bwInverter16(coeffs);
+
+  const { saturation } = coeffs;
+  const densities = ([0, 1, 2] as const).map((c) => {
+    const table = new Float64Array(LINEAR16_MAX + 1);
+    for (let code = 0; code <= LINEAR16_MAX; code++) {
+      const d = -Math.log10(
+        Math.max(code / LINEAR16_MAX / coeffs.base[c], MIN_TRANSMITTANCE)
+      );
+      table[code] = printDensity(d, coeffs, c);
+    }
+    return table;
+  });
+  const codeOf = tabulate(outputCode16, PRINT_DMIN, PRINT_DMAX);
+  return (rgb, out) => {
+    for (let i = 0; i + 2 < rgb.length; i += 3) {
+      const p0 = densities[0][rgb[i]];
+      const p1 = densities[1][rgb[i + 1]];
+      const p2 = densities[2][rgb[i + 2]];
+      const mean = (p0 + p1 + p2) / 3;
+      out[i] = Math.round(codeOf(mean + saturation * (p0 - mean)));
+      out[i + 1] = Math.round(codeOf(mean + saturation * (p1 - mean)));
+      out[i + 2] = Math.round(codeOf(mean + saturation * (p2 - mean)));
+    }
+  };
+}
+
+/** B&W: one density per pixel, from its luminance. */
+function bwInverter16(coeffs: InversionCoefficients): Linear16Inverter {
+  const baseLuma = coeffs.base[1];
+  const densest = -Math.log10(MIN_TRANSMITTANCE);
+  const thinnest = Math.min(0, Math.log10(baseLuma));
+  const codes = ([0, 1, 2] as const).map((c) =>
+    tabulate((d) => outputCode16(printDensity(d, coeffs, c)), thinnest, densest)
+  );
+  return (rgb, out) => {
+    for (let i = 0; i + 2 < rgb.length; i += 3) {
+      const y =
+        (LUMA[0] * rgb[i] + LUMA[1] * rgb[i + 1] + LUMA[2] * rgb[i + 2]) /
+        LINEAR16_MAX;
+      const d = -Math.log10(Math.max(y / baseLuma, MIN_TRANSMITTANCE));
+      out[i] = Math.round(codes[0](d));
+      out[i + 1] = Math.round(codes[1](d));
+      out[i + 2] = Math.round(codes[2](d));
+    }
+  };
 }
