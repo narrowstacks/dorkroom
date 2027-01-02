@@ -82,7 +82,7 @@ export function MeterRollPill() {
                   <Text className="text-base text-white">{rollLabel(r)}</Text>
                   <Text className="text-sm text-ink-50">
                     {joinFacts([
-                      r.filmStockName ?? 'No film',
+                      r.filmStockName?.trim() || 'No film',
                       frameCountDisplay(r.shots.length),
                     ])}
                   </Text>

@@ -5,13 +5,13 @@ import {
   STANDARD_APERTURES,
   STANDARD_SHUTTER_SPEEDS,
 } from '@dorkroom/logic';
-import * as ImagePicker from 'expo-image-picker';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, Text, View } from 'react-native';
 import { CommitButton } from '@/components/commit-button';
 import { FrameLensField } from '@/components/film-log/frame-lens-field';
 import { FrameLocationField } from '@/components/film-log/frame-location-field';
+import { pickShotPhoto } from '@/components/film-log/pick-shot-photo';
 import { SelectField } from '@/components/film-log/select-field';
 import { ShotPhotoRow } from '@/components/film-log/shot-photo-row';
 import { LabeledTextField } from '@/components/labeled-text-field';
@@ -32,12 +32,12 @@ import {
   initialLensChoice,
   lensChoiceForRoll,
 } from '@/lib/camera-lenses';
-import { cameraUsesBacks, nextFrameNumber } from '@/lib/film-log-options';
 import {
-  deletePhotoFile,
-  savePhoto,
-  shouldGrayscale,
-} from '@/lib/film-log-photos';
+  cameraUsesBacks,
+  nextFrameNumber,
+  rollLabel,
+} from '@/lib/film-log-options';
+import { deletePhotoFile } from '@/lib/film-log-photos';
 import { blockedByNewerFilmLog } from '@/lib/film-log-read-only';
 import {
   addShot,
@@ -49,7 +49,6 @@ import {
   clearFrameLocationHandoff,
   peekFrameLocationHandoff,
 } from '@/lib/frame-location-handoff';
-import { gatePhotoPicker } from '@/lib/photo-picker-gate';
 import {
   firstParam,
   type RouteParam,
@@ -224,7 +223,7 @@ export function ShotFormScreen() {
 
   const showRollPicker = !paramRollId;
   const rollOptions = rolls.map((r) => ({
-    label: r.name?.trim() ? r.name : (r.filmStockName ?? 'Roll'),
+    label: rollLabel(r),
     value: r.id,
   }));
   const backOptions = useMemo(
@@ -234,20 +233,8 @@ export function ShotFormScreen() {
   const showBacks = cameraUsesBacks(camera);
 
   const onChoosePhoto = async () => {
-    const res = await gatePhotoPicker(() =>
-      ImagePicker.launchImageLibraryAsync({
-        mediaTypes: 'images',
-        quality: 1,
-      })
-    );
-    if (!res || res.canceled || !res.assets[0]) return;
-    const a = res.assets[0];
-    const saved = await savePhoto(a.uri, {
-      source: 'library',
-      width: a.width ?? 0,
-      height: a.height ?? 0,
-      grayscale: shouldGrayscale(roll?.process ?? 'color'),
-    });
+    const saved = await pickShotPhoto(roll?.process ?? 'color');
+    if (!saved) return;
     sessionFiles.current.add(saved.fileName);
     set('photo', saved);
   };

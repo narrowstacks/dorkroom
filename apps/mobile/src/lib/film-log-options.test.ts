@@ -24,6 +24,14 @@ const shot = (frameNumber: number, lensId?: string, place?: string): Shot => ({
   place,
 });
 
+describe('a roll with empty names', () => {
+  it('is never blank', () => {
+    expect(rollLabel({ name: '', filmStockName: '' })).toBe('Roll');
+    expect(rollLabel({ name: ' ', filmStockName: ' ' })).toBe('Roll');
+    expect(rollLabel({ name: '', filmStockName: 'HP5' })).toBe('HP5');
+  });
+});
+
 describe('rollFormBack', () => {
   const camera = (id: string, backs?: string[]): Camera => ({
     id,

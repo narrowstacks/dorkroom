@@ -84,6 +84,7 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 
 ### Fixed
 
+- **Photos and roll titles in the Film Log say what is wrong instead of showing nothing.** A photo that is no longer on the device says so, a photo that cannot be added tells you why it may have failed, and a roll with no name or film is called "Roll".
 - **Export all data includes the films you added yourself.**
 - **Editing a roll or frame keeps its holder or back after you delete the camera.**
 - **Forms no longer close as if they saved when they could not.** If a newer version of Dorkroom saved your film log, the roll, frame, camera, lens and film forms stay open and say that the app needs an update. Deleting, marking a roll shot or developed, and Save to roll say the same.

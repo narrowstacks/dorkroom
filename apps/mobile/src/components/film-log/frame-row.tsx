@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import { type Href, Link, router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { useMissingPhoto } from '@/components/film-log/use-missing-photo';
 import { groupRowClassName } from '@/components/surface-style';
 import { photoUri } from '@/lib/film-log-photos';
 import {
@@ -53,6 +54,7 @@ export function FrameRow({
   onShowOnMap,
 }: FrameRowProps) {
   const hue = usePhaseHue();
+  const { missing, onError } = useMissingPhoto(photoFileName);
   const { fontScale } = useWindowDimensions();
   const stacked = stacksFrameRow(fontScale);
   const numberWidth = frameNumberColumnWidth(fontScale);
@@ -71,22 +73,27 @@ export function FrameRow({
       {text.number}
     </Text>
   );
-  const thumbnail = photoFileName ? (
-    // An outline, so a photo metered in the dark still reads as a photo and
-    // not as a hole.
-    <View className="overflow-hidden rounded-md border border-edge">
-      <Image
-        source={{ uri: photoUri(photoFileName) }}
-        style={{ width: 36, height: 48 }}
-        contentFit="cover"
-      />
-    </View>
-  ) : null;
+  const thumbnail =
+    photoFileName && !missing ? (
+      // An outline, so a photo metered in the dark still reads as a photo and
+      // not as a hole.
+      <View className="overflow-hidden rounded-md border border-edge">
+        <Image
+          source={{ uri: photoUri(photoFileName) }}
+          style={{ width: 36, height: 48 }}
+          contentFit="cover"
+          onError={onError}
+        />
+      </View>
+    ) : null;
   const textLines = (
     <View className="flex-1 gap-0.5">
       <Text className="text-base tabular-nums text-white">{text.exposure}</Text>
       {text.detail ? (
         <Text className="text-sm text-ink-60">{text.detail}</Text>
+      ) : null}
+      {missing ? (
+        <Text className="text-sm text-ink-50">Photo missing</Text>
       ) : null}
       {text.notes ? (
         <Text
@@ -123,7 +130,11 @@ export function FrameRow({
     <View
       accessible
       accessibilityRole="button"
-      accessibilityLabel={text.accessibilityLabel}
+      accessibilityLabel={
+        missing
+          ? `${text.accessibilityLabel}, photo missing`
+          : text.accessibilityLabel
+      }
       accessibilityHint="Opens the frame to edit it."
       accessibilityActions={actions}
       onAccessibilityTap={() => router.push(href)}

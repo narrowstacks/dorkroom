@@ -125,11 +125,13 @@ export function rollFormBack(input: {
   return moved ? undefined : existing?.back;
 }
 
-/** What a roll is called in lists and pickers: its name, else its film. */
+/** What a roll is called everywhere: its name, else its film, else "Roll". Never
+ * blank. */
 export function rollLabel(
   roll: Pick<FilmRoll, 'name' | 'filmStockName'>
 ): string {
-  return roll.name?.trim() ? roll.name : (roll.filmStockName ?? 'Roll');
+  if (roll.name?.trim()) return roll.name;
+  return roll.filmStockName?.trim() ? roll.filmStockName : 'Roll';
 }
 
 /** "1 frame", "24 frames": the word the Film Log, roll page, hubs and Save to

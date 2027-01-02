@@ -20,6 +20,7 @@ import { useCameras, useLenses, useRoll } from '@/hooks/use-film-log';
 import { useMeterRoll } from '@/hooks/use-meter-roll';
 import { frameLensName } from '@/lib/camera-lenses';
 import { frameCountLabel } from '@/lib/film-log-list';
+import { rollLabel } from '@/lib/film-log-options';
 import { blockedByNewerFilmLog } from '@/lib/film-log-read-only';
 import { shareRollAsCsv, shareRollAsGpx } from '@/lib/film-log-share';
 import { deleteRoll } from '@/lib/film-log-storage';
@@ -229,7 +230,7 @@ export function RollDetailScreen() {
   const camera = cameras.find((c) => c.id === roll.cameraId);
   const cameraName = camera ? cameraDisplayName(camera) : undefined;
   const hasFrames = roll.shots.length > 0;
-  const title = roll.name?.trim() ? roll.name : (roll.filmStockName ?? 'Roll');
+  const title = rollLabel(roll);
   const action = nextLifecycleAction(roll.status);
   const onAction = () => {
     if (action?.kind === 'mark-shot') confirmMarkShot(roll);
