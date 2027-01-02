@@ -26,14 +26,19 @@ const SHIPPED_IMAGE =
 const sha256 = (bytes: Uint8Array) =>
   createHash('sha256').update(bytes).digest('hex');
 
-async function replay(recording: Recording, dpi: number, lines?: number) {
+async function replay(
+  recording: Recording,
+  dpi: number,
+  lines?: number,
+  infrared = false
+) {
   const differences: CalibrationDifference[] = [];
   const stop = new AbortController();
   const usb = new ReplayTransport(recording, {
     onDifference: (difference) => differences.push(difference),
     onImageEnd: () => stop.abort(),
   });
-  const run = new ScanRun(usb, scanPlan(dpi, lines));
+  const run = new ScanRun(usb, scanPlan(dpi, lines), infrared);
   await run.start();
   await run.calibrate();
   await run.moveToFilm();
@@ -91,7 +96,8 @@ describe.skipIf(names.length === 0)('more recordings', () => {
     const { image, usb, differences } = await replay(
       { steps: ops, bulk: (o, n) => data.subarray(o, o + n) },
       Math.max(600, request.dpi),
-      request.lines
+      request.lines,
+      request.infrared
     );
     console.info(
       name,

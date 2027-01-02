@@ -72,6 +72,10 @@ export const darkOffsets = (low: Words, high: Words) =>
 export const lampOffsets = (low: Words, high: Words) =>
   offsets(low, high, [DARK_LIFT, LAMP_LIFT]);
 
+/** The same for the infrared lamp, which has no separate dark level. */
+export const infraredOffsets = (low: Words, high: Words) =>
+  offsets(low, high, [[2048, 2048, 2048]]);
+
 /** Gain codes that bring the brightest spot of the lamp to full scale. The
  *  front end multiplies by 6 / (1 + 5 * (63 - code) / 63). */
 export function frontEndGains(lamp: Words): Rgb {
@@ -107,13 +111,14 @@ const WORDS_PER_BLOCK = 256;
 const UNITY_GAIN = 0x2000;
 /** What the bare lamp should read after correction, red a little higher. */
 const WHITE_TARGET: Rgb = [66_846, 66_191, 66_191];
+const INFRARED_TARGET: Rgb = [77_824, 77_824, 77_824];
 /** Lines dropped at each end, so dust and noise do not count. */
 const TRIM = 8;
 /** Neighbours that share one dark level. */
 const DARK_WINDOW = 100;
 /** A column this much above its neighbours is faulty and keeps its own level.
- *  The recordings place the limit between 42 and 65. */
-const HOT_COLUMN = 54;
+ *  In the recordings 62 is still evened out and 65 is not. */
+const HOT_COLUMN = 63;
 
 /** Each column's mean over all lines, without the extremes. */
 function columnLevels(reading: Words, width: number): Uint16Array {
@@ -153,7 +158,13 @@ function smoothDark(levels: Uint16Array, width: number): Uint16Array {
  * a gain to multiply by, for each colour of each pixel. Without `white` the
  * gain is 1 everywhere.
  */
-export function shadingMemory(width: number, dark: Words, white?: Words) {
+export function shadingMemory(
+  width: number,
+  dark: Words,
+  white?: Words,
+  infrared = false
+) {
+  const target = infrared ? INFRARED_TARGET : WHITE_TARGET;
   const darkLevels = smoothDark(columnLevels(dark, width), width);
   const whiteLevels = white && columnLevels(white, width);
   const blocks = Math.floor(width / PIXELS_PER_BLOCK);
@@ -167,9 +178,7 @@ export function shadingMemory(width: number, dark: Words, white?: Words) {
     words[at + 1] = whiteLevels
       ? Math.min(
           MAX_LEVEL,
-          Math.floor(
-            (UNITY_GAIN * WHITE_TARGET[i % 3]) / Math.max(1, whiteLevels[i])
-          )
+          Math.floor((UNITY_GAIN * target[i % 3]) / Math.max(1, whiteLevels[i]))
         )
       : UNITY_GAIN;
   }

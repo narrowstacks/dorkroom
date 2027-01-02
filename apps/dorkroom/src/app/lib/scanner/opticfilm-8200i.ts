@@ -13,6 +13,7 @@
 import {
   darkOffsets,
   frontEndGains,
+  infraredOffsets,
   lampOffsets,
   pictureGains,
   type Rgb,
@@ -183,8 +184,12 @@ export class ScanRun {
   readonly #chip: Gl845;
   readonly #plan: ScanPlan;
   readonly #image: Uint8Array<ArrayBuffer>;
+  readonly #infrared: boolean;
 
-  constructor(usb: ScannerTransport, plan: ScanPlan) {
+  /** With `infrared` the run uses the infrared lamp, which shines through
+   *  the dyes of colour film but not through dust. */
+  constructor(usb: ScannerTransport, plan: ScanPlan, infrared = false) {
+    this.#infrared = infrared;
     // First, so that a computer short of memory fails before the motor moves.
     this.#image = new Uint8Array(plan.lines * plan.width * 6);
     this.#chip = new Gl845(usb);
@@ -215,6 +220,10 @@ export class ScanRun {
     await this.#resetFrontEnd();
     await this.#set('03=af');
     await this.#set('03=bf');
+    if (this.#infrared) {
+      await this.#set('03=af');
+      await this.#set('a8=24');
+    }
     await chip.sleep(90);
   }
 
@@ -277,7 +286,7 @@ export class ScanRun {
     await this.#setFrontEnd(5, zeroOffsets(gainedLow, gainedHigh));
 
     // Dark: the lamp is off while the sensor reads the same spot.
-    await this.#set('03=af');
+    await this.#set(this.#infrared ? 'a8=20' : '03=af');
     await chip.sleep(310);
     await this.#layOutMemory();
     await this.#set(
@@ -289,12 +298,15 @@ export class ScanRun {
       bytes3(0x35, lineLength(width, this.#plan.joined)),
       [[0x20, lineBuffers(width, 0)]]
     );
-    await this.#setFrontEnd(5, darkOffsets(gainedLow, gainedHigh));
+    if (!this.#infrared) {
+      await this.#setFrontEnd(5, darkOffsets(gainedLow, gainedHigh));
+    }
     const dark = await this.#measure(width, SHADING_LINES);
     await this.#writeShading(shadingMemory(width, dark));
 
-    await this.#set('03=bf');
-    await this.#setFrontEnd(5, lampOffsets(gainedLow, gainedHigh));
+    await this.#set(this.#infrared ? 'a8=24' : '03=bf');
+    const lift = this.#infrared ? infraredOffsets : lampOffsets;
+    await this.#setFrontEnd(5, lift(gainedLow, gainedHigh));
     await this.#layOutMemory();
     await this.#writeScanTables((LINE_PERIOD / 2) * (calibrationSlow + 1));
     await this.#set(
@@ -308,8 +320,9 @@ export class ScanRun {
       '25=00 26=00 27=80'
     );
     const white = await this.#measure(width, SHADING_LINES, true);
-    await this.#writeShading(shadingMemory(width, dark, white));
-    await this.#setFrontEnd(2, pictureGains(gains));
+    await this.#writeShading(shadingMemory(width, dark, white, this.#infrared));
+    if (this.#infrared) await chip.writeFrontEnd(2, gains[0]);
+    else await this.#setFrontEnd(2, pictureGains(gains));
   }
 
   /** Carries the film from the calibration spot to the sensor. */
@@ -364,7 +377,7 @@ export class ScanRun {
     const { width, lines, scanSlow, stepTime } = this.#plan;
     const raw = this.#image;
     await this.#writeScanTables(stepTime);
-    await this.#set('03=3f');
+    await this.#set(this.#infrared ? '03=2f' : '03=3f');
     await this.#set(
       '02=30 3d=00 3e=00 3f=01 38=36 39=b0 1c=20 10=00 11=00 12=00 13=00 14=00 15=00 6a=ff 69=01 0d=07',
       bytes3(0x35, lineLength(width, this.#plan.joined)),
@@ -398,7 +411,10 @@ export class ScanRun {
   }
 
   async #stopScan(): Promise<void> {
-    for (const line of ['03=3f', '03=2f', '01=22']) await this.#set(line);
+    const off = this.#infrared
+      ? ['03=0f', '03=2f', '03=3f', '03=2f', '01=22']
+      : ['03=3f', '03=2f', '01=22'];
+    for (const line of off) await this.#set(line);
     await this.#chip.readEndStatus();
     for (const value of [0x1f, 0x0f, 0x2f, 0x3f, 0x2f, 0x3f]) {
       await this.#chip.write([[0x03, value]]);
