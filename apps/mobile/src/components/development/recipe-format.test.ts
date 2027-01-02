@@ -8,6 +8,7 @@ import {
   officialTagLabel,
   pushPullDisplay,
   resolveDilution,
+  spokenDilution,
   stopsText,
 } from './recipe-format';
 
@@ -167,5 +168,22 @@ describe('developerPartOf', () => {
   it('counts parts of concentrate for a liquid or an unknown one', () => {
     expect(developerPartOf({ type: 'concentrate' })).toBe('concentrate');
     expect(developerPartOf(undefined)).toBe('concentrate');
+  });
+});
+
+describe('spokenDilution', () => {
+  it.each([
+    ['1+1', '1 plus 1'],
+    ['1:50', '1 to 50'],
+    ['1 + 25', '1 plus 25'],
+    ['1+1+100', '1 plus 1 plus 100'],
+    ['Stock', 'Stock'],
+    ['B (1:31)', 'B (1 to 31)'],
+  ])('reads %s as %s', (dilution, spoken) => {
+    expect(spokenDilution(dilution)).toBe(spoken);
+  });
+
+  it('says when it is not known', () => {
+    expect(spokenDilution(null)).toBe('dilution not known');
   });
 });
