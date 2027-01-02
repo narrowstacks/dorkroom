@@ -11,7 +11,15 @@ import { describe, expect, it } from 'vitest';
 
 interface AppConfig {
   expo: {
-    ios: { deploymentTarget?: string };
+    ios: {
+      deploymentTarget?: string;
+      privacyManifests: {
+        NSPrivacyAccessedAPITypes: Array<{
+          NSPrivacyAccessedAPIType: string;
+          NSPrivacyAccessedAPITypeReasons: string[];
+        }>;
+      };
+    };
     plugins: Array<string | [string, object]>;
   };
 }
@@ -38,6 +46,23 @@ describe('app.json plugin order', () => {
     );
     expect(entry).toBeDefined();
     expect(JSON.stringify(entry)).toContain('"enablePushNotifications":false');
+  });
+});
+
+describe('the privacy manifest', () => {
+  it("declares both UserDefaults uses: the app's own and the App Group's", () => {
+    // The App Group suite (`modules/dorkroom-shared`, expo-widgets) needs its
+    // own reason; CA92.1 covers only defaults private to the app.
+    const defaults =
+      config.expo.ios.privacyManifests.NSPrivacyAccessedAPITypes.find(
+        (entry) =>
+          entry.NSPrivacyAccessedAPIType ===
+          'NSPrivacyAccessedAPICategoryUserDefaults'
+      );
+    expect(defaults?.NSPrivacyAccessedAPITypeReasons).toEqual([
+      'CA92.1',
+      '1C8F.1',
+    ]);
   });
 });
 
