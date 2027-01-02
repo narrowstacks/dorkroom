@@ -21,6 +21,8 @@ import { PresetChipRow } from '@/components/preset-chip-row';
 import { ResultRow } from '@/components/result-row';
 import { SegmentedControl } from '@/components/segmented-control';
 import { Stepper } from '@/components/stepper';
+import { useAnnounceResult } from '@/hooks/use-announce-result';
+import { mixAnnouncement } from '@/lib/announce-result';
 
 interface VolumeMixerProps {
   /** Resolved dilution string for the recipe, e.g. "1+1", "1:50", "Stock". */
@@ -63,6 +65,8 @@ export function VolumeMixer({ dilutionString }: VolumeMixerProps) {
     () => (parsed && !stock ? calculateVolumes(volumeMl, parsed) : null),
     [parsed, stock, volumeMl]
   );
+
+  useAnnounceResult(mixAnnouncement(volumeMl, stock ? null : parsed, unit));
 
   const onToggleUnit = (next: VolumeUnit) => {
     if (next === unit) return;

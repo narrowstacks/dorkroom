@@ -6,7 +6,9 @@ import {
 } from '@/components/mat/mat-controls';
 import { MatDrawing } from '@/components/mat/mat-drawing';
 import { StageScreen } from '@/components/stage/stage-screen';
+import { useAnnounceResult } from '@/hooks/use-announce-result';
 import { useLinkOverrides } from '@/hooks/use-link-overrides';
+import { matAnnouncement } from '@/lib/announce-result';
 
 interface MatScreenBodyProps {
   /** Values the screen was opened with (a Home answer or a deep link). */
@@ -16,6 +18,10 @@ interface MatScreenBodyProps {
 function MatScreenBody({ overrides }: MatScreenBodyProps) {
   const calc = useMatCalculator({ overrides });
   const warnings = buildMatWarnings(calc);
+
+  useAnnounceResult(
+    matAnnouncement(calc.valid, calc.fmt(calc.windowW), calc.fmt(calc.windowH))
+  );
 
   return (
     <StageScreen

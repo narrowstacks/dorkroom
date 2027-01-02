@@ -28,7 +28,9 @@ import { ScrubRow } from '@/components/scrub/scrub-row';
 import { adaptiveFocalStep } from '@/components/scrub/scrub-value';
 import { SectionLabel } from '@/components/section-label';
 import { ShareButton } from '@/components/share-button';
+import { useAnnounceResult } from '@/hooks/use-announce-result';
 import { useLinkOverrides } from '@/hooks/use-link-overrides';
+import { lensAnnouncement } from '@/lib/announce-result';
 import { buildLensShare } from '@/lib/share-text';
 import { tokens } from '@/theme/tokens';
 
@@ -75,6 +77,16 @@ function LensScreenBody({ overrides }: LensScreenBodyProps) {
   const labels = calculation
     ? formatPairLabels(calculation.sourceFormat, calculation.targetFormat)
     : null;
+
+  useAnnounceResult(
+    calculation && labels
+      ? lensAnnouncement(
+          calculation.equivalentFocalLength,
+          formatFocalLength,
+          labels.target
+        )
+      : null
+  );
 
   const onSwap = () => {
     Haptics.selectionAsync();

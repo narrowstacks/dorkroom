@@ -35,12 +35,14 @@ import { TryChips } from '@/components/home/try-chips';
 import { Screen } from '@/components/screen';
 import { SectionLabel } from '@/components/section-label';
 import { Surface } from '@/components/surface';
+import { useAnnounceResult } from '@/hooks/use-announce-result';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { useCameras, useLenses, useRolls } from '@/hooks/use-film-log';
 import { useHomeSearchData } from '@/hooks/use-home-search-data';
 import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
 import { useMeasurementUnit } from '@/hooks/use-measurement-unit';
 import { useSearchTabFocus } from '@/hooks/use-search-tab-focus';
+import { homeAnswerAnnouncement } from '@/lib/announce-result';
 import { useFavoriteIds } from '@/lib/favorites-store';
 import {
   homeDestination,
@@ -212,6 +214,7 @@ export function HomeScreen() {
   const cameraLink =
     answer?.kind === 'camera_exposure' && !answer.figure ? answer : null;
   const card = answer && !cameraLink ? answer : null;
+  useAnnounceResult(card ? homeAnswerAnnouncement(card) : null);
 
   return (
     // The favorites row comes AFTER the scroll view, absolutely positioned, so

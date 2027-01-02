@@ -26,7 +26,9 @@ import { Screen } from '@/components/screen';
 import { ScrubRow } from '@/components/scrub/scrub-row';
 import { adaptiveTimeStep } from '@/components/scrub/scrub-value';
 import { ShareButton } from '@/components/share-button';
+import { useAnnounceResult } from '@/hooks/use-announce-result';
 import { useLinkOverrides } from '@/hooks/use-link-overrides';
+import { exposureAnnouncement } from '@/lib/announce-result';
 import { buildExposureShare } from '@/lib/share-text';
 import { formatSignedTime } from '@/lib/signed-time';
 import { spokenDuration, spokenSeconds } from '@/lib/spoken-time';
@@ -68,6 +70,12 @@ function ExposureScreenBody({ overrides }: ExposureScreenBodyProps) {
   const ladderStops = Number.isFinite(parsedStops) ? parsedStops : null;
   // The ladder needs a usable base time even while the stops text is mid-edit.
   const ladderBase = parseExposureTime(originalTime);
+
+  useAnnounceResult(
+    calculation
+      ? exposureAnnouncement(calculation.newTimeValue, formatTime)
+      : null
+  );
 
   const readout = calculation ? (
     <Readout

@@ -8,9 +8,12 @@ import {
 } from '@/components/border/border-controls';
 import { layoutInputOf } from '@/components/border/border-drag';
 import { BorderDrawing } from '@/components/border/border-drawing';
+import { formatLength } from '@/components/border/format';
 import { StageScreen } from '@/components/stage/stage-screen';
+import { useAnnounceResult } from '@/hooks/use-announce-result';
 import { useLinkOverrides } from '@/hooks/use-link-overrides';
 import { useMeasurementUnit } from '@/hooks/use-measurement-unit';
+import { borderAnnouncement } from '@/lib/announce-result';
 
 interface BorderScreenBodyProps {
   /** Values the screen was opened with (a Home answer or a deep link). */
@@ -31,6 +34,14 @@ function BorderScreenBody({ overrides }: BorderScreenBodyProps) {
     calc.paperSizeWarning,
     calc.offsetWarning,
   ].filter((w): w is string => Boolean(w));
+
+  useAnnounceResult(
+    borderAnnouncement(
+      calculation,
+      (inches) => formatLength(inches, unit),
+      paperLabel
+    )
+  );
 
   return (
     <StageScreen

@@ -9,6 +9,11 @@
   `dangerouslySingular` by tool id so re-opening brings the existing screen with
   its state. A missing result is `Readout value={null}` with the hint as
   `note`, not a separate card.
+- A calculator tells the screen reader its new result with `useAnnounceResult(phrase)`
+  (phrases in `announce-result.ts`, timing rules in `result-announcer.ts`), passing
+  `null` while the inputs are invalid, including when the hook keeps its last good
+  result. It announces on iOS and Android alike, so never also put an
+  `accessibilityLiveRegion` on that result: TalkBack would read it twice.
 - Scrub rows: dragging right lowers the value (the ruler moves under a fixed
   indicator); VoiceOver increment still raises it. Keep the ruler cheap: the pan
   is a UI-thread worklet that tells JS only when the whole-step count changes,
