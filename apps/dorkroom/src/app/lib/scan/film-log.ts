@@ -1,9 +1,11 @@
 import { z } from 'zod';
 import {
+  isRealDate,
   parseIso,
   type PhotoLocation,
   type PhotoTime,
   photoTimeOf,
+  plainText,
 } from './photo-tags';
 
 /**
@@ -29,6 +31,9 @@ export interface LogRoll {
   id: string;
   /** What to call it in a list. */
   label: string;
+  /** False when the log stores bare instants, which are then read on this
+   *  computer's clock. */
+  hasTimeZones: boolean;
   film?: string;
   camera?: string;
   cameraMaker?: string;
@@ -45,23 +50,28 @@ export interface LogRoll {
 const lenient = <T extends z.ZodType>(schema: T) =>
   schema.optional().catch(undefined);
 
-const text = z
-  .string()
-  .trim()
-  .transform((value) => value || undefined);
-const positive = z.number().positive();
+const text = z.string().transform((value) => plainText(value) || undefined);
+const filmSpeed = z.number().positive();
+// Wide enough for any camera, pinholes and night exposures included. Outside
+// them a number is a slip, and some would not fit the file's fractions.
+const aperture = z.number().min(0.5).max(1000);
+const shutterSeconds = z
+  .number()
+  .min(1 / 100_000)
+  .max(7 * 24 * 3600);
+const focalLength = z.number().min(1).max(10_000);
 const frameNumber = z.number().int().min(0).max(999);
 
 const locationSchema = z.object({
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
-  altitudeMeters: lenient(z.number()),
+  altitudeMeters: lenient(z.number().min(-1000).max(100_000)),
 });
 
 const shotSchema = z.object({
   frameNumber,
-  aperture: lenient(positive),
-  shutterSpeed: lenient(positive),
+  aperture: lenient(aperture),
+  shutterSpeed: lenient(shutterSeconds),
   lensId: lenient(z.string()),
   lensName: lenient(text),
   notes: lenient(text),
@@ -76,7 +86,7 @@ const rollSchema = z.object({
   cameraId: lenient(z.string()),
   cameraName: lenient(text),
   filmStockName: lenient(text),
-  iso: lenient(positive),
+  iso: lenient(filmSpeed),
   notes: lenient(text),
   startedAt: lenient(z.string()),
   shots: z.array(shotSchema.nullable().catch(null)),
@@ -90,12 +100,12 @@ const exportSchema = z.object({
       z.object({
         id: z.string(),
         brand: lenient(text),
-        fixedLens: lenient(z.object({ focalLength: lenient(positive) })),
+        fixedLens: lenient(z.object({ focalLength: lenient(focalLength) })),
       })
     )
     .catch([]),
   lenses: z
-    .array(z.object({ id: z.string(), focalLength: lenient(positive) }))
+    .array(z.object({ id: z.string(), focalLength: lenient(focalLength) }))
     .catch([]),
   rolls: z.array(rollSchema.nullable().catch(null)),
 });
@@ -106,13 +116,15 @@ type ExportedRoll = z.infer<typeof rollSchema>;
 /** `50` from "Nikkor 50mm f/1.8". A zoom has no one answer. */
 function focalLengthIn(lens: string | undefined): number | undefined {
   const match = lens && /(?:^|[^\d.\-–])(\d+(?:\.\d+)?)\s?mm\b/i.exec(lens);
-  return match ? Number(match[1]) : undefined;
+  return match ? focalLength.safeParse(Number(match[1])).data : undefined;
 }
 
 /** An instant on this computer's clock: the app stores no time zone. */
 function timeOfInstant(value: string | undefined): PhotoTime | undefined {
-  const date = value ? new Date(value) : null;
-  return date && !Number.isNaN(date.getTime()) ? photoTimeOf(date) : undefined;
+  // `Date` would turn 30 February into 2 March.
+  if (!value || !isRealDate(value.slice(0, 10))) return undefined;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? undefined : photoTimeOf(date);
 }
 
 /** In order, and only the first of frames that share a number. */
@@ -131,7 +143,7 @@ function rollFromJson(
   const camera = cameras.find(({ id }) => id === roll.cameraId);
   const frames = roll.shots.flatMap((shot): LogFrame[] => {
     if (!shot) return [];
-    const focalLength = shot.lensId
+    const lensLength = shot.lensId
       ? lenses.find(({ id }) => id === shot.lensId)?.focalLength
       : camera?.fixedLens?.focalLength;
     return [
@@ -141,7 +153,7 @@ function rollFromJson(
         aperture: shot.aperture,
         shutterSeconds: shot.shutterSpeed,
         lens: shot.lensName,
-        focalLength: focalLength ?? focalLengthIn(shot.lensName),
+        focalLength: lensLength ?? focalLengthIn(shot.lensName),
         notes: shot.notes,
         place: shot.place,
         location: shot.location,
@@ -153,7 +165,9 @@ function rollFromJson(
   return {
     id: roll.id,
     label: [name, roll.cameraName, date].filter(Boolean).join(', '),
-    film: roll.filmStockName ?? roll.name,
+    hasTimeZones: false,
+    // Never the roll's own name, which is as likely to say where or who.
+    film: roll.filmStockName,
     camera: roll.cameraName,
     cameraMaker: camera?.brand,
     iso: roll.iso,
@@ -197,7 +211,10 @@ const csvNumber = z
   .pipe(z.number().finite());
 const csvTime = z
   .string()
-  .regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d$/)
+  .regex(
+    /^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d[+-](?:0\d|1[0-4]):[0-5]\d$/
+  )
+  .refine((value) => isRealDate(value.slice(0, 10)))
   .transform((value): PhotoTime => ({
     local: value.slice(0, 19),
     offset: value.slice(19),
@@ -206,9 +223,9 @@ const csvTime = z
 const csvRowSchema = z.object({
   Frame: csvNumber.pipe(frameNumber),
   'Taken at (local ISO 8601)': lenient(csvTime),
-  Aperture: lenient(csvNumber.pipe(positive)),
-  'Shutter (s)': lenient(csvNumber.pipe(positive)),
-  ISO: lenient(csvNumber.pipe(positive)),
+  Aperture: lenient(csvNumber.pipe(aperture)),
+  'Shutter (s)': lenient(csvNumber.pipe(shutterSeconds)),
+  ISO: lenient(csvNumber.pipe(filmSpeed)),
   Lens: lenient(csvText),
   Place: lenient(csvText),
   Latitude: lenient(csvNumber),
@@ -247,6 +264,7 @@ function rollFromCsv(source: string): LogRoll | null {
   return {
     id: 'csv',
     label: 'Roll',
+    hasTimeZones: true,
     iso: rows.find((row) => row.ISO)?.ISO,
     date: frames
       .flatMap(({ takenAt }) => (takenAt ? [takenAt.local.slice(0, 10)] : []))
@@ -255,14 +273,19 @@ function rollFromCsv(source: string): LogRoll | null {
   };
 }
 
+/** Far more than any log needs: 1,000 frames take under 1 MB. */
+export const MAX_LOG_BYTES = 20_000_000;
+
 /** The rolls in an exported film log, or null when the file is not one. */
 export function readFilmLog(source: string): LogRoll[] | null {
   const body = source.replace(/^\uFEFF/, '');
-  if (!body.trimStart().startsWith('{')) {
-    const roll = rollFromCsv(body);
-    return roll && [roll];
-  }
   try {
+    if (!body.trimStart().startsWith('{')) {
+      // A quoted field of several megabytes overflows the browser's regular
+      // expressions, which throw a RangeError.
+      const roll = rollFromCsv(body);
+      return roll && [roll];
+    }
     const log = exportSchema.safeParse(JSON.parse(body));
     return log.success
       ? log.data.rolls.flatMap((roll) =>

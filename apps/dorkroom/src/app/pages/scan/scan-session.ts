@@ -88,6 +88,14 @@ export const isPastPicture = ({ progress: { phase }, twoPasses }: ScanJob) =>
   twoPasses &&
   (phase === 'returning' || phase === 'infrared' || phase === 'cleaning');
 
+/** How much of the bed the light bar has crossed. */
+export function scannedShare({ progress, cancelling }: ScanJob): number {
+  const { phase, fraction } = progress;
+  if (cancelling) return 0;
+  if (phase === 'scanning' || phase === 'infrared') return fraction ?? 0;
+  return phase === 'returning' || phase === 'cleaning' ? 1 : 0;
+}
+
 /** Keep the tab from closing under a moving carriage without a question. */
 export const confirmLeaving = (event: BeforeUnloadEvent) =>
   event.preventDefault();

@@ -1,5 +1,6 @@
 import { cn } from '@dorkroom/ui';
 import type { ReactNode } from 'react';
+import { PixelCanvas } from './pixel-canvas';
 
 interface ScanBedProps {
   dpi: number;
@@ -7,6 +8,10 @@ interface ScanBedProps {
   scanned: number;
   /** True while the scanner works. */
   active: boolean;
+  /** A finished scan to show in place of the dots. */
+  picture?: ImageData | null;
+  /** Takes the height it is given, rather than the shape of a frame. */
+  fill?: boolean;
   children: ReactNode;
 }
 
@@ -22,28 +27,46 @@ const dotSpacing = (dpi: number) => `${Math.max(4, 14_400 / dpi)}px`;
 
 /**
  * The frame being scanned, drawn as the scanner sees it: a 3:2 area whose dot
- * grid tightens with the resolution, and a light bar that crosses it. It is
- * decoration; the words inside and the progress below carry the state.
+ * grid tightens with the resolution, and a light bar that crosses it. Between
+ * the frames of a roll it holds the scan just made. It is decoration; the words inside and the progress below carry the state.
  */
-export function ScanBed({ dpi, scanned, active, children }: ScanBedProps) {
+export function ScanBed({
+  dpi,
+  scanned,
+  active,
+  picture,
+  fill = false,
+  children,
+}: ScanBedProps) {
   const spacing = dotSpacing(dpi);
   const accent = 'var(--accent-sky-text)';
   return (
     <div
-      className="relative flex aspect-[3/2] w-full items-center justify-center overflow-hidden rounded-2xl border p-8"
+      className={cn(
+        'relative flex w-full justify-center overflow-hidden rounded-2xl border',
+        fill ? 'min-h-32 flex-1' : 'aspect-[3/2]',
+        picture ? 'items-end p-3' : 'items-center p-8'
+      )}
       style={{
         borderColor: 'var(--color-border-secondary)',
         backgroundColor: 'rgba(var(--color-background-rgb), 0.3)',
       }}
     >
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 opacity-25"
-        style={{
-          backgroundImage: `radial-gradient(circle, ${accent} 1px, transparent 1.2px)`,
-          backgroundSize: `${spacing} ${spacing}`,
-        }}
-      />
+      {picture ? (
+        <PixelCanvas
+          pixels={picture}
+          className="absolute inset-0 size-full object-contain"
+        />
+      ) : (
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 opacity-25"
+          style={{
+            backgroundImage: `radial-gradient(circle, ${accent} 1px, transparent 1.2px)`,
+            backgroundSize: `${spacing} ${spacing}`,
+          }}
+        />
+      )}
       <div
         aria-hidden="true"
         className="absolute inset-y-0 left-0 transition-[width] duration-300 ease-linear"
@@ -66,14 +89,15 @@ export function ScanBed({ dpi, scanned, active, children }: ScanBedProps) {
           }}
         />
       )}
-      {CORNERS.map((corner) => (
-        <div
-          key={corner}
-          aria-hidden="true"
-          className={cn('absolute size-6', corner)}
-          style={{ borderColor: accent }}
-        />
-      ))}
+      {!picture &&
+        CORNERS.map((corner) => (
+          <div
+            key={corner}
+            aria-hidden="true"
+            className={cn('absolute size-6', corner)}
+            style={{ borderColor: accent }}
+          />
+        ))}
       <div
         className="relative rounded-xl px-4 py-3 text-center"
         style={{ backgroundColor: 'var(--color-surface)' }}

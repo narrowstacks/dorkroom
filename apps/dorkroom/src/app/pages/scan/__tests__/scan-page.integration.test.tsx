@@ -7,7 +7,13 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ScanFolder } from '../../../lib/scan/scan-folder';
 import {
@@ -133,6 +139,17 @@ async function openPage({
   await screen.findByRole('heading', { level: 1, name: 'Dorkroom Scan' });
   return session;
 }
+
+/** The page's one live region. */
+const said = (words: RegExp | string) =>
+  waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(words));
+
+/** Cancel ignores the second click of a double click, so let some time go. */
+const pressCancel = (name = 'Cancel') => {
+  const now = performance.now();
+  vi.spyOn(performance, 'now').mockReturnValue(now + 1000);
+  press(name);
+};
 
 const press = (name: string) =>
   fireEvent.click(screen.getByRole('button', { name }));
@@ -275,7 +292,7 @@ describe('ScanPage', () => {
     act(() =>
       scans[0].request.onProgress?.({ phase: 'scanning', fraction: 0.2 })
     );
-    press('Cancel');
+    pressCancel();
     expect(scans[0].request.signal?.aborted).toBe(true);
     expect(screen.getByRole('status')).toHaveTextContent(
       /^Cancelling. The carriage is going home/
@@ -294,7 +311,7 @@ describe('ScanPage', () => {
     act(() =>
       scans[0].request.onProgress?.({ phase: 'calibrating', fraction: null })
     );
-    press('Cancel');
+    pressCancel();
     expect(screen.getByRole('status')).toHaveTextContent(
       /finish measuring its lamp first, about half a minute/
     );
@@ -384,7 +401,7 @@ describe('ScanPage', () => {
     const [{ request, finish }] = fake.scans;
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled();
     act(() => request.onProgress?.({ phase: 'infrared', fraction: 0.5 }));
-    press('Skip dust removal');
+    pressCancel('Skip dust removal');
     expect(request.signal?.aborted).toBe(true);
     expect(screen.getByRole('status')).toHaveTextContent(
       /^Skipping dust removal/
@@ -514,7 +531,7 @@ function fakeFolder(name = 'Scans') {
 }
 
 /** Connects, turns roll mode on and picks the folder. */
-async function startRoll() {
+async function startRoll(frame = 1) {
   const fake = fakeScanner();
   const disk = fakeFolder();
   const session = await openPage({
@@ -526,7 +543,7 @@ async function startRoll() {
     await screen.findByRole('switch', { name: 'Scan a whole roll' })
   );
   press('Choose a folder');
-  await screen.findByRole('button', { name: 'Scan frame 1' });
+  await screen.findByRole('button', { name: `Scan frame ${frame}` });
   return { ...fake, ...disk, session };
 }
 
@@ -542,10 +559,10 @@ describe('Scanning a roll', () => {
     scans[0].finish(filmScan(3600));
     const next = await screen.findByRole('button', { name: 'Scan frame 8' });
     expect(next).toHaveFocus();
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Frame 7 is saved as Portra-400_frame-07.tif. Next is frame 8.'
-    );
+    await said('Frame 7 is saved as Portra-400_frame-07.tif. Next is frame 8.');
     press('Skip frame 8');
+    await said('Frame 8 is skipped. Next is frame 9.');
+    expect(screen.getByRole('button', { name: 'Scan frame 9' })).toHaveFocus();
     press('Scan frame 9');
     scans[1].finish(filmScan(3600));
     await screen.findByRole('button', { name: 'Scan frame 10' });
@@ -568,7 +585,7 @@ describe('Scanning a roll', () => {
     press('Scan frame 1');
     scans[0].finish(filmScan(600));
     const again = await screen.findByRole('button', {
-      name: 'Save frame 1 again',
+      name: 'Try saving frame 1 again',
     });
     expect(again).toHaveFocus();
     expect(screen.getByRole('status')).toHaveTextContent(/disk is full/);
@@ -576,8 +593,8 @@ describe('Scanning a roll', () => {
     // Even without the scanner, the way to save stays.
     await act(() => session.disconnect());
     control.fail = null;
-    press('Save frame 1 again');
-    await screen.findByText(/^Frame 1 is saved as roll_frame-01.tif/);
+    press('Try saving frame 1 again');
+    await said(/^Frame 1 is saved as roll_frame-01.tif/);
     expect(
       screen.getByRole('button', { name: 'Connect scanner' })
     ).toBeInTheDocument();
@@ -592,13 +609,23 @@ describe('Scanning a roll', () => {
     }
     fireEvent.click(screen.getByRole('button', { name: /Frame 1 Saved/ }));
     press('Scan it again next');
-    press('Scan frame 1 again');
+    await said('Next is frame 1.');
+    const scanAgain = screen.getByRole('button', {
+      name: 'Scan frame 1 again',
+    });
+    expect(scanAgain).toHaveFocus();
+    fireEvent.click(scanAgain);
     scans[2].finish(filmScan(600));
-    await screen.findByText(/^Frame 1 is saved as roll_frame-01-2.tif/);
+    await said(
+      /^Frame 1 is saved as roll_frame-01-2.tif. The earlier file, roll_frame-01.tif, is still there/
+    );
     expect(
       screen.getByRole('button', { name: 'Scan frame 3' })
     ).toBeInTheDocument();
 
+    fireEvent.click(screen.getByRole('button', { name: /Frame 1 Saved/ }));
+    expect(screen.queryByRole('button', { name: 'Change number' })).toBeNull();
+    press('Wrong number?');
     type('Frame number', '2');
     press('Change number');
     expect(screen.getByRole('status')).toHaveTextContent(
@@ -606,7 +633,8 @@ describe('Scanning a roll', () => {
     );
     type('Frame number', '5');
     press('Change number');
-    await screen.findByText(/^This is now frame 5, in roll_frame-05.tif/);
+    await said(/^This is now frame 5, in roll_frame-05.tif/);
+    expect(screen.getByRole('button', { name: /Frame 5 Saved/ })).toHaveFocus();
     expect([...files.keys()]).toEqual(['roll_frame-02', 'roll_frame-05']);
   });
 
@@ -634,8 +662,9 @@ describe('Scanning a roll', () => {
     );
     press('Scan frame 1');
     fake.scans[0].finish(filmScan(600));
-    await screen.findByText(/^Frame 1 went to your downloads/);
+    await said(/^Frame 1 went to your downloads/);
     expect(downloads).toEqual(['roll_frame-01.tif']);
+    fireEvent.click(screen.getByRole('button', { name: /Frame 1 Downloaded/ }));
     expect(
       screen.getByRole('button', { name: 'Download again' })
     ).toBeInTheDocument();
@@ -660,11 +689,11 @@ describe('Scanning a roll', () => {
     fireEvent.change(input, {
       target: { files: [new File(['no log'], 'a.txt')] },
     });
-    await screen.findByText(/not a film log from the Dorkroom app/);
+    await said(/not a film log from the Dorkroom app/);
     fireEvent.change(input, {
       target: { files: [new File([JSON.stringify(log)], 'log.json')] },
     });
-    await screen.findByText('The film log is open, with 1 frame.');
+    await said('The film log is open, with 1 frame.');
     expect(screen.getByLabelText('Film')).toHaveValue('Ilford HP5 Plus');
     expect(screen.getByLabelText('ISO')).toHaveValue('800');
     expect(screen.getByText(/Film log: f\/8\./)).toBeInTheDocument();
@@ -674,5 +703,54 @@ describe('Scanning a roll', () => {
     expect(
       screen.getByRole('switch', { name: 'Write locations into files' })
     ).toHaveAttribute('aria-checked', 'false');
+  });
+
+  it('ignores a double click, and names each phase once the advice is given', async () => {
+    const { scans } = await startRoll();
+    await said('Frames go to the folder Scans. Next is frame 1.');
+    expect(screen.getByRole('button', { name: 'Scan frame 1' })).toHaveFocus();
+    const title = document.title;
+    press('Scan frame 1');
+    press('Cancel');
+    expect(scans[0].request.signal?.aborted).toBe(false);
+    await said(/^Waking the scanner. This can take about half a minute/);
+    act(() =>
+      scans[0].request.onProgress?.({ phase: 'scanning', fraction: 0.42 })
+    );
+    expect(screen.getByRole('status').textContent).toBe('Scanning.');
+    expect(document.title).toBe('42%, frame 1 - Dorkroom');
+    scans[0].finish(filmScan(600));
+    await said(/^Frame 1 is saved/);
+    expect(document.title).toBe(title);
+  });
+
+  it('keeps the roll on while a scan has no file', async () => {
+    const { scans, control } = await startRoll();
+    control.fail = new DOMException('no', 'NotAllowedError');
+    press('Scan frame 1');
+    scans[0].finish(filmScan(600));
+    await screen.findByRole('button', { name: 'Try saving frame 1 again' });
+    const toggle = screen.getByRole('switch', { name: 'Scan a whole roll' });
+    expect(toggle).toBeDisabled();
+    expect(screen.getByText('Save frame 1 first.')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Frame 1 Not saved/ })
+    ).toBeInTheDocument();
+    expect(screen.getByText(/^1 not saved\./)).toBeInTheDocument();
+  });
+
+  it('says where the frame number came from after a reload', async () => {
+    const blank = { film: '', camera: '', iso: '', date: '', notes: '' };
+    localStorage.setItem(
+      SCAN_ROLL_STORAGE_KEY,
+      JSON.stringify({ card: blank, typed: blank, nextFrame: 8 })
+    );
+    await startRoll(8);
+    expect(
+      screen.getByText(/^Frame 8 follows on from your last visit/)
+    ).toBeInTheDocument();
+    press('Start at frame 1');
+    expect(screen.getByRole('button', { name: 'Scan frame 1' })).toHaveFocus();
+    expect(screen.queryByText(/follows on from/)).toBeNull();
   });
 });

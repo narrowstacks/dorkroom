@@ -6,13 +6,19 @@ const CARD = { film: 'HP5', camera: '', iso: '', date: '', notes: '' };
 
 /** As loose as a file from anywhere. */
 interface ExportedRoll {
+  name?: string;
   cameraId?: string;
   cameraName?: string;
   filmStockName?: string;
   iso?: number;
   shots: Partial<
     Record<
-      'frameNumber' | 'aperture' | 'lensId' | 'lensName',
+      | 'frameNumber'
+      | 'aperture'
+      | 'shutterSpeed'
+      | 'takenAt'
+      | 'lensId'
+      | 'lensName',
       string | number
     > & { location: { latitude: number; longitude: number } }
   >[];
@@ -88,6 +94,48 @@ describe('readFilmLog', () => {
     expect(roll.frames[0].focalLength).toBeUndefined();
   });
 
+  it('leaves out values that no camera or calendar has', () => {
+    const [roll] =
+      readFilmLog(
+        exported({
+          shots: [
+            { frameNumber: 1, shutterSpeed: 1e-12, aperture: 1e9 },
+            { frameNumber: 2, takenAt: '+012345-01-01T00:00:00Z' },
+            { frameNumber: 3, takenAt: '2026-02-30T10:00:00Z' },
+            { frameNumber: 4, shutterSpeed: 7200, aperture: 256 },
+          ],
+        })
+      ) ?? [];
+    const [one, two, three, four] = roll.frames;
+    expect(one).toEqual({ number: 1 });
+    expect(two.takenAt).toBeUndefined();
+    expect(three.takenAt).toBeUndefined();
+    expect(four).toMatchObject({ shutterSeconds: 7200, aperture: 256 });
+  });
+
+  it.each(['2026-13-01T10:00:00+00:00', '2026-02-30T10:00:00+00:00'])(
+    'leaves out %s from a CSV roll',
+    (time) => {
+      const csv = CSV.replace('2026-11-13T15:04:05-08:00', time);
+      const [roll] = readFilmLog(csv) ?? [];
+      expect(roll.frames[1].takenAt).toBeUndefined();
+      expect(roll.date).toBeUndefined();
+    }
+  );
+
+  it('does not take the name of a roll for its film', () => {
+    const [roll] =
+      readFilmLog(exported({ name: 'Grandma in Oslo', shots: [] })) ?? [];
+    expect(roll.label).toBe('Grandma in Oslo');
+    expect(roll.film).toBeUndefined();
+  });
+
+  it('turns down a CSV field too long to match', () => {
+    const notes = `"${'a'.repeat(9_000_000)}"`;
+    const csv = `Frame,Taken at (local ISO 8601),Shutter (s),Notes\r\n1,,0.008,${notes}`;
+    expect(readFilmLog(csv)).toBeNull();
+  });
+
   it.each(['', 'hello', '{', '{"app":"other"}', 'a,b\r\n1,2'])(
     'turns down %j',
     (source) => expect(readFilmLog(source)).toBeNull()
@@ -100,7 +148,9 @@ describe('framePhotoTags', () => {
     framePhotoTags({
       roll: { ...CARD, notes: 'Roll note.', date: '2026-11-01' },
       number,
-      log,
+      logged: {
+        frame: log?.frames.find((frame) => frame.number === number),
+      },
       includeLocation,
       scannedAt: new Date(2027, 0, 2, 3, 4, 5),
     });
@@ -133,6 +183,7 @@ describe('frameFileStem', () => {
     ['', 12, 'roll_frame-12'],
     ['../a\\b: "c"?', 100, 'a-b-c_frame-100'],
     ['フジ 400', 0, 'フジ-400_frame-00'],
+    ['\u00adPor\u202etra\u0007', 1, 'Portra_frame-01'],
   ])('names %j frame %d', (film, number, stem) =>
     expect(frameFileStem(film, number)).toBe(stem)
   );

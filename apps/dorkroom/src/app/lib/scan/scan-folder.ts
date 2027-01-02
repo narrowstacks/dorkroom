@@ -88,19 +88,39 @@ export async function pickScanFolder(): Promise<ScanFolder | null> {
   }
 }
 
-/** `stem.tif`, or the first of `stem-2.tif`, `stem-3.tif` that is free. */
-async function freeName(folder: DirectoryLike, stem: string) {
+/**
+ * Makes `stem.tif`, or the first of `stem-2.tif`, `stem-3.tif` that is free.
+ * The browser cannot ask for a file only if it is new, so one that turns out
+ * to have something in it was made by another program a moment ago: it is left
+ * alone, and the next name is tried.
+ */
+async function createFile(folder: DirectoryLike, stem: string) {
   for (let n = 1; ; n++) {
     const fileName = n === 1 ? `${stem}.tif` : `${stem}-${n}.tif`;
     try {
       // eslint-disable-next-line react-doctor/async-await-in-loop -- each name is tried only when the one before is taken
       await folder.getFileHandle(fileName);
     } catch (cause) {
-      if (isNamed(cause, 'NotFoundError')) return fileName;
-      // A folder holds that name: taken as well. Anything else is trouble.
-      if (!isNamed(cause, 'TypeMismatchError')) throw cause;
+      if (isNamed(cause, 'NotFoundError')) {
+        const handle = await folder.getFileHandle(fileName, { create: true });
+        if ((await handle.getFile()).size === 0) return { fileName, handle };
+      } else if (!isNamed(cause, 'TypeMismatchError')) {
+        // A folder with that name makes it taken. Anything else is trouble.
+        throw cause;
+      }
     }
   }
+}
+
+/**
+ * Lets one tab at a time choose a name and write to it. Two tabs could
+ * otherwise find the same name free, and the last to finish would win.
+ * Browsers without locks carry on without: the name is still checked.
+ */
+function oneAtATime<T>(task: () => Promise<T>): Promise<T> {
+  // Older browsers have none, whatever the types say.
+  const locks: LockManager | null | undefined = navigator.locks;
+  return locks ? locks.request('dorkroom-scan-save', task) : task();
 }
 
 const sameBytes = (a: Uint8Array, b: Uint8Array) =>
@@ -134,15 +154,23 @@ export function scanFolder(folder: DirectoryLike): ScanFolder {
   const self: ScanFolder = {
     name: folder.name,
     async save(stem, firstHeader, pixels) {
-      const fileName = await freeName(folder, stem);
-      const handle = await folder.getFileHandle(fileName, { create: true });
-      try {
-        await writeScan(handle, firstHeader, pixels);
-      } catch (cause) {
-        // Only the empty file made a moment ago is taken away.
-        await folder.removeEntry(fileName).catch(() => {});
-        throw cause;
-      }
+      const { fileName, handle } = await oneAtATime(async () => {
+        const created = await createFile(folder, stem);
+        try {
+          await writeScan(created.handle, firstHeader, pixels);
+        } catch (cause) {
+          // Only the file made a moment ago is taken away, and only while it
+          // is still empty: content arrives all at once, at the end.
+          const isOurs = await created.handle.getFile().then(
+            ({ size }) => size === 0,
+            () => false
+          );
+          if (isOurs)
+            await folder.removeEntry(created.fileName).catch(() => {});
+          throw cause;
+        }
+        return created;
+      });
 
       let header = firstHeader;
       const pixelBytes =

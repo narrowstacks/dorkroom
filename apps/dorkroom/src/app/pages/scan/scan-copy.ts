@@ -1,16 +1,8 @@
-import { formatAperture, formatShutterSpeed } from '@dorkroom/logic';
-import type { LogFrame } from '../../lib/scan/film-log';
 import type {
   DustReport,
   ScanPhase,
   ScanProgress,
 } from '../../lib/scanner/types';
-import type {
-  FrameState,
-  RollFrame,
-  RollNotice,
-  RollProblem,
-} from './roll-session';
 import type { ScanJob, ScanProblem } from './scan-session';
 
 /** A 35mm frame, in inches. */
@@ -181,79 +173,4 @@ export function describeDust({
   return repaired === 0
     ? 'The infrared pass found no dust to remove.'
     : 'Dust and scratches that the infrared pass found were removed.';
-}
-
-export const FRAME_STATES = {
-  saved: 'Saved',
-  downloaded: 'Downloaded',
-  unsaved: 'Not saved',
-  skipped: 'Skipped',
-} satisfies Record<FrameState, string>;
-
-/** What happened to a frame, and its file. */
-export function describeFrame({ state, fileName, bytes }: RollFrame): string {
-  switch (state) {
-    case 'saved':
-      return `Saved as ${fileName}, ${formatFileSize(bytes)}.`;
-    case 'downloaded':
-      return `Sent to your downloads as ${fileName}, ${formatFileSize(bytes)}.`;
-    case 'unsaved':
-      return 'Not saved yet. The scan is still in this tab.';
-    case 'skipped':
-      return 'Skipped. There is no scan of this frame.';
-  }
-}
-
-const KEPT = 'The scan is safe in this tab until you close it.';
-
-export const ROLL_PROBLEMS = {
-  'save-denied': `The browser no longer lets this page write to the folder. ${KEPT} Choose the folder again to save it.`,
-  'save-full': `The disk is full. ${KEPT} Free some space, then save it again, or choose a folder on another disk.`,
-  'save-gone': `The folder is no longer there. ${KEPT} Choose another folder to save it.`,
-  save: `The file could not be written. ${KEPT} Save it again, or choose another folder.`,
-  folder:
-    'That folder could not be opened. Choose another one, such as a new folder inside Pictures.',
-  read: 'The saved file could not be read back. It may have been moved, renamed or changed since. You can scan the frame again.',
-  rewrite:
-    'A saved file could not be updated. It may have been moved, renamed or changed since. Its scan was left as it was.',
-  log: 'This is not a film log from the Dorkroom app. In the app, export the film log as JSON or a roll as CSV, then open that file here.',
-  'number-taken': 'Another frame has that number already. Choose a free one.',
-} satisfies Record<RollProblem, string>;
-
-const frames = (count: number) =>
-  `${count} ${count === 1 ? 'frame' : 'frames'}`;
-
-/** What the last step did. */
-export function describeNotice(notice: RollNotice): string {
-  switch (notice.kind) {
-    case 'saved':
-      return `Frame ${notice.number} is saved as ${notice.fileName}.`;
-    case 'downloaded':
-      return `Frame ${notice.number} went to your downloads as ${notice.fileName}.`;
-    case 'skipped':
-      return `Frame ${notice.number} is skipped.`;
-    case 'renumbered':
-      if (!notice.fileName) return `This is now frame ${notice.number}.`;
-      return notice.renamed
-        ? `This is now frame ${notice.number}, in ${notice.fileName}.`
-        : `This is now frame ${notice.number} in the list. The earlier file keeps its old name.`;
-    case 'rewritten':
-      return `The details are now in ${notice.count} saved ${notice.count === 1 ? 'file' : 'files'}.`;
-    case 'log':
-      return `The film log is open, with ${frames(notice.frames)}.`;
-  }
-}
-
-/** `f/8, 1/125, 50mm f/1.8`: what the film log has for a frame. */
-export function describeLogFrame(frame: LogFrame | undefined): string {
-  if (!frame) return 'This frame is not in the film log.';
-  const facts = [
-    frame.aperture && formatAperture(frame.aperture),
-    frame.shutterSeconds && formatShutterSpeed(frame.shutterSeconds),
-    frame.lens,
-    frame.takenAt?.local.slice(0, 16).replace('T', ' '),
-  ].filter(Boolean);
-  return facts.length > 0
-    ? `Film log: ${facts.join(', ')}.`
-    : 'The film log lists this frame without exposure details.';
 }

@@ -189,6 +189,15 @@ describe('photo tags', () => {
     expect(exif?.get(33_434)?.[0]).toBeCloseTo(stored, 6);
   });
 
+  it('writes no control characters', () => {
+    const { tags, exif } = read({
+      cameraModel: 'FM2\0\u009b',
+      lens: '50\u00admm\u001b[31m\nf/1.8',
+    });
+    expect(text(tags.get(272))).toBe('FM2\0');
+    expect(text(exif?.get(42_036))).toBe('50mm [31m f/1.8\0');
+  });
+
   it('keeps other scripts whole in the comment', () => {
     const { tags, exif } = read({ caption: '東京' });
     expect(text(tags.get(270))).toBe('??. Scan\0');

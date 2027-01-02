@@ -1,53 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
-import { type DirectoryLike, scanFolder } from '../scan-folder';
-
-const missing = () => new DOMException('missing', 'NotFoundError');
-
-/** The few parts of a browser's folder that saving uses. A file's content
- *  changes only when its writer closes, as in Chrome. */
-function fakeDirectory() {
-  const files = new Map<string, Blob>();
-  const control = { failAfter: Number.POSITIVE_INFINITY };
-  const writes: number[] = [];
-  const handle = (name: string) => ({
-    getFile: async () => {
-      const file = files.get(name);
-      if (!file) throw missing();
-      return file;
-    },
-    createWritable: async () => {
-      const parts: BlobPart[] = [];
-      return {
-        write: async (part: Blob | ArrayBufferView<ArrayBuffer>) => {
-          if (parts.length >= control.failAfter) {
-            throw new DOMException('full', 'QuotaExceededError');
-          }
-          writes.push(part instanceof Blob ? part.size : part.byteLength);
-          parts.push(part);
-        },
-        close: async () => {
-          files.set(name, new Blob(parts));
-        },
-        abort: vi.fn(async () => {}),
-      };
-    },
-  });
-  const directory: DirectoryLike = {
-    name: 'Scans',
-    getFileHandle: async (name: string, options?: { create: boolean }) => {
-      if (!files.has(name)) {
-        if (!options?.create) throw missing();
-        files.set(name, new Blob());
-      }
-      return handle(name);
-    },
-    removeEntry: async (name: string) => {
-      files.delete(name);
-    },
-  };
-  const folder = scanFolder(directory);
-  return { files, control, writes, folder };
-}
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { scanFolder } from '../scan-folder';
+import { fakeDirectory } from './fake-directory';
 
 const HEADER = Uint8Array.of(1, 2, 3, 4);
 const PIXELS = Uint16Array.of(5, 6, 7);
@@ -55,7 +8,59 @@ const PIXELS = Uint16Array.of(5, 6, 7);
 const bytes = async (blob: Blob | undefined) =>
   blob && [...new Uint8Array(await blob.arrayBuffer())];
 
+/** Locks as browsers have them: each task waits for the one before. */
+function installLocks() {
+  let last: Promise<unknown> = Promise.resolve();
+  const request = vi.fn(<T>(_name: string, task: () => Promise<T>) => {
+    const run = last.then(task);
+    last = run.catch(() => {});
+    return run;
+  });
+  vi.stubGlobal(
+    'navigator',
+    Object.create(navigator, { locks: { value: { request } } })
+  );
+  return request;
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 describe('scanFolder', () => {
+  it('gives two tabs that save at once a name each', async () => {
+    const request = installLocks();
+    const { files, folder, directory } = fakeDirectory();
+    const saved = await Promise.all([
+      folder.save('a', HEADER, PIXELS),
+      scanFolder(directory).save('a', HEADER, Uint16Array.of(8)),
+    ]);
+    expect(saved.map(({ fileName }) => fileName)).toEqual(['a.tif', 'a-2.tif']);
+    expect([...files.values()].map(({ size }) => size)).toEqual([10, 6]);
+    expect(request).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves a file alone that another program made just then', async () => {
+    const { files, control, folder } = fakeDirectory();
+    control.onCreate = (name) => {
+      if (name === 'a.tif') files.set(name, new Blob(['mine']));
+    };
+    const saved = await folder.save('a', HEADER, PIXELS);
+    expect(saved.fileName).toBe('a-2.tif');
+    expect(await files.get('a.tif')?.text()).toBe('mine');
+  });
+
+  it('deletes only its own empty file when a save fails', async () => {
+    const { files, control, folder } = fakeDirectory();
+    control.failAfter = 1;
+    // Something else fills the file while this save is still writing.
+    control.onFail = () => {
+      files.set('a.tif', new Blob(['mine']));
+    };
+    await expect(folder.save('a', HEADER, PIXELS)).rejects.toThrow('full');
+    expect([...files.keys()]).toEqual(['a.tif']);
+  });
+
   it('writes header and samples, and never over another file', async () => {
     const { files, folder } = fakeDirectory();
     files.set('a.tif', new Blob(['mine']));

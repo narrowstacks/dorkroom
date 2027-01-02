@@ -1,4 +1,4 @@
-import type { LogRoll } from './film-log';
+import type { LogFrame } from './film-log';
 
 /** When a picture was taken, on the clock of the place it was taken. */
 export interface PhotoTime {
@@ -31,6 +31,38 @@ export interface PhotoTags {
   /** When the scanner read the frame. */
   scannedAt: PhotoTime;
   location?: PhotoLocation;
+}
+
+/** Control characters, which have no business in a name or a tag. */
+// oxlint-disable-next-line no-control-regex -- these are what it removes
+const CONTROLS = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g;
+
+/** Characters that show nothing but hide or reorder the text around them:
+ *  soft hyphen, zero-width characters and direction marks. */
+const INVISIBLE =
+  /[\u00ad\u061c\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g;
+
+/** Text on one line, with only what a reader would see. */
+export const plainText = (text: string) =>
+  text
+    .replace(CONTROLS, ' ')
+    .replace(INVISIBLE, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/** True for `2026-11-13` and false for `2026-02-30`, or a year that no
+ *  photograph is from. */
+export function isRealDate(date: string): boolean {
+  const match = /^(\d{4})-(\d\d)-(\d\d)$/.exec(date);
+  if (!match) return false;
+  const [year, month, day] = match.slice(1).map(Number);
+  const real = new Date(Date.UTC(year, month - 1, day));
+  return (
+    year >= 1820 &&
+    year <= 2100 &&
+    real.getUTCMonth() === month - 1 &&
+    real.getUTCDate() === day
+  );
 }
 
 const pad = (value: number) => String(value).padStart(2, '0');
@@ -86,7 +118,7 @@ const CAMERA_MAKERS = [
 
 /** A camera's name as the two fields files have for it. */
 export function splitCamera(camera: string, knownMaker?: string) {
-  const name = camera.trim();
+  const name = plainText(camera);
   const maker = [...(knownMaker ? [knownMaker] : []), ...CAMERA_MAKERS].find(
     (candidate) => name.toLowerCase().startsWith(`${candidate} `.toLowerCase())
   );
@@ -118,15 +150,20 @@ export function parseIso(text: string): number | undefined {
 /** Sentences from the parts that say something. */
 const sentences = (parts: readonly (string | undefined)[]) =>
   parts
-    .map((part) => part?.replace(/\s+/g, ' ').trim().replace(/\.+$/, ''))
+    .map((part) => part && plainText(part).replace(/\.+$/, ''))
     .filter(Boolean)
     .join('. ');
+
+/** What a film log says about one frame, and who made the camera. */
+export interface LoggedFrame {
+  frame?: LogFrame;
+  cameraMaker?: string;
+}
 
 interface TagSources {
   roll: RollDetails;
   number: number;
-  /** What the film log says about the roll and this frame. */
-  log: LogRoll | null;
+  logged: LoggedFrame | null;
   /** Write where the frame was taken. */
   includeLocation: boolean;
   scannedAt: Date;
@@ -136,12 +173,12 @@ interface TagSources {
 export function framePhotoTags({
   roll,
   number,
-  log,
+  logged,
   includeLocation,
   scannedAt,
 }: TagSources): PhotoTags {
-  const frame = log?.frames.find((entry) => entry.number === number);
-  const camera = splitCamera(roll.camera, log?.cameraMaker);
+  const frame = logged?.frame;
+  const camera = splitCamera(roll.camera, logged?.cameraMaker);
   return {
     caption: sentences([
       [roll.film.trim(), `frame ${number}`].filter(Boolean).join(', '),
@@ -158,7 +195,7 @@ export function framePhotoTags({
     iso: parseIso(roll.iso),
     takenAt:
       frame?.takenAt ??
-      (roll.date ? { local: `${roll.date}T00:00:00` } : undefined),
+      (isRealDate(roll.date) ? { local: `${roll.date}T00:00:00` } : undefined),
     scannedAt: photoTimeOf(scannedAt),
     location: includeLocation ? frame?.location : undefined,
   };
@@ -169,12 +206,12 @@ const UNSAFE_IN_NAMES = /[\s\\/:*?"<>|%~#\u0000-\u001f]+/g;
 
 /** `Portra-400_frame-07`: what a frame's file is called, before `.tif`. */
 export function frameFileStem(film: string, number: number): string {
-  const name = film
-    .normalize('NFC')
+  const name = Array.from(plainText(film).normalize('NFC'))
+    .slice(0, 60)
+    .join('')
     .replace(UNSAFE_IN_NAMES, '-')
     .replace(/-{2,}/g, '-')
     .replace(/^[-.]+/, '')
-    .slice(0, 60)
     .replace(/[-.]+$/, '');
   return `${name || 'roll'}_frame-${pad(number)}`;
 }

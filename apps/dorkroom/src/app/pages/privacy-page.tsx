@@ -122,6 +122,7 @@ const NEVER_COLLECTED = [
   'Cookies. Dorkroom sets none, for analytics or anything else.',
   'Anything you type, in analytics: search terms, recipe names, notes, or print dimensions. See “What the page address holds” for the one place a search can show up.',
   'Your saved recipes, favorites, and presets. These live in your browser and are never uploaded.',
+  'Your scans, and what you note about a roll on the Dorkroom Scan page. The roll card (film, camera, ISO, date and notes) is kept in your browser. A film log you open there is read in the page and not kept, apart from what it fills in on the card. Locations from it go only into your own files, and only if you turn that on.',
   'IP addresses or device fingerprints stored against your activity.',
   'Any data sold, shared, or handed to advertisers. There are no ad networks here.',
 ];

@@ -1,5 +1,5 @@
 import { iccProfile, type ProfileCurve } from './icc-profile';
-import type { PhotoLocation, PhotoTags } from './photo-tags';
+import { type PhotoLocation, type PhotoTags, plainText } from './photo-tags';
 
 export interface TiffInfo {
   width: number;
@@ -65,7 +65,9 @@ const ASCII_STAND_INS = new Map([
 /** Text as the 7-bit ASCII that these tags allow, ending in a zero. */
 const asciiValues = (text: string) => [
   ...Array.from(
-    text.normalize('NFKD').replace(/[\u0300-\u036f\0]/g, ''),
+    plainText(text)
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, ''),
     (char) => ASCII_STAND_INS.get(char) ?? char
   )
     .join('')
