@@ -11,9 +11,8 @@ export interface EaselBladeReadings {
  * The blade readings in easel terms, as the "Blade Readings" card labels them.
  *
  * The calculation's left/top/bottom/right are sides of the image as previewed.
- * When the paper is actually portrait it lies turned 90° in the easel: the
- * image's top is at the left blade, its right at the top, its bottom at the
- * right and its left at the bottom. Orientation
+ * When the paper is actually portrait the easel sits rotated 90°, so its left
+ * and right blades take the top and bottom readings and vice versa. Orientation
  * comes from the calculated paper size, which also covers custom sizes entered
  * already landscape.
  */
@@ -33,8 +32,8 @@ export function getEaselBladeReadings(
     ? {
         left: calculation.topBladeReading,
         right: calculation.bottomBladeReading,
-        top: calculation.rightBladeReading,
-        bottom: calculation.leftBladeReading,
+        top: calculation.leftBladeReading,
+        bottom: calculation.rightBladeReading,
       }
     : {
         left: calculation.leftBladeReading,

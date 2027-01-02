@@ -123,8 +123,6 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 
 ### Fixed
 
-- **Blade readings match the print in Border.** With a horizontal offset, the left and right blade readings were swapped compared with the drawing. They now follow the print as drawn, and portrait paper that is smaller than its easel slot is corrected the same way. If you wrote down readings for a print like that, set them again. (#807)
-
 - **Calculator fields no longer guess at a typo.** Reciprocity does not use part of a time such as "1m30", "-30s" or "30s 30s", and shows the seconds of times over an hour. A dilution with no developer in it, such as 0+10, gives no mixing amounts, and Mat Cut refuses a negative reveal written as a decimal, as it did for a fraction.
 
 - **Photos and roll titles in the Film Log say what is wrong instead of showing nothing.** A photo that is no longer on the device says so, a photo that cannot be added tells you why it may have failed, and a roll with no name or film is called "Roll".

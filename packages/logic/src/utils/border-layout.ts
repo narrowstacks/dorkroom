@@ -325,15 +325,10 @@ export function computeBorderLayout(
   const spY = isNonStandardPaperSize
     ? (orientedPaper.h - effectiveSlot.height) / 2
     : 0;
-  // Shifts of the print from the easel's centre, towards its right and bottom
-  // edges. A positive horizontal offset widens the right border, so it moves the
-  // print left. Portrait paper lies turned in the easel with its right edge at
-  // the top (see getEaselBladeReadings), and the slot's far side is its left.
-  const turned = orientedPaper.w <= orientedPaper.h;
   const { blades, bladeWarning } = computeBladeData(
     printW,
     printH,
-    (turned ? -spX : spX) - offH,
+    spX + offH,
     spY + offV
   );
 
