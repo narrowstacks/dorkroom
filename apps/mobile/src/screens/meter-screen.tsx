@@ -19,7 +19,10 @@ import { CustomIsoSheet } from '@/components/meter/custom-iso-sheet';
 import { GlassPill } from '@/components/meter/glass-pill';
 import { MeterCaptureControls } from '@/components/meter/meter-capture-controls';
 import { MeterNextStep } from '@/components/meter/meter-next-step';
-import { MeterReadout } from '@/components/meter/meter-readout';
+import {
+  MeterReadout,
+  type ScrubField,
+} from '@/components/meter/meter-readout';
 import { MeterRollPill } from '@/components/meter/meter-roll-pill';
 import { MeterSettingsSheet } from '@/components/meter/meter-settings-sheet';
 import { MeterToast } from '@/components/meter/meter-toast';
@@ -38,6 +41,7 @@ import { ScrubOverlay } from '@/components/meter/scrub-overlay';
 import { SegmentedPill } from '@/components/meter/segmented-pill';
 import { useDragOffset } from '@/components/meter/use-drag-offset';
 import { useCalibration } from '@/hooks/use-calibration';
+import type { CameraAccess } from '@/hooks/use-camera-access';
 import { useCameraMeter } from '@/hooks/use-camera-meter';
 import { useHeaderClearance } from '@/hooks/use-header-clearance';
 import { useMeterCapture } from '@/hooks/use-meter-capture';
@@ -254,6 +258,36 @@ function MeterBottomControls({
   );
 }
 
+/** In place of the viewfinder while there is no camera to show. */
+function MeterUnavailable({ access }: { access: CameraAccess }) {
+  // First, so a phone without a back camera is not asked for access to one.
+  if (access.noCamera) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.text}>This device has no back camera.</Text>
+      </View>
+    );
+  }
+  if (!access.hasPermission) {
+    return (
+      <PermissionFallback
+        canRequest={access.canRequestPermission}
+        onRequest={access.requestPermission}
+      />
+    );
+  }
+  // The phone is still listing its cameras.
+  return <View style={styles.center} />;
+}
+
+/** A setting as measured: a solved value without a light reading is not one. */
+function measuredValue(
+  field: ScrubField,
+  ev: number | null
+): number | undefined {
+  return field.calculated && ev === null ? undefined : field.value;
+}
+
 // --- Main screen ---
 
 export function MeterScreen() {
@@ -393,24 +427,9 @@ export function MeterScreen() {
     onCustomIso
   );
 
-  // First, so a phone without a back camera is not asked for access to one.
-  if (access.noCamera) {
-    return (
-      <View style={styles.center}>
-        <Text style={styles.text}>This device has no back camera.</Text>
-      </View>
-    );
+  if (!access.device || !access.hasPermission) {
+    return <MeterUnavailable access={access} />;
   }
-  if (!access.hasPermission) {
-    return (
-      <PermissionFallback
-        canRequest={access.canRequestPermission}
-        onRequest={access.requestPermission}
-      />
-    );
-  }
-  // The phone is still listing its cameras.
-  if (!access.device) return <View style={styles.center} />;
 
   const isSpot = meteringMode === 'spot';
 
@@ -527,17 +546,8 @@ export function MeterScreen() {
           lean; capture state lives in useMeterCapture). */}
       <MeterCaptureControls
         capture={capture}
-        // A solved value without a light reading is not a measurement.
-        aperture={
-          fields.aperture.calculated && meter.ev === null
-            ? undefined
-            : fields.aperture.value
-        }
-        shutterSpeed={
-          fields.shutter.calculated && meter.ev === null
-            ? undefined
-            : fields.shutter.value
-        }
+        aperture={measuredValue(fields.aperture, meter.ev)}
+        shutterSpeed={measuredValue(fields.shutter, meter.ev)}
         iso={solver.iso}
         bottom={insets.bottom + TAB_BAR_CLEARANCE + SHUTTER_ABOVE_READOUT}
         showShutter={!scrub && linkFilmLog}
