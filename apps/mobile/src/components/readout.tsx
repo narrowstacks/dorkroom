@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { ScalingText } from '@/components/scaling-text';
 import { useRecordResult } from '@/hooks/use-record-result';
 import { formatReadoutSummary } from '@/lib/result-recorder';
 import type { RecordingToolId } from '@/lib/tools';
@@ -70,23 +71,23 @@ export function Readout({
         accessibilityLabel={`${label}, ${spoken}${spokenFacts}`}
         className="gap-1"
       >
-        <Text
+        <ScalingText
           maxFontSizeMultiplier={CAPTION_MAX_FONT_SCALE}
           className="text-xs font-semibold uppercase tracking-wide text-ink-60"
         >
           {label}
-        </Text>
+        </ScalingText>
         {value === null ? (
-          <Text
+          <ScalingText
             maxFontSizeMultiplier={VALUE_MAX_FONT_SCALE}
             className="text-ink-40"
             style={[readoutText, { fontSize: 54, fontWeight: '700' }]}
           >
             –
-          </Text>
+          </ScalingText>
         ) : (
           <View className="flex-row items-baseline gap-1">
-            <Text
+            <ScalingText
               adjustsFontSizeToFit
               maxFontSizeMultiplier={VALUE_MAX_FONT_SCALE}
               numberOfLines={1}
@@ -98,28 +99,28 @@ export function Readout({
               ]}
             >
               {value}
-            </Text>
+            </ScalingText>
             {unit ? (
-              <Text
+              <ScalingText
                 maxFontSizeMultiplier={VALUE_MAX_FONT_SCALE}
                 style={[readoutText, { fontSize: 20, color: hue }]}
               >
                 {unit}
-              </Text>
+              </ScalingText>
             ) : null}
           </View>
         )}
         {facts && facts.length > 0 ? (
           <View className="flex-row flex-wrap gap-x-3 gap-y-0.5">
             {facts.map((fact) => (
-              <Text
+              <ScalingText
                 key={fact}
                 maxFontSizeMultiplier={CAPTION_MAX_FONT_SCALE}
                 className="text-sm text-ink-60"
                 style={readoutText}
               >
                 {fact}
-              </Text>
+              </ScalingText>
             ))}
           </View>
         ) : null}

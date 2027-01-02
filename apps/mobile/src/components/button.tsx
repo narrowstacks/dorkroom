@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { ScalingText } from '@/components/scaling-text';
 import {
   useCommitStyle,
   usePhaseHue,
@@ -83,17 +84,20 @@ export function Button({
       {icon ? (
         <View className="shrink flex-row items-center justify-center gap-2">
           {icon}
-          <Text
+          <ScalingText
             className={buttonLabelClassName(variant, true)}
             style={labelStyle}
           >
             {label}
-          </Text>
+          </ScalingText>
         </View>
       ) : (
-        <Text className={buttonLabelClassName(variant)} style={labelStyle}>
+        <ScalingText
+          className={buttonLabelClassName(variant)}
+          style={labelStyle}
+        >
           {label}
-        </Text>
+        </ScalingText>
       )}
     </Pressable>
   );

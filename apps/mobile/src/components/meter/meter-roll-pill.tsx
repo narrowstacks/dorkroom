@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { BottomSheet } from '@/components/bottom-sheet';
 import { GlassPill } from '@/components/meter/glass-pill';
 import { METER_MAX_FONT_SCALE } from '@/components/meter/over-video';
 import { NeutralButton } from '@/components/neutral-button';
+import { ScalingText } from '@/components/scaling-text';
 import { useMeterRoll } from '@/hooks/use-meter-roll';
 import {
   frameCountDisplay,
@@ -30,13 +31,13 @@ export function MeterRollPill() {
       >
         <GlassPill style={styles.pill}>
           <SymbolView name="film.fill" size={15} tintColor="#ffffff" />
-          <Text
+          <ScalingText
             maxFontSizeMultiplier={METER_MAX_FONT_SCALE}
             style={styles.pillText}
             numberOfLines={1}
           >
             {label}
-          </Text>
+          </ScalingText>
           <SymbolView
             name="chevron.down"
             size={11}
@@ -53,9 +54,9 @@ export function MeterRollPill() {
         <View className="gap-2">
           {activeRolls.length === 0 ? (
             <>
-              <Text className="text-ink-60">
+              <ScalingText className="text-ink-60">
                 No roll in the camera. Start one to log shots from the meter.
-              </Text>
+              </ScalingText>
               <NeutralButton
                 onPress={() => {
                   setOpen(false);
@@ -79,13 +80,15 @@ export function MeterRollPill() {
                   className="rounded-xl border px-4 py-3"
                   style={selectableRowStyle(tint, selected)}
                 >
-                  <Text className="text-base text-white">{rollLabel(r)}</Text>
-                  <Text className="text-sm text-ink-50">
+                  <ScalingText className="text-base text-white">
+                    {rollLabel(r)}
+                  </ScalingText>
+                  <ScalingText className="text-sm text-ink-50">
                     {joinFacts([
                       r.filmStockName ?? 'No film',
                       frameCountDisplay(r.shots.length),
                     ])}
-                  </Text>
+                  </ScalingText>
                 </Pressable>
               );
             })

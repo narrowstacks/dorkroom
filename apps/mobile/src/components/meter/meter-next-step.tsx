@@ -1,7 +1,8 @@
 import { SymbolView } from 'expo-symbols';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 import { GlassPill } from '@/components/meter/glass-pill';
 import { METER_MAX_FONT_SCALE } from '@/components/meter/over-video';
+import { ScalingText } from '@/components/scaling-text';
 
 /** The Meter's other small pills (gear, roll) are 44 or more. */
 const NEXT_STEP_MIN_HEIGHT = 44;
@@ -39,14 +40,14 @@ export function MeterNextStep({
     >
       <GlassPill style={styles.pill}>
         <SymbolView name="hourglass" size={16} tintColor="#ffffff" />
-        <Text
+        <ScalingText
           maxFontSizeMultiplier={METER_MAX_FONT_SCALE}
           numberOfLines={1}
           ellipsizeMode="tail"
           style={styles.label}
         >
           {label}
-        </Text>
+        </ScalingText>
       </GlassPill>
     </Pressable>
   );

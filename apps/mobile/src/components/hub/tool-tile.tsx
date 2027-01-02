@@ -1,6 +1,7 @@
 import { Link, router } from 'expo-router';
 import { Star } from 'lucide-react-native';
-import { AccessibilityInfo, Pressable, Text, View } from 'react-native';
+import { AccessibilityInfo, Pressable, View } from 'react-native';
+import { ScalingText } from '@/components/scaling-text';
 import { Surface } from '@/components/surface';
 import { ToolIcon } from '@/components/tool-icon';
 import { toHref } from '@/lib/href';
@@ -111,12 +112,12 @@ export function ToolTile({
                 // sizes (the wide tile's text runs to the right edge).
                 style={{ paddingRight: textClearance }}
               >
-                <Text className="text-left text-base font-semibold text-white">
+                <ScalingText className="text-left text-base font-semibold text-white">
                   {tool.label}
-                </Text>
-                <Text className="text-left text-sm text-ink-60">
+                </ScalingText>
+                <ScalingText className="text-left text-sm text-ink-60">
                   {secondary}
-                </Text>
+                </ScalingText>
               </View>
               {favorite ? (
                 <View

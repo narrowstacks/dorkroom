@@ -89,6 +89,8 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 
 ### Fixed
 
+- **Changing the text size while the app is open keeps text whole.** Values on the Meter no longer go blank, and tool tiles and buttons on Shoot, Develop and Print are no longer clipped until you reopen the app. (#761)
+
 - **The recipe list reads out the dilution.** VoiceOver now says it after the developer, so two recipes that differ only by dilution no longer sound the same. (#787)
 
 - **The Volume Mixer says stock for powder developers.** Under a D-76 1+1 mix it now reads "1 part stock + 1 part water" instead of calling the stock solution concentrate. (#786)
