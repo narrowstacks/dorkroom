@@ -24,14 +24,18 @@ appId: art.dorkroom.mobile
       - tapOn:
           text: 'Close|Cancel'
           optional: true
-      - runFlow:
-          when:
+      # The sheet arrives blank and then shrinks, so pull it down until it goes.
+      - repeat:
+          times: 4
+          while:
             notVisible: 'Backup ready, .*'
           commands:
             - swipe:
-                start: 50%, 55%
+                start: 50%, 62%
                 end: 50%, 98%
                 duration: 300
+            - waitForAnimationToEnd:
+                timeout: 3000
 - extendedWaitUntil:
     visible: 'Backup ready, .*'
     timeout: 15000

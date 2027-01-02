@@ -86,6 +86,8 @@ appId: art.dorkroom.mobile
 - tapOn: 'Start'
 - tapOn:
     text: 'Allow'
+    # A second tap would land on the button behind the prompt.
+    retryTapIfNoChange: false
     optional: true
 - waitForAnimationToEnd
 - takeScreenshot: store-2-timer
