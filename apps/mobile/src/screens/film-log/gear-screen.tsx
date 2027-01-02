@@ -4,6 +4,7 @@ import { Button } from '@/components/button';
 import { CameraForm } from '@/components/film-log/camera-form';
 import { LensForm } from '@/components/film-log/lens-form';
 import { InsetGroup } from '@/components/inset-group';
+import { RowChevron } from '@/components/row-chevron';
 import { Screen } from '@/components/screen';
 import { SectionLabel } from '@/components/section-label';
 import { useCameras, useCustomMounts, useLenses } from '@/hooks/use-film-log';
@@ -49,7 +50,7 @@ export function GearScreen() {
                       {cameraDetailLine(camera, customMounts)}
                     </Text>
                   </View>
-                  <Text className="text-ink-30">›</Text>
+                  <RowChevron />
                 </Pressable>
               );
             })
@@ -83,7 +84,7 @@ export function GearScreen() {
                       {lensDetailLine(lens, cameras, customMounts)}
                     </Text>
                   </View>
-                  <Text className="text-ink-30">›</Text>
+                  <RowChevron />
                 </Pressable>
               );
             })

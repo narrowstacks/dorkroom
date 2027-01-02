@@ -37,7 +37,7 @@ const read = (...parts: string[]) =>
 // without a deliberate test change: id, label, icon, canonical route.
 const EXPECTED_TOOLS = [
   ['meter', 'Meter', 'sun-medium', '/shoot/meter'],
-  ['film-log', 'Film Log', 'film', '/shoot/film-log'],
+  ['film-log', 'Film Log', 'book-open', '/shoot/film-log'],
   ['reciprocity', 'Reciprocity', 'timer', '/shoot/reciprocity'],
   ['camera-exposure', 'Camera Exposure', 'aperture', '/shoot/camera-exposure'],
   ['lens', 'Lenses', 'focus', '/shoot/lens'],

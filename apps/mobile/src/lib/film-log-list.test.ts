@@ -123,13 +123,11 @@ describe('filmLogCaption', () => {
 });
 
 describe('firstRollHint', () => {
-  it('says to add a camera first when there is none, since a roll needs one', () => {
-    expect(firstRollHint(0)).toBe(
-      'Add your cameras and lenses first, in the More menu.'
-    );
+  it('says nothing with no camera, since New roll asks for one', () => {
+    expect(firstRollHint(0)).toBeNull();
   });
 
-  it('only says where they live once there is a camera', () => {
+  it('says where they live once there is a camera', () => {
     expect(firstRollHint(2)).toBe(
       'Your cameras and lenses are in the More menu.'
     );

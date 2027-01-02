@@ -1,6 +1,7 @@
 import type { ViewStyle } from 'react-native';
 import type { Phase } from '@/lib/tools';
 import { ACCENT, PHASE_ACCENT } from '@/theme/accents';
+import { GLOW_ELLIPSE, GLOW_END } from '@/theme/glow-ellipse';
 import { SAFELIGHT } from '@/theme/safelight';
 import { withAlpha } from '@/theme/with-alpha';
 
@@ -8,7 +9,6 @@ import { withAlpha } from '@/theme/with-alpha';
 export const BACKDROP_COLOR = '#070708';
 /** The glow on Home and Settings, which belong to no phase. */
 const NEUTRAL_GLOW = '#ffffff';
-const GLOW_OPACITY = 0.12;
 
 /**
  * The screen backdrop as a style: near-black with one radial glow at the top
@@ -20,8 +20,7 @@ const GLOW_OPACITY = 0.12;
  * (see `Screen`), and a backdrop view in front of it, or a wrapper around it,
  * stops that. A scroll view's own background does not scroll.
  *
- * The ellipse is the old SVG glow's geometry (`cx 50% cy -10% r 75%` in the
- * view's bounding box, fading out by 55% of the radius).
+ * The ellipse is in `glow-ellipse.ts`, with its own numbers on Android.
  */
 export function backdropStyle(
   phase: Phase | null,
@@ -29,10 +28,11 @@ export function backdropStyle(
 ): ViewStyle {
   if (safelightOn) return { backgroundColor: SAFELIGHT.background };
   const glow = phase === null ? NEUTRAL_GLOW : ACCENT[PHASE_ACCENT[phase]];
+  const { radiusX, radiusY, centerY, opacity } = GLOW_ELLIPSE;
   return {
     backgroundColor: BACKDROP_COLOR,
     // CSS syntax: the ellipse's two radii, then its centre. React Native
     // drops an ellipse given only one radius, without a word.
-    experimental_backgroundImage: `radial-gradient(ellipse 75% 75% at 50% -10%, ${withAlpha(glow, GLOW_OPACITY)} 0%, ${withAlpha(glow, 0)} 55%)`,
+    experimental_backgroundImage: `radial-gradient(ellipse ${radiusX}% ${radiusY}% at 50% ${centerY}%, ${withAlpha(glow, opacity)} 0%, ${withAlpha(glow, 0)} ${GLOW_END}%)`,
   };
 }

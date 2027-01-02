@@ -1,8 +1,7 @@
-import Slider from '@react-native-community/slider';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { AppSlider } from '@/components/app-slider';
 import { AppSymbol } from '@/components/app-symbol';
-import { TOUCH_TARGET } from '@/theme/touch-target';
 import { usePhaseHue } from '@/theme/use-phase-accent';
 import {
   type AdjustmentSpec,
@@ -49,8 +48,8 @@ export function AdjustmentSlider({
   return (
     <View className={className}>
       <View className="flex-row items-center gap-2">
-        <Slider
-          style={{ flex: 1, height: TOUCH_TARGET }}
+        <AppSlider
+          grow
           minimumValue={spec.min}
           maximumValue={spec.max}
           step={spec.step}
@@ -64,21 +63,22 @@ export function AdjustmentSlider({
             onCommit(v);
           }}
           minimumTrackTintColor={hue}
-          maximumTrackTintColor="rgba(255,255,255,0.2)"
-          thumbTintColor="#f5f5f4"
           accessibilityLabel={spec.label}
           accessibilityValue={{ text: readout }}
           accessibilityHint={`Slide toward ${spec.ends[0]} or ${spec.ends[1]}`}
         />
-        <Text
-          maxFontSizeMultiplier={CHROME_TEXT_SCALE}
-          className="min-w-16 text-right text-base font-semibold text-white"
-          style={{ fontVariant: ['tabular-nums'] }}
-          importantForAccessibility="no"
-          accessibilityElementsHidden
-        >
-          {readout}
-        </Text>
+        {/* The minimum width is on a view: see `OptionRow`. */}
+        <View className="min-w-16">
+          <Text
+            maxFontSizeMultiplier={CHROME_TEXT_SCALE}
+            className="text-right text-base font-semibold text-white"
+            style={{ fontVariant: ['tabular-nums'] }}
+            importantForAccessibility="no"
+            accessibilityElementsHidden
+          >
+            {readout}
+          </Text>
+        </View>
         <Pressable
           onPress={onReset}
           disabled={atDefault}

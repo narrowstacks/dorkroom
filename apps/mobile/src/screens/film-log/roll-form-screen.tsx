@@ -3,12 +3,12 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, Keyboard, Pressable, Text, View } from 'react-native';
 import { CommitButton } from '@/components/commit-button';
+import { CameraForm } from '@/components/film-log/camera-form';
 import { CustomFilmForm } from '@/components/film-log/custom-film-form';
 import { FilmStockPicker } from '@/components/film-log/film-stock-picker';
 import { resolveFilmStockName } from '@/components/film-log/film-stock-picker-logic';
 import { SelectField } from '@/components/film-log/select-field';
 import { LabeledTextField } from '@/components/labeled-text-field';
-import { NeutralButton } from '@/components/neutral-button';
 import { Screen } from '@/components/screen';
 import { SegmentedControl } from '@/components/segmented-control';
 import { Surface } from '@/components/surface';
@@ -27,9 +27,38 @@ import { rollFormStatusPatch } from '@/lib/roll-lifecycle';
 import type { FilmStock } from '@/schemas/film-log.schema';
 import { usePhaseHue } from '@/theme/use-phase-accent';
 
+/** A roll needs a camera. With none saved, this adds the first one in place;
+ * the roll form takes over as soon as it is saved. */
+function FirstCamera() {
+  const [adding, setAdding] = useState(false);
+  return (
+    <Screen>
+      <Surface>
+        <Text className="text-base text-white">
+          Which camera is the roll in? Add it once, and it is there for every
+          roll after this.
+        </Text>
+      </Surface>
+      <CommitButton label="Add a camera" onPress={() => setAdding(true)} />
+      {adding ? <CameraForm visible onClose={() => setAdding(false)} /> : null}
+    </Screen>
+  );
+}
+
 export function RollFormScreen() {
-  const hue = usePhaseHue();
   const { rollId } = useLocalSearchParams<{ rollId?: string }>();
+  const existing = useRoll(rollId);
+  const cameras = useCameras();
+  // Two components, so the form's fields start from the camera just added.
+  return cameras.length === 0 && !existing ? (
+    <FirstCamera />
+  ) : (
+    <RollForm rollId={rollId} />
+  );
+}
+
+function RollForm({ rollId }: { rollId: string | undefined }) {
+  const hue = usePhaseHue();
   const existing = useRoll(rollId);
   const cameras = useCameras();
   const {
@@ -121,22 +150,6 @@ export function RollFormScreen() {
     Keyboard.dismiss();
     router.back();
   };
-
-  if (cameras.length === 0 && !existing) {
-    return (
-      <Screen>
-        <Surface className="gap-3">
-          <Text className="text-base text-white">
-            Add a camera before starting a roll.
-          </Text>
-          <NeutralButton
-            onPress={() => router.replace('/shoot/film-log/gear')}
-            label="Go to Cameras & lenses"
-          />
-        </Surface>
-      </Screen>
-    );
-  }
 
   return (
     <Screen>

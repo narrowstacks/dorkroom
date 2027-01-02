@@ -28,7 +28,11 @@ export const SYMBOLS = {
     glyph: 0xe3e8,
     quarterTurn: true,
   },
+  'arrow.up.right.square': { md: 'open_in_new', glyph: 0xe89e },
   'arrow.uturn.backward': { md: 'undo', glyph: 0xe166 },
+  // The film log and its rolls: a log book, never a film strip.
+  book: { md: 'menu_book', glyph: 0xea19 },
+  'book.fill': { md: 'menu_book', glyph: 0xea19 },
   camera: { md: 'photo_camera', glyph: 0xe412 },
   'camera.metering.center.weighted': { md: 'center_focus_weak', glyph: 0xe3b5 },
   checkmark: { md: 'check', glyph: 0xe5ca },
@@ -44,8 +48,6 @@ export const SYMBOLS = {
   ellipsis: { md: 'more_vert', glyph: 0xe5d4 },
   eyedropper: { md: 'colorize', glyph: 0xe3b8 },
   'eyedropper.halffull': { md: 'colorize', glyph: 0xe3b8 },
-  film: { md: 'camera_roll', glyph: 0xe3b3 },
-  'film.fill': { md: 'camera_roll', glyph: 0xe3b3 },
   flask: { md: 'science', glyph: 0xea4b },
   // Apple's icon name, written as the string it is.
   ['gearshape']: { md: 'settings', glyph: 0xe8b8 },

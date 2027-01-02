@@ -14,7 +14,7 @@ const lucide = dirname(
 /** Drawable name to Lucide icon. The tools use the icons of `tool-icon.tsx`. */
 const ICONS = {
   dorkroom_tool_meter: 'sun-medium',
-  dorkroom_tool_film_log: 'film',
+  dorkroom_tool_film_log: 'book-open',
   dorkroom_tool_reciprocity: 'timer',
   dorkroom_tool_camera_exposure: 'aperture',
   dorkroom_tool_lens: 'focus',

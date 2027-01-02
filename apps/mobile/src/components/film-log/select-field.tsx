@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { BottomSheet } from '@/components/bottom-sheet';
+import { PickerChevron } from '@/components/picker-chevron';
 import { selectableRowStyle, useSelectionTint } from '@/theme/use-phase-accent';
 
 export interface SelectOption<T extends string | number> {
@@ -46,7 +47,7 @@ export function SelectField<T extends string | number>({
         >
           {selected?.label ?? placeholder}
         </Text>
-        <Text className="text-ink-70">▾</Text>
+        <PickerChevron />
       </Pressable>
 
       <BottomSheet visible={open} title={label} onClose={() => setOpen(false)}>

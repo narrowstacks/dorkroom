@@ -12,6 +12,17 @@ design with Material habits. Nothing here has a light mode either.
   `SymbolView`, which draws nothing on Android for an SF name. A new symbol needs
   its Material name and glyph code there; `symbols.test.ts` checks the code
   against the installed `expo-symbols`.
+- Arrows are `RowChevron`, `PickerChevron` or an `AppSymbol`, never a text glyph
+  such as `›`. The film log is an open book (`book`) on both systems, in widgets,
+  tiles and controls too; never a film strip or canister.
+- Gradients: a negative position is rejected and the gradient falls back to the
+  middle of the view. The backdrop has its own ellipse in
+  `glow-ellipse.android.ts`.
+- A minimum width goes on a `View` around a `Text`, not on the `Text`. A first
+  layout at width 0 measures the text one letter to a line, and Yoga can keep
+  that height when the final width equals the minimum.
+- Sliders: always `AppSlider`. `SeekBar` pads its track by 16dp and multiplies
+  the track tint into an already faint drawable (`slider-look.android.ts`).
 - Insets: content is edge to edge and nothing is inset for you. A transparent
   header does not push content down, so `Screen` and `TabBarScrollView` start
   below it. Each tab has its own `TabFrame`, which holds the running timer bar

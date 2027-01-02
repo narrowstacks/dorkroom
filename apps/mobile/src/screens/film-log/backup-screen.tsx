@@ -9,7 +9,7 @@ import { Screen } from '@/components/screen';
 import { ToggleRow } from '@/components/toggle-row';
 import { useCameras, useLenses } from '@/hooks/use-film-log';
 import { useFilmLogBackup } from '@/hooks/use-film-log-backup';
-import { formatBytes } from '@/lib/backup/backup-text';
+import { backupDoneText, formatBytes } from '@/lib/backup/backup-text';
 import { canSaveToFolder } from '@/lib/backup/device';
 
 /**
@@ -24,6 +24,9 @@ export function BackupScreen() {
   const lenses = useLenses();
   const [includePhotos, setIncludePhotos] = useState(true);
   const frames = rolls.reduce((sum, roll) => sum + roll.shots.length, 0);
+  const gear = cameras.length + lenses.length;
+  // Still allowed: favorites and timer presets may be worth keeping.
+  const empty = rolls.length + gear === 0;
   const hasPhotos = photos !== undefined && photos.count > 0;
 
   return (
@@ -39,11 +42,7 @@ export function BackupScreen() {
       >
         <InsetRow key="rolls" label="Rolls" value={String(rolls.length)} />
         <InsetRow key="frames" label="Frames" value={String(frames)} />
-        <InsetRow
-          key="gear"
-          label="Cameras and lenses"
-          value={String(cameras.length + lenses.length)}
-        />
+        <InsetRow key="gear" label="Cameras and lenses" value={String(gear)} />
         <InsetRow
           key="photos"
           label="Photos"
@@ -76,27 +75,33 @@ export function BackupScreen() {
         />
       ) : step.kind === 'done' ? (
         <View className="gap-3">
-          <StatusMessage
-            text={`Backup ready, ${formatBytes(step.file.bytes)}. Save it somewhere before you leave this screen.`}
-          />
-          <Button
-            variant="commit"
-            label="Share backup"
-            onPress={() => void share(step.file)}
-          />
+          <StatusMessage text={backupDoneText(step.file.bytes, step.saved)} />
           {canSaveToFolder ? (
             <Button
-              label="Save to a folder"
+              variant={step.saved ? 'secondary' : 'commit'}
+              label={step.saved ? 'Save to another folder' : 'Save to a folder'}
               onPress={() => void save(step.file)}
             />
           ) : null}
+          <Button
+            variant={canSaveToFolder ? 'secondary' : 'commit'}
+            label="Share backup"
+            onPress={() => void share(step.file)}
+          />
         </View>
       ) : (
-        <Button
-          variant="commit"
-          label="Back up"
-          onPress={() => void start(includePhotos)}
-        />
+        <View className="gap-3">
+          {empty ? (
+            <Text className="px-1 text-base text-ink-80">
+              There is nothing in your film log yet.
+            </Text>
+          ) : null}
+          <Button
+            variant={empty ? 'secondary' : 'commit'}
+            label="Back up"
+            onPress={() => void start(includePhotos)}
+          />
+        </View>
       )}
 
       <Text className="px-1 text-sm text-ink-50">

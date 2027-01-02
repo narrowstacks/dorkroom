@@ -1,4 +1,5 @@
 import { Pressable, Text, View } from 'react-native';
+import { RowChevron } from '@/components/row-chevron';
 
 interface NavRowProps {
   label: string;
@@ -18,7 +19,7 @@ export function NavRow({ label, value, onPress }: NavRowProps) {
         <Text className="text-xs text-ink-50">{label}</Text>
         <Text className="text-base font-semibold text-white">{value}</Text>
       </View>
-      <Text className="text-lg text-ink-40">›</Text>
+      <RowChevron />
     </Pressable>
   );
 }

@@ -18,7 +18,7 @@ export function LabeledGroup({ title, footer, children }: LabeledGroupProps) {
       <SectionLabel>{title}</SectionLabel>
       <InsetGroup>{children}</InsetGroup>
       {footer ? (
-        <Text className="px-1 text-xs text-ink-50">{footer}</Text>
+        <Text className="px-1 text-sm text-ink-50">{footer}</Text>
       ) : null}
     </View>
   );

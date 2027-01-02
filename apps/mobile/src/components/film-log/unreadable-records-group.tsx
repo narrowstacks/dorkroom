@@ -15,6 +15,7 @@ export function UnreadableRecordsGroup() {
       <ToolListRow
         key="unreadable"
         label="Share unreadable records"
+        target="action"
         onPress={() => void shareUnreadableRecords()}
       />
     </LabeledGroup>

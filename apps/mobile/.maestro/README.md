@@ -13,6 +13,7 @@
 | 10-reciprocity, 11-print-stops, 12-bigger-print, 15-lens, 16-mat | A link fills the calculator in, and the spoken answer is right | both |
 | 13-timer-background | The timer still runs after 20 s in the background. Compare the two screenshots for the time | both |
 | 14-metric-easel | Units survive a restart and reach the border screen | both |
+| 17-first-roll | With no camera saved, New roll adds one in place and the roll form opens with it picked | both |
 | android-only/20-backup-reinstall-restore | Backup saved to a folder, app data wiped, restored from that file, checked after a restart, then undone | Android |
 
 ## What CI must do around them

@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { BottomSheet } from '@/components/bottom-sheet';
 import { SearchBar } from '@/components/development/search-bar';
+import { PickerChevron } from '@/components/picker-chevron';
 import type { FilmStock } from '@/schemas/film-log.schema';
 import { selectableRowStyle, useSelectionTint } from '@/theme/use-phase-accent';
 import { buildFilmSections, type FilmSection } from './film-stock-picker-logic';
@@ -96,7 +97,7 @@ export function FilmStockPicker({
         >
           {selected ? `${selected.brand} ${selected.name}` : placeholder}
         </Text>
-        <Text className="text-ink-70">▾</Text>
+        <PickerChevron />
       </Pressable>
 
       <BottomSheet visible={open} title={label} onClose={close}>

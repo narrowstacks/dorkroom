@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { FlatList, Pressable, Text, View } from 'react-native';
 import { BottomSheet } from '@/components/bottom-sheet';
+import { PickerChevron } from '@/components/picker-chevron';
 import { usePhaseHue } from '@/theme/use-phase-accent';
 
 interface FilmPickerProps {
@@ -77,7 +78,7 @@ export function FilmPicker({ films, value, onChange }: FilmPickerProps) {
         <Text className="flex-1 text-base text-white">
           {selected?.label ?? 'Select film'}
         </Text>
-        <Text className="text-ink-70">▾</Text>
+        <PickerChevron />
       </Pressable>
       <BottomSheet
         visible={open}
