@@ -80,10 +80,9 @@ jobs:
           name: dorkroom-android-apk
           path: apps/mobile/android/app/build/outputs/apk/release
       - name: Install Maestro and WebP tools
-        run: |
-          curl -fsSL https://get.maestro.mobile.dev | bash
-          echo "$HOME/.maestro/bin" >>"$GITHUB_PATH"
-          sudo apt-get install -y -qq webp
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: apps/mobile/scripts/install-maestro.sh
       - name: Allow hardware acceleration for the emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -157,10 +156,9 @@ jobs:
           mkdir -p apps/mobile/ios/build/Build/Products/Release-iphonesimulator
           ditto -x -k "$RUNNER_TEMP/Dorkroom-simulator.zip" apps/mobile/ios/build/Build/Products/Release-iphonesimulator
       - name: Install Maestro and WebP tools
-        run: |
-          curl -fsSL https://get.maestro.mobile.dev | bash
-          echo "$HOME/.maestro/bin" >>"$GITHUB_PATH"
-          brew install webp >/dev/null
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: apps/mobile/scripts/install-maestro.sh
       - name: Drive every screen
         run: bash apps/mobile/scripts/drive-ios.sh
       - name: Print captures

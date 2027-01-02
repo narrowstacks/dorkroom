@@ -145,7 +145,7 @@ const browser = await chromium.launch(
   process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}
 );
 try {
-  for (const { file, size, svg, clear = false } of OUTPUTS) {
+  const draw = async ({ file, size, svg, clear = false }) => {
     const [width, height] = size;
     const page = await browser.newPage({ viewport: { width, height } });
     await page.setContent(
@@ -158,7 +158,8 @@ try {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, png);
     console.log(`${file} ${width}x${height} ${png.length} bytes`);
-  }
+  };
+  await Promise.all(OUTPUTS.map(draw));
 } finally {
   await browser.close();
 }

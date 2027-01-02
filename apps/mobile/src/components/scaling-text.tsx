@@ -1,13 +1,14 @@
 import { useSyncExternalStore } from 'react';
-import { Dimensions, Text, type TextProps } from 'react-native';
+import { Dimensions, PixelRatio, Text, type TextProps } from 'react-native';
 import {
   createTextScaleRevision,
   revisedMinimumFontScale,
 } from '@/lib/text-scale-revision';
 
 const textScale = createTextScaleRevision({
-  current: () => Dimensions.get('window').fontScale,
+  current: () => PixelRatio.getFontScale(),
   onChange: (listener) => {
+    // eslint-disable-next-line react-doctor/rn-no-dimensions-get -- one subscription for every text in the app; a hook would need one per text
     const subscription = Dimensions.addEventListener('change', listener);
     return () => subscription.remove();
   },

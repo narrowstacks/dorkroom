@@ -17,6 +17,14 @@ const SYSTEM =
     ? `iOS ${Platform.Version}`
     : `Android, API level ${Platform.Version}`;
 
+const CONTENT = {
+  flexGrow: 1,
+  justifyContent: 'center',
+  gap: 16,
+  paddingHorizontal: 16,
+  paddingVertical: 64,
+} as const;
+
 /**
  * What replaces a screen (or a whole tab) that failed to draw. Not built on
  * `Screen`: that reads navigation focus, which may be what broke.
@@ -25,53 +33,55 @@ export function AppErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   const backdrop = useBackdropStyle();
   const insets = useSafeAreaInsets();
   return (
-    <ScrollView
-      style={backdrop}
-      contentContainerStyle={{
-        flexGrow: 1,
-        justifyContent: 'center',
-        gap: 16,
-        paddingHorizontal: 16,
-        paddingTop: insets.top + 64,
-        paddingBottom: insets.bottom + 64,
-      }}
+    <View
+      style={[
+        backdrop,
+        { flex: 1, paddingTop: insets.top, paddingBottom: insets.bottom },
+      ]}
     >
-      <Text
-        accessibilityRole="header"
-        className="text-2xl font-bold text-white"
-      >
-        Something went wrong
-      </Text>
-      <Text className="text-base text-ink-70">
-        This screen stopped working. Your film log and settings are still saved.
-      </Text>
-      <Button variant="commit" label="Try again" onPress={() => void retry()} />
-      <Button
-        label="Report on GitHub"
-        accessibilityHint="Opens your browser with the error and app version filled in"
-        onPress={() =>
-          void Linking.openURL(
-            errorReportUrl({
-              error,
-              appVersion: Constants.expoConfig?.version,
-              system: SYSTEM,
-            })
-          ).catch(() => undefined)
-        }
-      />
-      <View className="gap-2">
-        <Text className="text-sm text-ink-60">
-          A report has the text below, the app version and your system version.
-          Nothing from your film log is added, and you can read it before you
-          send it.
+      <ScrollView contentContainerStyle={CONTENT}>
+        <Text
+          accessibilityRole="header"
+          className="text-2xl font-bold text-white"
+        >
+          Something went wrong
         </Text>
-        <Surface compact>
-          <Text selectable className="text-sm text-ink-70">
-            {errorReportText(error)}
+        <Text className="text-base text-ink-70">
+          This screen stopped working. Your film log and settings are still
+          saved.
+        </Text>
+        <Button
+          variant="commit"
+          label="Try again"
+          onPress={() => void retry()}
+        />
+        <Button
+          label="Report on GitHub"
+          accessibilityHint="Opens your browser with the error and app version filled in"
+          onPress={() =>
+            void Linking.openURL(
+              errorReportUrl({
+                error,
+                appVersion: Constants.expoConfig?.version,
+                system: SYSTEM,
+              })
+            ).catch(() => undefined)
+          }
+        />
+        <View className="gap-2">
+          <Text className="text-sm text-ink-60">
+            A report has the text below, the app version and your system
+            version. Nothing from your film log is added, and you can read it
+            before you send it.
           </Text>
-        </Surface>
-      </View>
-    </ScrollView>
+          <Surface compact>
+            <Text selectable className="text-sm text-ink-70">
+              {errorReportText(error)}
+            </Text>
+          </Surface>
+        </View>
+      </ScrollView>
+    </View>
   );
 }
 
