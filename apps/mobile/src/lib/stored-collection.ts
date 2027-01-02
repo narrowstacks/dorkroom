@@ -17,6 +17,7 @@
 // is kept inside its parents' ids, such as `{"id":"r1","shots":[<frame>]}`, so
 // it is still known where it belongs.
 import { z } from 'zod';
+import { freshIds } from '@/lib/fresh-ids';
 
 /** Any value `JSON.parse` can produce: the shape of a stored record before it
  * is validated. */
@@ -232,6 +233,15 @@ function decodeRaw<T>(
     if (result.success) {
       records.push({ raw: item, id: idOf(item), value: result.data });
     } else invalid.push(JSON.stringify(item));
+  }
+  // Two records with one id could only be edited and deleted together.
+  for (const [index, id] of freshIds(records.map((r) => r.id))) {
+    const record = records[index];
+    if (!record || !isObject(record.raw)) continue;
+    const renamed = schema.safeParse({ ...record.raw, id });
+    if (renamed.success) {
+      records[index] = { raw: record.raw, id, value: renamed.data };
+    }
   }
   return { records, invalid };
 }

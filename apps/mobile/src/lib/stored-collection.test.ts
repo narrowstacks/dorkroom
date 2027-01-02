@@ -2,9 +2,12 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { type FilmRoll, filmRollSchema } from '@/schemas/film-log.schema';
 import {
   addShot,
+  deleteCamera,
   deleteRoll,
+  getCameras,
   getRolls,
   KEYS,
+  removeShot,
   setRolls,
   storage,
   updateCamera,
@@ -197,5 +200,62 @@ describe('a damaged frame', () => {
     expect(quarantined()).toEqual([]);
     updateRoll('odd', { name: 'Renamed' });
     expect(unreadable()).toHaveLength(5);
+  });
+});
+
+describe('repeated ids', () => {
+  it('deletes one roll and keeps the others, with ids that stay', () => {
+    store([
+      roll('a', { name: 'One' }),
+      roll('a', { name: 'Two' }),
+      roll('a-2', { name: 'Three' }),
+      roll('a', { name: 'Four' }),
+    ]);
+    const ids = getRolls().map((r) => r.id);
+    expect(ids).toEqual(['a', 'a-3', 'a-2', 'a-4']);
+    deleteRoll('a');
+    expect(getRolls().map((r) => [r.id, r.name])).toEqual([
+      ['a-3', 'Two'],
+      ['a-2', 'Three'],
+      ['a-4', 'Four'],
+    ]);
+    updateRoll('a-4', { name: 'Edited' });
+    expect(getRolls().map((r) => r.name)).toEqual(['Two', 'Three', 'Edited']);
+  });
+
+  it('deletes and edits one frame of several with the same id', () => {
+    store([
+      roll('a', {
+        shots: [
+          frame('f', { notes: 'one' }),
+          frame('f', { notes: 'two', mood: 'dim' }),
+          frame('f', { notes: 'three' }),
+        ],
+      }),
+    ]);
+    removeShot('a', 'f');
+    expect(getRolls()[0]?.shots.map((s) => [s.id, s.notes])).toEqual([
+      ['f-2', 'two'],
+      ['f-3', 'three'],
+    ]);
+    updateShot('a', 'f-2', { notes: 'edited' });
+    expect(stored()[0].shots).toEqual([
+      frame('f-2', { notes: 'edited', mood: 'dim' }),
+      frame('f-3', { notes: 'three' }),
+    ]);
+  });
+
+  it('keeps references to a repeated camera id on the first one', () => {
+    const camera = { id: 'c', name: 'One', format: '35mm', createdAt: at };
+    storage.set(
+      KEYS.cameras,
+      JSON.stringify([camera, { ...camera, name: 'Two' }])
+    );
+    expect(getCameras().map((c) => [c.id, c.name])).toEqual([
+      ['c', 'One'],
+      ['c-2', 'Two'],
+    ]);
+    deleteCamera('c-2');
+    expect(getCameras().map((c) => c.name)).toEqual(['One']);
   });
 });

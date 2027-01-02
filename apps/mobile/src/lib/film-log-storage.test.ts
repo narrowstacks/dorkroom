@@ -537,6 +537,19 @@ describe('film-log storage', () => {
     expect((await getInfoAsync(photoUri('p2.jpg'))).exists).toBe(false);
   });
 
+  it('keeps a photo file that another frame still refers to', async () => {
+    const shot = await shotWithPhoto('shared.jpg');
+    const [roll] = getRolls();
+    if (!roll) throw new Error('no roll');
+    // The same roll stored twice, as a faulty import leaves it.
+    storage.set(KEYS.rolls, JSON.stringify([roll, roll]));
+    deleteRoll(shot.rollId);
+    expect(getRolls()).toHaveLength(1);
+    expect((await getInfoAsync(photoUri('shared.jpg'))).exists).toBe(true);
+    deleteRoll(getRolls()[0]?.id ?? '');
+    expect((await getInfoAsync(photoUri('shared.jpg'))).exists).toBe(false);
+  });
+
   it('deletes the old file when a shot photo is replaced', async () => {
     const shot = await shotWithPhoto('old.jpg');
     await writePhotoFile('new.jpg');

@@ -38,7 +38,12 @@ import {
   savePhoto,
   shouldGrayscale,
 } from '@/lib/film-log-photos';
-import { addShot, isFilmLogReadOnly, updateShot } from '@/lib/film-log-storage';
+import {
+  addShot,
+  deleteUnusedPhotos,
+  isFilmLogReadOnly,
+  updateShot,
+} from '@/lib/film-log-storage';
 import { isCommitDisabled } from '@/lib/frame-location-format';
 import {
   clearFrameLocationHandoff,
@@ -277,11 +282,9 @@ export function ShotFormScreen() {
       return;
     }
     if (existing) {
-      // Clean up the old photo file if the photo was replaced.
-      if (existing.photo && existing.photo.fileName !== form.photo?.fileName) {
-        void deletePhotoFile(existing.photo.fileName);
-      }
       updateShot(roll.id, existing.id, fields);
+      // Clean up the old photo file if the photo was replaced or removed.
+      if (existing.photo) deleteUnusedPhotos([existing.photo.fileName]);
     } else {
       addShot(roll.id, { ...fields, takenAt: new Date().toISOString() });
     }

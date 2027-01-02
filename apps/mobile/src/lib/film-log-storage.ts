@@ -18,6 +18,7 @@ import { openVersionedStore, type StoreOpenResult } from '@/lib/schema-version';
 import {
   isReadOnly,
   parseCollection,
+  quarantineKey,
   unreadableEntries,
   writeCollection,
 } from '@/lib/stored-collection';
@@ -86,6 +87,23 @@ export const getUnreadableRecords = (): UnreadableRecords[] =>
     const entries = unreadableEntries<object>(storage, key, schema);
     return entries.length > 0 ? [{ key, entries }] : [];
   });
+
+/** Deletes photo files no stored frame refers to any more. Call it after the
+ * write: two frames can share a file, and a quarantined frame keeps its own. */
+export function deleteUnusedPhotos(fileNames: readonly string[]): void {
+  if (isFilmLogReadOnly()) return;
+  const stored = [KEYS.rolls, quarantineKey(KEYS.rolls)].map(
+    (key) => storage.getString(key) ?? ''
+  );
+  for (const fileName of fileNames) {
+    if (!stored.some((raw) => raw.includes(fileName))) {
+      void deletePhotoFile(fileName);
+    }
+  }
+}
+
+const photoFiles = (shots: readonly Shot[] | undefined): string[] =>
+  (shots ?? []).flatMap((shot) => (shot.photo ? [shot.photo.fileName] : []));
 
 function nowIso(): string {
   return new Date().toISOString();
@@ -189,10 +207,8 @@ export function markRollDeveloped(
 export function deleteRoll(id: string): void {
   if (isFilmLogReadOnly()) return;
   const target = getRolls().find((r) => r.id === id);
-  target?.shots.forEach((s) => {
-    if (s.photo) void deletePhotoFile(s.photo.fileName);
-  });
   setRolls(getRolls().filter((roll) => roll.id !== id));
+  deleteUnusedPhotos(photoFiles(target?.shots));
 }
 
 // --- Shots (nested under a roll) -------------------------------------------
@@ -238,10 +254,9 @@ export function updateShot(
 
 export function removeShot(rollId: string, shotId: string): void {
   if (isFilmLogReadOnly()) return;
-  const photo = getRolls()
+  const removed = getRolls()
     .find((r) => r.id === rollId)
-    ?.shots.find((s) => s.id === shotId)?.photo;
-  if (photo) void deletePhotoFile(photo.fileName);
+    ?.shots.filter((s) => s.id === shotId);
   setRolls(
     getRolls().map((roll) =>
       roll.id === rollId
@@ -253,6 +268,7 @@ export function removeShot(rollId: string, shotId: string): void {
         : roll
     )
   );
+  deleteUnusedPhotos(photoFiles(removed));
 }
 
 export function setShotPhoto(
@@ -261,13 +277,11 @@ export function setShotPhoto(
   photo: ShotPhoto
 ): void {
   if (isFilmLogReadOnly()) return;
-  const prev = getRolls()
+  const previous = getRolls()
     .find((r) => r.id === rollId)
-    ?.shots.find((s) => s.id === shotId)?.photo;
-  if (prev && prev.fileName !== photo.fileName) {
-    void deletePhotoFile(prev.fileName);
-  }
+    ?.shots.filter((s) => s.id === shotId);
   updateShot(rollId, shotId, { photo });
+  deleteUnusedPhotos(photoFiles(previous));
 }
 
 // --- Cameras ---------------------------------------------------------------

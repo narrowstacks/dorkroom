@@ -12,6 +12,7 @@
 // the next write would persist the erasure). Deriving every type with
 // `z.infer` makes that drift impossible: a field exists in both or neither.
 import { z } from 'zod';
+import { freshIds } from '@/lib/fresh-ids';
 
 export const filmProcessSchema = z.enum(['bw', 'color', 'slide']);
 
@@ -176,11 +177,19 @@ const UNREADABLE_SHOT: z.infer<typeof shotSchema> = {
 /**
  * A roll's frames, read one by one: one that does not parse is left out (and
  * quarantined on the next write to the roll, see lib/stored-collection.ts)
- * instead of hiding the whole roll.
+ * instead of hiding the whole roll. A frame that repeats an earlier frame's id
+ * gets a fresh one, so the two can be edited and deleted apart.
  */
 const shotsSchema = z
   .array(shotSchema.catch(UNREADABLE_SHOT))
-  .transform((shots) => shots.filter((shot) => shot !== UNREADABLE_SHOT));
+  .transform((items) => {
+    const shots = items.filter((shot) => shot !== UNREADABLE_SHOT);
+    for (const [index, id] of freshIds(shots.map((shot) => shot.id))) {
+      const shot = shots[index];
+      if (shot) shots[index] = { ...shot, id };
+    }
+    return shots;
+  });
 
 /**
  * How a roll was developed, recorded when it is marked developed (from the
