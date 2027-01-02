@@ -119,5 +119,10 @@ appId: art.dorkroom.mobile
 - runFlow:
     file: ../open.yaml
     env:
+      PATH: 'licenses'
+      NAME: 23-licenses
+- runFlow:
+    file: ../open.yaml
+    env:
       PATH: 'no-such-screen'
-      NAME: 23-not-found
+      NAME: 24-not-found
