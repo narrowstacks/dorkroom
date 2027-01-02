@@ -1,60 +1,118 @@
 import { CalculatorCard } from '@dorkroom/ui/calculator';
+import { Copy } from 'lucide-react';
+import { type ReactNode, useState } from 'react';
+import { ActionButton } from '../negative-inverter/controls';
+import { textLinkClassName } from './text-link-class';
 
-const SETUP = [
-  {
-    system: 'macOS and ChromeOS',
-    text: 'Nothing to install. Use Chrome or Edge.',
-  },
-  {
-    system: 'Windows',
-    text: 'Chrome and Edge can only open a scanner that uses the WinUSB driver. Switch it once with the free tool Zadig. SilverFast will not see the scanner until you switch back.',
-  },
-  {
-    system: 'Linux',
-    text: 'Your user needs permission to open the scanner. Add a udev rule for USB 07b3:130d.',
-  },
-] as const;
+/** Lets the person at the computer open the scanner, and nobody else. */
+const UDEV_RULE =
+  'SUBSYSTEM=="usb", ATTR{idVendor}=="07b3", ATTR{idProduct}=="130d", TAG+="uaccess"';
+const UDEV_FILE = '/etc/udev/rules.d/60-opticfilm-8200i.rules';
+
+interface BeforeYouConnectProps {
+  /** False when this browser cannot reach USB devices, as on a phone. */
+  canUseUsb: boolean;
+}
 
 /** What each system needs before the browser can open the scanner. */
-export function BeforeYouConnect() {
+export function BeforeYouConnect({ canUseUsb }: BeforeYouConnectProps) {
   return (
-    <CalculatorCard title="Before you connect">
+    <CalculatorCard
+      title={canUseUsb ? 'Before you connect' : 'On your computer'}
+    >
       <dl className="space-y-3">
-        {SETUP.map(({ system, text }) => (
-          <div key={system}>
-            <dt
-              className="text-sm font-semibold"
-              style={{ color: 'var(--color-text-primary)' }}
-            >
-              {system}
-            </dt>
-            <dd
-              className="text-sm leading-relaxed"
-              style={{ color: 'var(--color-text-secondary)' }}
-            >
-              {text}
-            </dd>
-          </div>
-        ))}
+        <SetupStep title="Close SilverFast first">
+          Only one program can use the scanner at a time. If a tab was closed
+          during a scan, switch the scanner off and on first.
+        </SetupStep>
+        <SetupStep title="macOS and ChromeOS">
+          Nothing to install. Use Chrome or Edge.
+        </SetupStep>
+        <SetupStep title="Windows">
+          Chrome and Edge can only open a scanner that uses the WinUSB driver.
+          Switch it once with the free tool{' '}
+          <a
+            href="https://zadig.akeo.ie"
+            target="_blank"
+            rel="noreferrer"
+            className={textLinkClassName}
+          >
+            Zadig
+          </a>
+          . SilverFast will not see the scanner until you switch back.
+        </SetupStep>
+        <SetupStep title="Linux">
+          Your user needs permission to open the scanner. Save this rule as{' '}
+          <code className="break-all text-xs">{UDEV_FILE}</code>, restart the
+          computer, then plug the scanner in.
+          <UdevRule />
+        </SetupStep>
       </dl>
-      <p
+    </CalculatorCard>
+  );
+}
+
+function SetupStep({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <div>
+      <dt
+        className="text-sm font-semibold"
+        style={{ color: 'var(--color-text-primary)' }}
+      >
+        {title}
+      </dt>
+      <dd
         className="text-sm leading-relaxed"
         style={{ color: 'var(--color-text-secondary)' }}
       >
-        Close SilverFast first. Only one program can use the scanner at a time.
-      </p>
-    </CalculatorCard>
+        {children}
+      </dd>
+    </div>
+  );
+}
+
+function UdevRule() {
+  const [label, setLabel] = useState('Copy rule');
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(UDEV_RULE);
+      setLabel('Rule copied');
+    } catch {
+      setLabel('Could not copy. Select the rule instead');
+    }
+  };
+  return (
+    <div className="mt-2 space-y-2">
+      <pre
+        className="select-all whitespace-pre-wrap break-all rounded-lg border p-3 text-xs"
+        style={{
+          color: 'var(--color-text-primary)',
+          borderColor: 'var(--color-border-secondary)',
+        }}
+      >
+        <code>{UDEV_RULE}</code>
+      </pre>
+      <ActionButton icon={Copy} onClick={copy}>
+        {label}
+      </ActionButton>
+    </div>
   );
 }
 
 const NOTES = [
   {
-    title: 'Which scanners work',
-    text: 'The first model is the original Plustek OpticFilm 8200i. Other models may look the same outside and need their own driver, so the page will not open them.',
-  },
-  {
     title: 'Why this exists',
     text: 'Plustek and SilverFast 9 still support the 8200i. The SilverFast 8 that came with it stops at macOS 12, and moving to version 9 is a paid upgrade. This page is another way to use the scanner you have.',
+  },
+  {
+    title: 'Which scanners work',
+    text: 'The first model is the original Plustek OpticFilm 8200i. Other models may look the same outside and need their own driver, so the page will not open them.',
   },
   {
     title: 'What you get',

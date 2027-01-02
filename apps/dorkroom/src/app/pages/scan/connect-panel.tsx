@@ -1,5 +1,5 @@
 import { StatusAlert } from '@dorkroom/ui';
-import { Play, ShieldCheck, Usb } from 'lucide-react';
+import { Info, Play, ShieldCheck, Usb } from 'lucide-react';
 import { ActionButton } from '../negative-inverter/controls';
 import type { ScannerSource } from './scan-session';
 
@@ -20,9 +20,14 @@ export function ConnectPanel({
     <div className="space-y-4">
       <div className="max-w-prose space-y-2 text-base" style={secondary}>
         <p>
-          This tab can run your film scanner over USB. Plug in a Plustek
-          OpticFilm 8200i, pick a resolution, and take the scan straight to the
-          negative inverter or save it as a 16-bit TIFF.
+          Scan film from your browser, without SilverFast. Works with the{' '}
+          <strong
+            className="font-semibold"
+            style={{ color: 'var(--color-text-primary)' }}
+          >
+            Plustek OpticFilm 8200i
+          </strong>{' '}
+          only, for now. Then invert the negative here, or save a 16-bit TIFF.
         </p>
       </div>
       {canUseUsb ? (
@@ -31,10 +36,17 @@ export function ConnectPanel({
           message="Not tried on a real scanner yet. The driver was written from recordings of one at work, so stay beside the scanner and switch it off if it grinds or stalls."
         />
       ) : (
-        <StatusAlert
-          omitRole
-          message="This browser cannot reach USB devices. To use your scanner, open this page in Chrome or Edge on a computer. The demo works here."
-        />
+        <p
+          className="flex items-start gap-3 rounded-lg border p-3 text-sm"
+          style={{
+            ...secondary,
+            borderColor: 'var(--color-border-secondary)',
+          }}
+        >
+          <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          This browser cannot reach USB devices. To use your scanner, open this
+          page in Chrome or Edge on a computer. The demo works here.
+        </p>
       )}
       <div className="flex flex-col gap-2 sm:flex-row">
         {canUseUsb && (

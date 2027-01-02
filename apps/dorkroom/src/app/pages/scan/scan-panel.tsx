@@ -1,13 +1,17 @@
 import { ScanLine, X } from 'lucide-react';
-import type { ScanPhase } from '../../lib/scanner/types';
 import { ActionButton } from '../negative-inverter/controls';
 import { ScanBed } from './scan-bed';
-import { describeResolution, PHASE_LABELS } from './scan-copy';
-import type { ScanJob } from './scan-session';
+import { adviseDuring, describeJob, describeResolution } from './scan-copy';
+import { isPastPicture, type ScanJob } from './scan-session';
 
-type ScanPanelProps =
-  | { dpi: number; job: null; onScan: () => void }
-  | { dpi: number; job: ScanJob; onCancel: () => void };
+interface ScanPanelProps {
+  dpi: number;
+  isDemo: boolean;
+  /** The running scan, or null before one. */
+  job: ScanJob | null;
+  onScan: () => void;
+  onCancel: () => void;
+}
 
 /** How much of the bed the light bar has crossed. */
 function scannedShare({ phase, fraction }: ScanJob['progress']): number {
@@ -15,16 +19,22 @@ function scannedShare({ phase, fraction }: ScanJob['progress']): number {
   return phase === 'returning' || phase === 'cleaning' ? 1 : 0;
 }
 
-/** Before the scan itself starts, the only way home is through it. */
-function cancelNote(phase: ScanPhase): string {
-  return phase === 'starting' || phase === 'calibrating' || phase === 'moving'
-    ? 'The scanner has to finish measuring its lamp first, about half a minute. Then the carriage goes home. Leave the scanner on.'
-    : 'The carriage is going home. Leave the scanner on until it stops.';
+function cancelLabel(job: ScanJob): string {
+  if (job.cancelling === 'scan') return 'Cancelling…';
+  if (job.cancelling === 'dust') return 'Skipping…';
+  return isPastPicture(job) ? 'Skip dust removal' : 'Cancel';
 }
 
+const secondary = { color: 'var(--color-text-secondary)' };
+
 /** The bed before and during a scan, with the one button that applies. */
-export function ScanPanel(props: ScanPanelProps) {
-  const { dpi, job } = props;
+export function ScanPanel({
+  dpi,
+  isDemo,
+  job,
+  onScan,
+  onCancel,
+}: ScanPanelProps) {
   const info = describeResolution(dpi);
   return (
     <>
@@ -33,33 +43,54 @@ export function ScanPanel(props: ScanPanelProps) {
         active={job !== null}
         scanned={job && !job.cancelling ? scannedShare(job.progress) : 0}
       >
-        <p
-          className="text-xl font-bold tabular-nums sm:text-2xl"
-          style={{ color: 'var(--color-text-primary)' }}
-        >
-          {info.width} × {info.height} px
-        </p>
-        <p
-          className="text-sm tabular-nums"
-          style={{ color: 'var(--color-text-secondary)' }}
-        >
-          {dpi} dpi, about {info.fileSize}
-        </p>
+        {job ? (
+          <JobPlate job={job} />
+        ) : (
+          <p
+            className="text-xl font-bold tabular-nums sm:text-2xl"
+            style={{ color: 'var(--color-text-primary)' }}
+          >
+            {info.width} × {info.height} px
+          </p>
+        )}
       </ScanBed>
-      {props.job ? (
-        <JobStatus job={props.job} onCancel={props.onCancel} />
+      <p className="text-sm tabular-nums" style={secondary}>
+        {dpi} dpi, about {info.fileSize}
+      </p>
+      {job ? (
+        <>
+          <p className="text-sm" style={secondary}>
+            {adviseDuring(job, isDemo)}
+          </p>
+          <ActionButton
+            icon={X}
+            disabled={job.cancelling !== null}
+            onClick={onCancel}
+            className="w-full"
+          >
+            {cancelLabel(job)}
+          </ActionButton>
+        </>
       ) : (
         <>
-          <p
-            className="text-sm"
-            style={{ color: 'var(--color-text-secondary)' }}
-          >
-            Slide the holder in until your frame clicks into place, then scan.
+          <p className="text-sm" style={secondary}>
+            {isDemo
+              ? 'The demo scans one recorded frame.'
+              : 'Slide the holder in until your frame clicks into place, then scan.'}
           </p>
+          {!isDemo && (
+            <p
+              className="text-sm font-medium"
+              style={{ color: 'var(--color-text-primary)' }}
+            >
+              This driver has not been tried on a real scanner yet. Stay beside
+              it while it scans, and keep this tab in front.
+            </p>
+          )}
           <ActionButton
             variant="primary"
             icon={ScanLine}
-            onClick={props.onScan}
+            onClick={onScan}
             className="w-full"
           >
             Scan
@@ -70,56 +101,34 @@ export function ScanPanel(props: ScanPanelProps) {
   );
 }
 
-function JobStatus({
-  job: { progress, cancelling },
-  onCancel,
-}: {
-  job: ScanJob;
-  onCancel: () => void;
-}) {
-  const { phase, fraction } = progress;
-  const percent = fraction === null ? null : Math.round(fraction * 100);
-  const label = cancelling ? 'Cancelling' : PHASE_LABELS[phase];
+/** The phase, and how far it has got, where the eye already is. */
+function JobPlate({ job }: { job: ScanJob }) {
+  const { fraction } = job.progress;
+  const percent =
+    fraction === null || job.cancelling ? null : Math.round(fraction * 100);
+  const label = describeJob(job);
   return (
-    <div className="space-y-3">
-      <div className="flex items-baseline justify-between gap-3">
-        <div aria-live="polite">
-          <p
-            className="font-semibold"
-            style={{ color: 'var(--color-text-primary)' }}
-          >
-            {label}
-          </p>
-          <p
-            className="text-sm"
-            style={{ color: 'var(--color-text-secondary)' }}
-          >
-            {cancelling ? cancelNote(phase) : 'Leave the holder where it is.'}
-          </p>
-        </div>
-        {percent !== null && !cancelling && (
-          <p
-            className="text-xl font-bold tabular-nums"
-            style={{ color: 'var(--accent-sky-text)' }}
-          >
-            {percent}%
-          </p>
-        )}
-      </div>
+    <>
+      <p
+        className="font-semibold"
+        style={{ color: 'var(--color-text-primary)' }}
+      >
+        {label}
+      </p>
+      {percent !== null && (
+        <p
+          className="text-xl font-bold tabular-nums sm:text-2xl"
+          style={{ color: 'var(--accent-sky-text)' }}
+        >
+          {percent}%
+        </p>
+      )}
       <progress
         className="sr-only"
         aria-label={label}
         max={100}
-        value={cancelling ? undefined : (percent ?? undefined)}
+        value={percent ?? undefined}
       />
-      <ActionButton
-        icon={X}
-        disabled={cancelling}
-        onClick={onCancel}
-        className="w-full"
-      >
-        {cancelling ? 'Cancelling…' : 'Cancel'}
-      </ActionButton>
-    </div>
+    </>
   );
 }

@@ -3,6 +3,7 @@ import { CalculatorCard } from '@dorkroom/ui/calculator';
 import { Unplug } from 'lucide-react';
 import { ActionButton } from '../negative-inverter/controls';
 import { describeResolution } from './scan-copy';
+import { textLinkClassName } from './text-link-class';
 
 interface ResolutionCardProps {
   resolutions: readonly number[];
@@ -34,7 +35,8 @@ export function ResolutionCard({
               className={cn(
                 'grid grid-cols-[auto_1fr_auto] items-baseline gap-x-3 gap-y-0.5 rounded-xl border p-3 transition-colors',
                 'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[color:var(--color-focus-ring)]',
-                disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
+                disabled ? 'cursor-not-allowed' : 'cursor-pointer',
+                disabled && !active && 'opacity-60',
                 active
                   ? 'border-[color:var(--accent-sky-text)]'
                   : 'border-[color:var(--color-border-secondary)] hover:border-[color:var(--color-border-primary)]'
@@ -97,8 +99,8 @@ export function DustCard({ value, onChange }: DustCardProps) {
         onValueChange={onChange}
       />
       <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
-        Takes a second pass in infrared light. Works on colour film, not on
-        black and white silver film or Kodachrome.
+        Takes a second pass in infrared light, so the scan takes longer. Works
+        on colour film, not on black and white silver film or Kodachrome.
       </p>
     </CalculatorCard>
   );
@@ -127,6 +129,20 @@ export function ScannerCard({
           {isDemo ? 'Leave the demo' : 'Disconnect'}
         </ActionButton>
       </div>
+      {isDemo && (
+        <p className="text-xs" style={{ color: 'var(--color-text-tertiary)' }}>
+          Recording by{' '}
+          <a
+            href="https://github.com/jboneng/pyopticfilm_captures"
+            target="_blank"
+            rel="noreferrer"
+            className={textLinkClassName}
+          >
+            jboneng
+          </a>
+          , GPL-3.0-or-later
+        </p>
+      )}
     </CalculatorCard>
   );
 }

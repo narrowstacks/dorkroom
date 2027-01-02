@@ -1,10 +1,16 @@
-import { getRouteAccent, getRouteIcon, LiveStatusAlert } from '@dorkroom/ui';
+import { getRouteAccent, getRouteIcon, StatusAlert } from '@dorkroom/ui';
 import { CalculatorCard, CalculatorLayout } from '@dorkroom/ui/calculator';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { ConnectPanel } from './connect-panel';
 import { DustCard, ResolutionCard, ScannerCard } from './ready-cards';
 import { ResultPanel } from './result-panel';
-import { PROBLEM_MESSAGES } from './scan-copy';
+import {
+  adviseDuring,
+  describeDust,
+  describeJob,
+  OUTCOME_MESSAGES,
+  PROBLEM_MESSAGES,
+} from './scan-copy';
 import { BeforeYouConnect, ScanInfo } from './scan-info';
 import { ScanPanel } from './scan-panel';
 import {
@@ -28,6 +34,14 @@ const STEP_TITLES = {
   result: 'Your scan',
 } satisfies Record<Step, string>;
 
+/** Said, not shown: the page itself shows a finished scan. */
+function describeOutcome({ outcome, result }: ScanSessionState) {
+  if (!outcome) return null;
+  const dust = result?.document.image.dust;
+  const message = OUTCOME_MESSAGES[outcome];
+  return dust ? `${message}. ${describeDust(dust)}` : message;
+}
+
 interface ScanPageProps {
   /** Tests pass their own. */
   session?: ScanSession;
@@ -45,15 +59,24 @@ export default function ScanPage({
   const isDemo = (open ?? result)?.source === 'demo';
 
   // Each step replaces the button that led to it. Move keyboard focus to the
-  // new step rather than letting it fall back to the top of the page.
-  const stageRef = useRef<HTMLDivElement>(null);
+  // new step rather than letting it fall back to the top of the page, and
+  // bring the step back into view when it starts above it.
+  const stageRef = useRef<HTMLFieldSetElement>(null);
   const previousStep = useRef(step);
   useEffect(() => {
     if (previousStep.current === step) return;
     previousStep.current = step;
+    const stage = stageRef.current;
+    if (stage && stage.getBoundingClientRect().top < 0) {
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      stage.scrollIntoView({
+        block: 'start',
+        behavior: still ? 'auto' : 'smooth',
+      });
+    }
     const active = document.activeElement;
     if (!active || active === document.body) {
-      stageRef.current?.focus({ preventScroll: true });
+      stage?.focus({ preventScroll: true });
     }
   }, [step]);
 
@@ -62,7 +85,7 @@ export default function ScanPage({
       title="Dorkroom Scan"
       icon={getRouteIcon('/scan')}
       accentTone={getRouteAccent('/scan')}
-      description="Run a USB film scanner from this browser tab, then invert the negative or save a 16-bit TIFF. The first model is the Plustek OpticFilm 8200i. Scans never leave this device."
+      description="Scan film from your browser, without SilverFast. Works with the Plustek OpticFilm 8200i only, for now. Then invert the negative here, or save a 16-bit TIFF. Scans never leave this device."
       sidebar={
         open ? (
           <>
@@ -86,45 +109,42 @@ export default function ScanPage({
             />
           </>
         ) : (
-          <BeforeYouConnect />
+          <BeforeYouConnect canUseUsb={canUseUsb} />
         )
       }
       footer={<ScanInfo />}
     >
-      <div
+      <fieldset
         ref={stageRef}
+        aria-label={STEP_TITLES[step]}
         tabIndex={-1}
-        className="rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-focus-ring)]"
+        className="min-w-0 scroll-mt-24 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-focus-ring)]"
       >
         <CalculatorCard title={STEP_TITLES[step]}>
-          <LiveStatusAlert
-            action={state.problem === 'picker-closed' ? 'warning' : 'error'}
-            message={state.problem && PROBLEM_MESSAGES[state.problem]}
-          />
+          {/* The page's one live region, mounted from the start so that
+              screen readers hear every change. */}
+          <output className={state.problem ? 'block' : 'sr-only'}>
+            {state.problem ? (
+              <StatusAlert
+                omitRole
+                action={state.problem === 'picker-closed' ? 'warning' : 'error'}
+                message={PROBLEM_MESSAGES[state.problem]}
+              />
+            ) : job ? (
+              `${describeJob(job)}. ${adviseDuring(job, isDemo)}`
+            ) : (
+              describeOutcome(state)
+            )}
+          </output>
           {isDemo && (
             <p
-              className="rounded-xl border px-3 py-2 text-sm"
-              style={{
-                color: 'var(--color-text-secondary)',
-                borderColor: 'var(--accent-sky-border)',
-              }}
+              className="text-sm"
+              style={{ color: 'var(--color-text-secondary)' }}
             >
-              Demo. This replays a recording of a real scan through the scanner
-              driver, and no scanner is connected. Recorded by{' '}
-              <a
-                href="https://github.com/jboneng/pyopticfilm_captures"
-                target="_blank"
-                rel="noreferrer"
-                className="underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-focus-ring)]"
-              >
-                jboneng
-              </a>
-              , GPL-3.0-or-later.
+              Demo: a recorded scan, no scanner connected.
             </p>
           )}
-          {job ? (
-            <ScanPanel dpi={dpi} job={job} onCancel={session.cancel} />
-          ) : result ? (
+          {result ? (
             <ResultPanel
               result={result}
               onScanAnother={session.clearResult}
@@ -133,7 +153,13 @@ export default function ScanPage({
               onRotate={session.rotate}
             />
           ) : open ? (
-            <ScanPanel dpi={dpi} job={null} onScan={session.scan} />
+            <ScanPanel
+              dpi={dpi}
+              isDemo={isDemo}
+              job={job}
+              onScan={session.scan}
+              onCancel={session.cancel}
+            />
           ) : (
             <ConnectPanel
               connecting={state.connecting}
@@ -142,7 +168,7 @@ export default function ScanPage({
             />
           )}
         </CalculatorCard>
-      </div>
+      </fieldset>
     </CalculatorLayout>
   );
 }

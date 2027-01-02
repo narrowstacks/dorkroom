@@ -3,6 +3,7 @@ import { buildScanProxy, rotateScan } from '../../lib/scan/scan-pixels';
 import { connectScanner, createDemoScanner } from '../../lib/scanner';
 import {
   type FilmScanner,
+  type ScanImage,
   type ScannerFailure,
   ScannerFault,
   type ScanProgress,
@@ -23,13 +24,18 @@ export interface OpenScanner {
 export interface ScanResult {
   document: ScanDocument;
   source: ScannerSource;
-  /** Small copy to draw on the page. */
-  preview: ImageData;
+  /** Small copy to draw on the page, or null when there was no memory for
+   *  one. The scan itself is whole. */
+  preview: ImageData | null;
 }
 
 export interface ScanJob {
   progress: ScanProgress;
-  cancelling: boolean;
+  /** What the person asked to stop: the scan, or only the dust removal once
+   *  the picture itself is safe. */
+  cancelling: 'scan' | 'dust' | null;
+  /** True when a second, infrared pass follows the first. */
+  twoPasses: boolean;
 }
 
 export interface ScanSessionState {
@@ -46,6 +52,8 @@ export interface ScanSessionState {
   /** True while the result is being turned. */
   rotating: boolean;
   problem: ScanProblem | null;
+  /** How the last scan ended, when it did not fail. */
+  outcome: 'finished' | 'cancelled' | null;
 }
 
 /** Long edge of the picture shown after a scan. */
@@ -63,10 +71,22 @@ const INITIAL_STATE: ScanSessionState = {
   result: null,
   rotating: false,
   problem: null,
+  outcome: null,
 };
 
 const isNamed = (cause: unknown, name: string): cause is DOMException =>
   cause instanceof DOMException && cause.name === name;
+
+/** A scan that took minutes must not be lost for want of a small copy. */
+const previewOf = (image: ScanImage) =>
+  buildScanProxy(image, PREVIEW_EDGE)
+    .then(({ pixels }) => pixels)
+    .catch(() => null);
+
+/** True once the picture is safe and only dust removal is left to stop. */
+export const isPastPicture = ({ progress: { phase }, twoPasses }: ScanJob) =>
+  twoPasses &&
+  (phase === 'returning' || phase === 'infrared' || phase === 'cleaning');
 
 /** Keep the tab from closing under a moving carriage without a question. */
 const confirmLeaving = (event: BeforeUnloadEvent) => event.preventDefault();
@@ -140,7 +160,7 @@ export function createScanSession({ connect, demo }: ScanSessionDeps) {
 
     async disconnect() {
       if (state.job) return;
-      set({ problem: null });
+      set({ problem: null, outcome: null });
       await closeScanner();
     },
 
@@ -151,29 +171,33 @@ export function createScanSession({ connect, demo }: ScanSessionDeps) {
     async scan() {
       if (!state.open || state.job) return;
       const { scanner, source } = state.open;
-      const { dpi, cleanDust } = state;
+      const { dpi } = state;
+      const cleanDust = scanner.model.infrared && state.cleanDust;
       const controller = new AbortController();
       abort = controller;
       // The last scan goes before the next one starts: each can be 100 MB.
       set({
         result: null,
         problem: null,
+        outcome: null,
         job: {
           progress: { phase: 'starting', fraction: null },
-          cancelling: false,
+          cancelling: null,
+          twoPasses: cleanDust,
         },
       });
       window.addEventListener('beforeunload', confirmLeaving);
       try {
         const image = await scanner.scan({
           dpi,
-          cleanDust: scanner.model.infrared && cleanDust,
+          cleanDust,
           signal: controller.signal,
           onProgress: (progress) => {
             if (state.job) set({ job: { ...state.job, progress } });
           },
         });
-        const { pixels } = await buildScanProxy(image, PREVIEW_EDGE);
+        const preview = await previewOf(image);
+        const needsRestart = image.dust?.problem === 'infrared-pass';
         scanCount++;
         const name = `${source === 'demo' ? 'demo-' : ''}scan-${scanCount}-${image.dpi}dpi`;
         set({
@@ -181,14 +205,16 @@ export function createScanSession({ connect, demo }: ScanSessionDeps) {
           result: {
             document: { image, name, scannerName: scanner.model.name },
             source,
-            preview: pixels,
+            preview,
           },
-          problem: image.dust?.failed ? 'dust' : null,
+          problem: needsRestart ? 'dust' : null,
+          outcome: 'finished',
         });
-        if (image.dust?.failed) await closeScanner();
+        if (needsRestart) await closeScanner();
       } catch (cause) {
-        if (isNamed(cause, 'AbortError')) {
-          set({ job: null });
+        // Chrome also gives that name to a USB transfer that broke.
+        if (controller.signal.aborted && isNamed(cause, 'AbortError')) {
+          set({ job: null, outcome: 'cancelled' });
           return;
         }
         const problem = cause instanceof ScannerFault ? cause.reason : 'failed';
@@ -204,7 +230,8 @@ export function createScanSession({ connect, demo }: ScanSessionDeps) {
 
     cancel() {
       if (!state.job || state.job.cancelling) return;
-      set({ job: { ...state.job, cancelling: true } });
+      const cancelling = isPastPicture(state.job) ? 'dust' : 'scan';
+      set({ job: { ...state.job, cancelling } });
       abort?.abort();
     },
 
@@ -215,14 +242,14 @@ export function createScanSession({ connect, demo }: ScanSessionDeps) {
       set({ rotating: true, problem: unresolved() });
       try {
         const image = await rotateScan(result.document.image);
-        const { pixels } = await buildScanProxy(image, PREVIEW_EDGE);
+        const preview = await previewOf(image);
         // A new scan may have replaced this one meanwhile.
         if (state.result === result) {
           set({
             result: {
               ...result,
               document: { ...result.document, image },
-              preview: pixels,
+              preview,
             },
           });
         }
@@ -234,7 +261,8 @@ export function createScanSession({ connect, demo }: ScanSessionDeps) {
     },
 
     /** Let the last scan go and get ready for the next. */
-    clearResult: () => set({ result: null, problem: unresolved() }),
+    clearResult: () =>
+      set({ result: null, problem: unresolved(), outcome: null }),
   };
 }
 

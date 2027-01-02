@@ -28,6 +28,7 @@ export function ResultPanel({
   const [saved, setSaved] = useState<string | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
+    if (!preview) return;
     canvasRef.current?.getContext('2d')?.putImageData(preview, 0, 0);
   }, [preview]);
 
@@ -43,14 +44,6 @@ export function ResultPanel({
   return (
     <>
       <figure aria-label="Scanned negative" className="space-y-2">
-        <canvas
-          ref={canvasRef}
-          width={preview.width}
-          height={preview.height}
-          aria-hidden="true"
-          className="mx-auto h-auto max-h-[70vh] w-auto max-w-full rounded-xl border"
-          style={{ borderColor: 'var(--color-border-secondary)' }}
-        />
         <figcaption
           className="flex flex-wrap items-center justify-between gap-2 text-sm tabular-nums"
           style={{ color: 'var(--color-text-secondary)' }}
@@ -62,6 +55,32 @@ export function ResultPanel({
             {rotating ? 'Rotating…' : 'Rotate right'}
           </ActionButton>
         </figcaption>
+        {/* One height for both orientations, so nothing below moves. */}
+        <div
+          className="flex h-[min(50vh,75vw,26rem)] items-center justify-center overflow-hidden rounded-xl border"
+          style={{
+            borderColor: 'var(--color-border-secondary)',
+            backgroundColor: 'rgba(var(--color-background-rgb), 0.3)',
+          }}
+        >
+          {preview ? (
+            <canvas
+              ref={canvasRef}
+              width={preview.width}
+              height={preview.height}
+              aria-hidden="true"
+              className="size-full object-contain"
+            />
+          ) : (
+            <p
+              className="max-w-prose p-4 text-center text-sm"
+              style={{ color: 'var(--color-text-secondary)' }}
+            >
+              There was not enough memory to draw a preview. The scan is
+              complete, and you can still save it.
+            </p>
+          )}
+        </div>
       </figure>
       {dust && (
         <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>

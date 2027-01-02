@@ -381,20 +381,22 @@ writer and the hand-off to the inverter.
 **Features:**
 
 - Connect over WebUSB (Chrome or Edge on a computer). Without WebUSB the page
-  names the browsers to use and still offers the demo. A closed picker, a
+  names the browsers to use and still offers the demo. Setup notes cover each
+  system, with the Linux udev rule to copy. A closed picker, a
   scanner held by another program, an unplugged scanner and a failed
   calibration each get their own message. Any failed scan closes the connection,
   because the carriage may have stopped part way.
 - Resolutions named by use, with pixel size, file size and largest sharp print
   for a 36 x 24 mm frame
 - "Remove dust and scratches" (off by default) asks a real scanner for a second,
-  infrared pass; the result says how much was repaired or why it was skipped
-- Progress by phase, and Cancel. The scanner always finishes sending its
+  infrared pass; the result says what it did or why it was skipped. Cancel
+  after the colour pass skips only the dust removal and keeps the scan
+- Progress by phase, by pass when dust removal is on, and Cancel. The scanner always finishes sending its
   carriage home, which the page explains while it waits.
 - Result: rotate, "Invert this negative", "Save 16-bit TIFF" (uncompressed,
   linear light, with a linear ICC profile), "Scan another"
 - "Try it without a scanner" replays a recording of a real scan through the
-  real driver, labelled and credited as a recording
+  real driver in five to six seconds, labelled and credited as a recording
 
 **How it works:**
 

@@ -155,6 +155,37 @@ describe('ScanPage', () => {
     expect(screen.getByText(/uses the WinUSB driver/)).toBeInTheDocument();
   });
 
+  it('gives the Linux rule to copy', async () => {
+    const writeText = vi.fn(async () => {});
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    await openPage();
+    press('Copy rule');
+    expect(
+      await screen.findByRole('button', { name: 'Rule copied' })
+    ).toBeInTheDocument();
+    expect(writeText).toHaveBeenCalledWith(
+      expect.stringContaining('ATTR{idVendor}=="07b3"')
+    );
+    vi.unstubAllGlobals();
+  });
+
+  it('brings a new step into view when it starts above the screen', async () => {
+    await openPage();
+    const stage = screen.getByRole('group', { name: 'Connect your scanner' });
+    const scrollIntoView = vi.fn();
+    stage.scrollIntoView = scrollIntoView;
+    press('Connect scanner');
+    await screen.findByRole('group', { name: 'Ready to scan' });
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    vi.spyOn(stage, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, -200, 300, 600)
+    );
+    press('Scan');
+    expect(scrollIntoView).toHaveBeenCalledWith(
+      expect.objectContaining({ block: 'start' })
+    );
+  });
+
   it('takes a closed picker as no choice, not a failure', async () => {
     await openPage({
       connect: () =>
@@ -177,7 +208,7 @@ describe('ScanPage', () => {
         Promise.reject(new ScannerFault('access-denied', 'claimed')),
     });
     press('Connect scanner');
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await screen.findByRole('status')).toHaveTextContent(
       /Close SilverFast or any other scanning program/
     );
   });
@@ -191,6 +222,7 @@ describe('ScanPage', () => {
     ).toBeChecked();
     fireEvent.click(screen.getByRole('radio', { name: /1800 dpi/ }));
     expect(screen.getByText('2551 × 1701 px')).toBeInTheDocument();
+    expect(screen.getByText(/Stay beside it while it scans/)).toBeVisible();
     press('Scan');
 
     const [scan] = fake.scans;
@@ -205,6 +237,7 @@ describe('ScanPage', () => {
     expect(
       await screen.findByRole('figure', { name: 'Scanned negative' })
     ).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Scan finished');
     expect(screen.getByText(/^120 × 80 px at 1800 dpi/)).toBeInTheDocument();
     press('Rotate right');
     expect(
@@ -230,14 +263,16 @@ describe('ScanPage', () => {
     );
     press('Cancel');
     expect(scans[0].request.signal?.aborted).toBe(true);
-    expect(screen.getByText(/The carriage is going home/)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /^Cancelling. The carriage is going home/
+    );
     expect(screen.getByRole('button', { name: 'Cancelling…' })).toBeDisabled();
     scans[0].fail(new DOMException('Cancelled.', 'AbortError'));
     expect(
       await screen.findByRole('button', { name: 'Scan' })
     ).toBeInTheDocument();
     expect(close).not.toHaveBeenCalled();
-    expect(screen.getByRole('alert')).toBeEmptyDOMElement();
+    expect(screen.getByRole('status')).toHaveTextContent('Scan cancelled');
   });
 
   it('warns that a cancel waits for the lamp to be measured', async () => {
@@ -246,7 +281,9 @@ describe('ScanPage', () => {
       scans[0].request.onProgress?.({ phase: 'calibrating', fraction: null })
     );
     press('Cancel');
-    expect(screen.getByText(/about half a minute/)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /finish measuring its lamp first, about half a minute/
+    );
   });
 
   it('goes back to connecting when the scanner is unplugged mid-scan', async () => {
@@ -255,7 +292,7 @@ describe('ScanPage', () => {
     expect(
       await screen.findByRole('button', { name: 'Connect scanner' })
     ).toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent(
+    expect(screen.getByRole('status')).toHaveTextContent(
       /switch the scanner off and on, then connect again/
     );
     expect(close).toHaveBeenCalled();
@@ -265,7 +302,7 @@ describe('ScanPage', () => {
     const { scans, close } = await startScan();
     scans[0].fail(new ScannerFault('calibration', 'dark'));
     await screen.findByRole('button', { name: 'Connect scanner' });
-    expect(screen.getByRole('alert')).toHaveTextContent(
+    expect(screen.getByRole('status')).toHaveTextContent(
       /nothing covers the light, switch the scanner off and on/
     );
     expect(close).toHaveBeenCalled();
@@ -291,7 +328,11 @@ describe('ScanPage', () => {
     const { request, finish } = fake.scans[1];
     expect(request.cleanDust).toBe(true);
     act(() => request.onProgress?.({ phase: 'infrared', fraction: 0.5 }));
-    expect(screen.getByText('Scanning again for dust')).toBeInTheDocument();
+    expect(
+      screen.getByText('Pass 2 of 2: looking for dust')
+    ).toBeInTheDocument();
+    act(() => request.onProgress?.({ phase: 'scanning', fraction: 0.5 }));
+    expect(screen.getByText('Pass 1 of 2: scanning')).toBeInTheDocument();
     finish({ ...filmScan(600), dust: { repaired: 0.0123, skipped: false } });
     expect(
       await screen.findByText(
@@ -304,20 +345,74 @@ describe('ScanPage', () => {
     const { scans, close } = await startScan();
     scans[0].finish({
       ...filmScan(600),
-      dust: { repaired: 0, skipped: false, failed: true },
+      dust: { repaired: 0, skipped: false, problem: 'infrared-pass' },
     });
     expect(
       await screen.findByText('Dust was not removed from this scan.')
     ).toBeInTheDocument();
     expect(close).toHaveBeenCalled();
-    expect(screen.getByRole('alert')).toHaveTextContent(
+    expect(screen.getByRole('status')).toHaveTextContent(
       /The scan is good.*Switch the scanner off and on/
     );
     press('Start again');
     await screen.findByRole('button', { name: 'Connect scanner' });
-    expect(screen.getByRole('alert')).toHaveTextContent(
+    expect(screen.getByRole('status')).toHaveTextContent(
       /Switch the scanner off and on/
     );
+  });
+
+  it('keeps the scan when dust removal is skipped half way', async () => {
+    const fake = fakeScanner();
+    await openPage({ connect: async () => fake.scanner });
+    press('Connect scanner');
+    fireEvent.click(await screen.findByRole('switch'));
+    press('Scan');
+    const [{ request, finish }] = fake.scans;
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled();
+    act(() => request.onProgress?.({ phase: 'infrared', fraction: 0.5 }));
+    press('Skip dust removal');
+    expect(request.signal?.aborted).toBe(true);
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /^Skipping dust removal/
+    );
+    finish({
+      ...filmScan(600),
+      dust: { repaired: 0, skipped: false, problem: 'stopped' },
+    });
+    expect(
+      await screen.findByText(
+        'You skipped dust removal, so this is the scan without it.'
+      )
+    ).toBeInTheDocument();
+    expect(fake.close).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole('button', { name: 'Scan another' })
+    ).toBeInTheDocument();
+  });
+
+  it('takes a broken transfer for a failure, whatever its name', async () => {
+    const { scans, close } = await startScan();
+    scans[0].fail(
+      new DOMException('The transfer was cancelled.', 'AbortError')
+    );
+    await screen.findByRole('button', { name: 'Connect scanner' });
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /Something went wrong. Switch the scanner off and on/
+    );
+    expect(close).toHaveBeenCalled();
+  });
+
+  it('shows a scan that it had no memory to draw', async () => {
+    const { scans } = await startScan();
+    vi.spyOn(globalThis, 'ImageData').mockImplementation(function () {
+      throw new RangeError('Array buffer allocation failed');
+    });
+    scans[0].finish(filmScan(600));
+    expect(
+      await screen.findByText(/not enough memory to draw a preview/)
+    ).toBeInTheDocument();
+    press('Save 16-bit TIFF');
+    expect(downloads).toEqual(['scan-1-600dpi-linear.tif']);
   });
 
   it('offers no dust removal on a scanner without infrared', async () => {
@@ -332,8 +427,13 @@ describe('ScanPage', () => {
     await openPage();
     press('Try it without a scanner');
     expect(
-      await screen.findByText(/replays a recording of a real scan/)
+      await screen.findByText('Demo: a recorded scan, no scanner connected.')
     ).toBeInTheDocument();
+    expect(screen.queryByText(/Stay beside it/)).toBeNull();
+    press('Scan');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /^Waking the scanner. Sped up. A real scan takes longer.$/
+    );
     expect(screen.getByRole('link', { name: 'jboneng' })).toHaveAttribute(
       'href',
       'https://github.com/jboneng/pyopticfilm_captures'
