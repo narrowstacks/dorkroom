@@ -38,9 +38,9 @@ export function Stepper({
   useEffect(() => () => repeater.release(), [repeater]);
 
   return (
-    // One adjustable element for VoiceOver: `accessible` groups the children so
-    // the inner buttons and value are not separate focus stops. Touch handling
-    // on the Pressables is unaffected.
+    // One adjustable element for VoiceOver and TalkBack: `accessible` groups
+    // the children, so the inner buttons and value are not separate focus
+    // stops. Touch handling on the Pressables is unaffected.
     <View
       accessible
       accessibilityRole="adjustable"
@@ -57,9 +57,13 @@ export function Stepper({
       className="flex-row items-center justify-between rounded-xl border-hw border-line bg-surface p-2"
     >
       <Pressable
+        // The adjustable above speaks for both buttons. Android reads inside a
+        // group that holds something touchable, so they are hidden by name.
+        importantForAccessibility="no-hide-descendants"
+        accessible={false}
         onPressIn={() => repeater.press('decrement')}
         onPressOut={repeater.release}
-        className="min-h-10 min-w-12 items-center justify-center rounded-lg border-hw border-line bg-surface px-2"
+        className="min-h-touch min-w-touch items-center justify-center rounded-lg border-hw border-line bg-surface px-2"
       >
         <Text className="text-xl text-white">−</Text>
       </Pressable>
@@ -67,9 +71,11 @@ export function Stepper({
         {value}
       </Text>
       <Pressable
+        importantForAccessibility="no-hide-descendants"
+        accessible={false}
         onPressIn={() => repeater.press('increment')}
         onPressOut={repeater.release}
-        className="min-h-10 min-w-12 items-center justify-center rounded-lg border-hw border-line bg-surface px-2"
+        className="min-h-touch min-w-touch items-center justify-center rounded-lg border-hw border-line bg-surface px-2"
       >
         <Text className="text-xl text-white">+</Text>
       </Pressable>

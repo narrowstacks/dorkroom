@@ -80,6 +80,11 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 ### Changed
 
 - **Mat Cut follows your metric setting.** With Metric chosen in Settings, sizes, borders, the drawing and the cutter settings read in centimeters, you type centimeters, and dragging a border moves in millimeters. Fractions of an inch work as before in Imperial. (#541)
+- **Everything you tap is a full-size target.** Buttons, chips, rows and steppers across the app are now at least 44 points on iOS and 48 on Android, so small ones such as Filters, the stage arrows in the timer and the clear buttons are easier to hit.
+
+- **Small grey and red text is easier to read.** Labels, hints, placeholders, chevrons and the rose accent are a little lighter on the dark cards, and the same text is brighter in Safelight mode, which stays pure red on black.
+
+- **Large text sizes reach the results.** Calculator answers, the Process Timer and the Meter now grow further with your text size. At the largest sizes the Meter shows its values two by two, recipe figures and button rows stack, and names wrap instead of being cut off.
 
 - **The Meter tells you why there is no reading.** A line under the values says whether it is still reading the light, the camera does not report its exposure, or nothing is coming from the camera. If a camera cannot meter a single spot, the Meter says so and goes back to the whole scene.
 
@@ -133,6 +138,7 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 - **Deleting a camera or lens no longer erases its name from your rolls.** Rolls and frames that used it keep the name on their pages, in Search, in widgets and in every export, and you can still edit them. Rolls whose camera you deleted in an earlier version still say "Unknown camera". (#540)
 
 - **The Calculate Reciprocity action in Shortcuts works.** Choose your film and the seconds you metered, and it opens Reciprocity with the corrected time worked out. Before, it only said it was coming soon. (#539)
+- **Screen readers can use more of the app.** You can jump between sections by heading, the Meter's camera preview, search fields and frame photos have names, the reciprocity chart can be read and moved step by step, and the negative inverter's "See the negative" works with a double tap. Pop-ups keep the reader inside them and close with the usual gesture or Back.
 
 - **No made-up settings in your film log.** Logging a frame from the Meter before it had a reading stored a shutter speed or aperture nobody measured. That value is now left empty.
 

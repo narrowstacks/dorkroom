@@ -83,7 +83,7 @@ export function StopLadder({
             }}
             className={
               stacked
-                ? 'min-h-11 flex-row items-center justify-between gap-3 rounded-xl px-3 py-2'
+                ? 'min-h-touch flex-row items-center justify-between gap-3 rounded-xl px-3 py-2'
                 : 'min-h-14 flex-1 items-center justify-center gap-0.5 rounded-xl px-1 py-2'
             }
             style={[

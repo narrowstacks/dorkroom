@@ -106,3 +106,18 @@ appId: art.dorkroom.mobile
     env:
       PATH: 'print/mat'
       NAME: 20-mat
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'shoot/film-log/backup'
+      NAME: 21-backup
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'shoot/film-log/restore'
+      NAME: 22-restore
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'no-such-screen'
+      NAME: 23-not-found

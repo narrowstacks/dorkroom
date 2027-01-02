@@ -3,6 +3,7 @@ import {
   type InversionAdjustments,
   type NegativeFilmType,
 } from '@dorkroom/logic';
+import { TOUCH_TARGET } from '@/theme/touch-target';
 import type { BaseSample, InverterTool } from './inverter-state';
 import { isUnsureBase } from './inverter-state';
 import { type FilmExposure, isBlueClipping } from './live-exposure';
@@ -237,15 +238,16 @@ export function isCompactEditor(bodyHeight: number): boolean {
 
 /** Editor toolbar metrics, in points, matching `EditorButton` and
  *  `FilmTypeToggle` at the default text size. */
-export const TOOLBAR_BUTTON = 44;
+export const TOOLBAR_BUTTON = TOUCH_TARGET;
 export const FILM_TOGGLE_WIDTH = 100;
 export const TOOLBAR_GAP = 6;
 /** Side padding of the editor body. */
 export const EDITOR_GUTTER = 16;
 
 /** Largest Dynamic Type scale for the editor's chrome text. Past it the
- *  controls would crowd out the photo; the system Large Content Viewer
- *  still serves bigger sizes. */
+ *  controls would crowd out the photo. Every control also has its full name
+ *  as a spoken label, and on iOS a long press shows it large (the system's
+ *  Large Content Viewer). */
 export const CHROME_TEXT_SCALE = 1.3;
 
 /** The focus square and the manual-focus slider: yellow, as in the iOS Camera

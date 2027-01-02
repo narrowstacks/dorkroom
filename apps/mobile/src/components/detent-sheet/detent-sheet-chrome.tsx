@@ -61,7 +61,7 @@ export function GrabStrip({ gesture, stripHeight, resizable }: GrabStripProps) {
 }
 
 /**
- * The header row is a fixed 44pt, like a navigation bar, so its labels stop
+ * The header row has a fixed height, like a navigation bar, so its labels stop
  * growing at the chrome cap (as UIKit's bar items do); past it, Cancel ran
  * into the title and both were cut off at the top.
  */
@@ -101,7 +101,7 @@ export function DetentHeader({
       >
         <View className="flex-1 items-start">
           <Pressable
-            className="min-h-11 min-w-11 justify-center"
+            className="min-h-touch min-w-touch justify-center"
             onPress={onCancel}
             accessibilityRole="button"
             accessibilityLabel={cancelLabel}
@@ -126,7 +126,7 @@ export function DetentHeader({
         <View className="flex-1 items-end">
           {commitLabel === undefined ? null : (
             <Pressable
-              className={`min-h-11 min-w-11 items-end justify-center ${commitDisabled ? 'opacity-40' : ''}`}
+              className={`min-h-touch min-w-touch items-end justify-center ${commitDisabled ? 'opacity-40' : ''}`}
               onPress={onCommit}
               disabled={commitDisabled}
               accessibilityRole="button"

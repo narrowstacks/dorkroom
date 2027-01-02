@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react-native';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Button } from '@/components/button';
 import { CommitButton } from '@/components/commit-button';
@@ -8,6 +8,7 @@ import { LabeledTextField } from '@/components/labeled-text-field';
 import { PresetChipRow } from '@/components/preset-chip-row';
 import { SectionLabel } from '@/components/section-label';
 import { Stepper } from '@/components/stepper';
+import { StepperRow } from '@/components/stepper-row';
 import { Surface } from '@/components/surface';
 import {
   AGITATION_PRESETS,
@@ -101,26 +102,29 @@ export function PresetEditor({
         const pattern = stage.agitationPattern;
         return (
           <Surface key={stage.id} className="gap-3">
-            <View className="flex-row items-center justify-between">
-              <Text className="text-sm font-semibold text-ink-80">
+            <View className="flex-row flex-wrap items-center justify-between gap-x-3">
+              <Text
+                accessibilityRole="header"
+                className="shrink text-sm font-semibold text-ink-80"
+              >
                 Stage {index + 1}
               </Text>
               <View className="flex-row gap-1">
                 <IconButton
                   icon={ChevronUp}
-                  label="Move up"
+                  label={`Move stage ${index + 1} up`}
                   disabled={index === 0}
                   onPress={() => onChangeStages(moveStage(stages, index, -1))}
                 />
                 <IconButton
                   icon={ChevronDown}
-                  label="Move down"
+                  label={`Move stage ${index + 1} down`}
                   disabled={index === stages.length - 1}
                   onPress={() => onChangeStages(moveStage(stages, index, 1))}
                 />
                 <IconButton
                   icon={Trash2}
-                  label="Remove stage"
+                  label={`Remove stage ${index + 1}`}
                   onPress={() => onChangeStages(removeStageAt(stages, index))}
                 />
               </View>
@@ -140,8 +144,8 @@ export function PresetEditor({
               onSelect={(kind) => patch(index, { kind })}
             />
 
-            <View className="flex-row gap-3">
-              <View className="flex-1 gap-1">
+            <StepperRow>
+              <Fragment>
                 <Text className="text-sm text-ink-60">Minutes</Text>
                 <Stepper
                   label={`Stage ${index + 1} minutes`}
@@ -157,8 +161,8 @@ export function PresetEditor({
                     })
                   }
                 />
-              </View>
-              <View className="flex-1 gap-1">
+              </Fragment>
+              <Fragment>
                 <Text className="text-sm text-ink-60">Seconds</Text>
                 <Stepper
                   label={`Stage ${index + 1} seconds`}
@@ -174,8 +178,8 @@ export function PresetEditor({
                     })
                   }
                 />
-              </View>
-            </View>
+              </Fragment>
+            </StepperRow>
 
             <TemperatureField
               value={stage.temperatureF}
@@ -206,67 +210,69 @@ export function PresetEditor({
                 }}
               />
               {pattern?.id === 'custom' ? (
-                <View className="flex-row gap-3 pt-2">
-                  <View className="flex-1 gap-1">
-                    <Text className="text-sm text-ink-60">Initial (s)</Text>
-                    <Stepper
-                      label={`Stage ${index + 1} initial agitation, seconds`}
-                      value={String(pattern.params.initialSeconds)}
-                      onDecrement={() =>
-                        patchAgitationParams(index, pattern, {
-                          initialSeconds: Math.max(
-                            0,
-                            pattern.params.initialSeconds - 5
-                          ),
-                        })
-                      }
-                      onIncrement={() =>
-                        patchAgitationParams(index, pattern, {
-                          initialSeconds: pattern.params.initialSeconds + 5,
-                        })
-                      }
-                    />
-                  </View>
-                  <View className="flex-1 gap-1">
-                    <Text className="text-sm text-ink-60">Agitate (s)</Text>
-                    <Stepper
-                      label={`Stage ${index + 1} agitate, seconds`}
-                      value={String(pattern.params.agitateSeconds)}
-                      onDecrement={() =>
-                        patchAgitationParams(index, pattern, {
-                          agitateSeconds: Math.max(
-                            0,
-                            pattern.params.agitateSeconds - 1
-                          ),
-                        })
-                      }
-                      onIncrement={() =>
-                        patchAgitationParams(index, pattern, {
-                          agitateSeconds: pattern.params.agitateSeconds + 1,
-                        })
-                      }
-                    />
-                  </View>
-                  <View className="flex-1 gap-1">
-                    <Text className="text-sm text-ink-60">Every (s)</Text>
-                    <Stepper
-                      label={`Stage ${index + 1} agitate every, seconds`}
-                      value={String(pattern.params.intervalSeconds)}
-                      onDecrement={() =>
-                        patchAgitationParams(index, pattern, {
-                          intervalSeconds: Math.max(
-                            0,
-                            pattern.params.intervalSeconds - 5
-                          ),
-                        })
-                      }
-                      onIncrement={() =>
-                        patchAgitationParams(index, pattern, {
-                          intervalSeconds: pattern.params.intervalSeconds + 5,
-                        })
-                      }
-                    />
-                  </View>
+                <View className="pt-2">
+                  <StepperRow>
+                    <Fragment>
+                      <Text className="text-sm text-ink-60">Initial (s)</Text>
+                      <Stepper
+                        label={`Stage ${index + 1} initial agitation, seconds`}
+                        value={String(pattern.params.initialSeconds)}
+                        onDecrement={() =>
+                          patchAgitationParams(index, pattern, {
+                            initialSeconds: Math.max(
+                              0,
+                              pattern.params.initialSeconds - 5
+                            ),
+                          })
+                        }
+                        onIncrement={() =>
+                          patchAgitationParams(index, pattern, {
+                            initialSeconds: pattern.params.initialSeconds + 5,
+                          })
+                        }
+                      />
+                    </Fragment>
+                    <Fragment>
+                      <Text className="text-sm text-ink-60">Agitate (s)</Text>
+                      <Stepper
+                        label={`Stage ${index + 1} agitate, seconds`}
+                        value={String(pattern.params.agitateSeconds)}
+                        onDecrement={() =>
+                          patchAgitationParams(index, pattern, {
+                            agitateSeconds: Math.max(
+                              0,
+                              pattern.params.agitateSeconds - 1
+                            ),
+                          })
+                        }
+                        onIncrement={() =>
+                          patchAgitationParams(index, pattern, {
+                            agitateSeconds: pattern.params.agitateSeconds + 1,
+                          })
+                        }
+                      />
+                    </Fragment>
+                    <Fragment>
+                      <Text className="text-sm text-ink-60">Every (s)</Text>
+                      <Stepper
+                        label={`Stage ${index + 1} agitate every, seconds`}
+                        value={String(pattern.params.intervalSeconds)}
+                        onDecrement={() =>
+                          patchAgitationParams(index, pattern, {
+                            intervalSeconds: Math.max(
+                              0,
+                              pattern.params.intervalSeconds - 5
+                            ),
+                          })
+                        }
+                        onIncrement={() =>
+                          patchAgitationParams(index, pattern, {
+                            intervalSeconds: pattern.params.intervalSeconds + 5,
+                          })
+                        }
+                      />
+                    </Fragment>
+                  </StepperRow>
                 </View>
               ) : null}
               {pattern ? (
@@ -361,7 +367,7 @@ function IconButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled }}
-      className={`h-9 w-9 items-center justify-center rounded-lg border-hw border-line bg-surface ${disabled ? 'opacity-30' : ''}`}
+      className={`min-h-touch min-w-touch items-center justify-center rounded-lg border-hw border-line bg-surface ${disabled ? 'opacity-30' : ''}`}
     >
       <Icon size={18} color="#ffffff" />
     </Pressable>

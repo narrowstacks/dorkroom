@@ -8,6 +8,7 @@ import {
 } from '@dorkroom/logic';
 import { View } from 'react-native';
 import { PresetChipRow } from '@/components/preset-chip-row';
+import { ResponsiveRow } from '@/components/responsive-row';
 import { SectionLabel } from '@/components/section-label';
 import { FlipButton } from './flip-button';
 import { MatLengthField } from './mat-length-field';
@@ -21,31 +22,30 @@ interface OuterMatSectionProps {
 /** The outer mat's width and height, with a button that swaps them. */
 export function OuterMatFields({ values, set, unit }: OuterMatSectionProps) {
   return (
-    <View className="flex-row items-end gap-3">
-      <View className="flex-1">
-        <MatLengthField
-          label="Width"
-          unit={unit}
-          value={values.outerW}
-          onChange={(value) => set('outerW', value)}
+    <ResponsiveRow
+      trailing={
+        <FlipButton
+          accessibilityLabel="Flip outer mat orientation"
+          onPress={() => {
+            set('outerW', values.outerH);
+            set('outerH', values.outerW);
+          }}
         />
-      </View>
-      <View className="flex-1">
-        <MatLengthField
-          label="Height"
-          unit={unit}
-          value={values.outerH}
-          onChange={(value) => set('outerH', value)}
-        />
-      </View>
-      <FlipButton
-        accessibilityLabel="Flip outer mat orientation"
-        onPress={() => {
-          set('outerW', values.outerH);
-          set('outerH', values.outerW);
-        }}
+      }
+    >
+      <MatLengthField
+        label="Width"
+        unit={unit}
+        value={values.outerW}
+        onChange={(value) => set('outerW', value)}
       />
-    </View>
+      <MatLengthField
+        label="Height"
+        unit={unit}
+        value={values.outerH}
+        onChange={(value) => set('outerH', value)}
+      />
+    </ResponsiveRow>
   );
 }
 

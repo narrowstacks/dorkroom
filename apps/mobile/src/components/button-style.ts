@@ -17,7 +17,7 @@ export type ButtonVariant =
 
 // At least 44pt tall, and the label wraps rather than truncates at large
 // Dynamic Type sizes, so the height grows with the text.
-const BASE = 'min-h-11 items-center justify-center rounded-xl px-4 py-3';
+const BASE = 'min-h-touch items-center justify-center rounded-xl px-4 py-3';
 
 const FILL = {
   commit: '',
@@ -32,7 +32,7 @@ const LABEL_INK = {
   secondary: 'text-white',
   plain: '',
   tinted: '',
-  destructive: 'text-rose-400',
+  destructive: 'text-danger',
 } satisfies Record<ButtonVariant, string>;
 
 /** The pressable's classes. Pressed feedback is an `active:` class because

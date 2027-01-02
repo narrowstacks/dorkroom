@@ -6,6 +6,7 @@ import {
   type Animated,
   PanResponder,
   StyleSheet,
+  useWindowDimensions,
   View,
   type ViewStyle,
 } from 'react-native';
@@ -18,6 +19,7 @@ import {
   useModeColor,
   useSelectionTint,
 } from '@/theme/use-phase-accent';
+import { stacksReadout } from './meter-layout';
 import { CELL_FILL, METER_MAX_FONT_SCALE, UNDER_ON_PANEL } from './over-video';
 import { adjacentIndex, scrubLandingIndex } from './scrub-math';
 import { roundedStopError, spokenStat } from './stat-speech';
@@ -150,7 +152,7 @@ function StatBody({
         // "APERTURE" is wider than its cell at some text sizes; it broke in two.
         numberOfLines={1}
         adjustsFontSizeToFit
-        minimumFontScale={0.7}
+        minimumFontScale={0.5}
         style={[MONO, SHADOW, styles.caption]}
         className="uppercase text-ink-80"
       >
@@ -161,7 +163,7 @@ function StatBody({
           maxFontSizeMultiplier={METER_MAX_FONT_SCALE}
           numberOfLines={1}
           adjustsFontSizeToFit
-          minimumFontScale={0.72}
+          minimumFontScale={0.5}
           style={[MONO, SHADOW, styles.value]}
           className={
             calculated ? 'font-bold text-yellow-300' : 'font-normal text-white'
@@ -479,6 +481,8 @@ export function MeterReadout({
       ? 'Shutter priority'
       : null;
 
+  // Two by two once the text is large: a pair of stats in each row.
+  const stacked = stacksReadout(useWindowDimensions().fontScale);
   return (
     <View style={{ gap: 8 }}>
       {priorityLabel ? (
@@ -490,13 +494,13 @@ export function MeterReadout({
           {priorityLabel}
         </ScalingText>
       ) : null}
-      <View style={styles.row}>
+      <View style={[styles.row, stacked && styles.rowStacked]}>
         <View
           accessible
           accessibilityLabel={
             ev === null ? `EV, ${evNote ?? 'no reading'}` : `EV ${evLabel}`
           }
-          style={styles.evSlot}
+          style={stacked ? styles.stackedSlot : styles.evSlot}
         >
           <StatBody caption="EV" value={evLabel} style={styles.evCell} />
         </View>
@@ -506,6 +510,7 @@ export function MeterReadout({
           onScrubStart={(i) => onScrubStart('aperture', i)}
           onScrubEnd={onScrubEnd}
           onTapHint={onTapHint}
+          style={stacked ? styles.stackedSlot : undefined}
         />
         <ValueScrubber
           field={shutter}
@@ -513,7 +518,7 @@ export function MeterReadout({
           onScrubStart={(i) => onScrubStart('shutter', i)}
           onScrubEnd={onScrubEnd}
           onTapHint={onTapHint}
-          style={styles.shutterSlot}
+          style={stacked ? styles.stackedSlot : styles.shutterSlot}
         />
         <ValueScrubber
           field={iso}
@@ -521,6 +526,7 @@ export function MeterReadout({
           onScrubStart={(i) => onScrubStart('iso', i)}
           onScrubEnd={onScrubEnd}
           onTapHint={onTapHint}
+          style={stacked ? styles.stackedSlot : undefined}
         />
       </View>
       {ev === null && evNote ? (
@@ -576,6 +582,14 @@ const styles = StyleSheet.create({
   },
   scrubberSlot: {
     flex: 1,
+    minWidth: 0,
+  },
+  rowStacked: { flexWrap: 'wrap' },
+  // Just under half, so two fit with the gap and each grows to fill its row.
+  stackedSlot: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: '45%',
     minWidth: 0,
   },
   evSlot: { flex: 0.78, minWidth: 0 },

@@ -164,6 +164,8 @@ function BorderLabel({ geometry, edge, value }: BorderLabelProps) {
         adjustsFontSizeToFit
         minimumFontScale={0.7}
         numberOfLines={1}
+        // It has to fit the strip it measures; the same number is in its field.
+        maxFontSizeMultiplier={CAPTION_MAX_FONT_SCALE}
         className="text-xs font-semibold text-paper-ink"
       >
         {value}
@@ -338,7 +340,7 @@ export function MatDrawing({
         accessible
         accessibilityLabel="Mat preview. Enter a valid mat and borders."
         style={{ width: stage.width }}
-        className="h-56 items-center justify-center rounded-lg border-hw border-line bg-surface-dim"
+        className="min-h-56 items-center justify-center rounded-lg border-hw border-line bg-surface-dim"
       >
         <Text accessible={false} className="text-sm text-ink-50">
           Enter a valid mat and borders.
@@ -405,6 +407,7 @@ export function MatDrawing({
             adjustsFontSizeToFit
             minimumFontScale={0.7}
             numberOfLines={1}
+            maxFontSizeMultiplier={CAPTION_MAX_FONT_SCALE}
             className="text-center text-xs font-semibold text-ink-70"
           >
             {fmt(windowW)} × {fmt(windowH)}

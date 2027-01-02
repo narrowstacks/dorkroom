@@ -19,19 +19,22 @@ export const RED_LEVEL = {
   /** Primary text, icons, selected outlines' text. */
   primary: 255,
   /** Secondary text. Bright enough for 4.5:1 on black by red luminance. */
-  secondary: 236,
-  /** Tertiary text and hints: legible but dim. Not for essential text. */
-  tertiary: 190,
-  /** Disabled or decorative marks. */
-  faint: 150,
+  secondary: 248,
+  /** Tertiary text and hints: 4.5:1 on black and on `wash`. Red alone tops out
+   * at 5.25:1, so the three text levels sit close together by necessity: size
+   * and weight carry the hierarchy under the mode. */
+  tertiary: 241,
+  /** Chevrons and decorative marks: 3:1 on black, never text. */
+  faint: 186,
   /** A selected control's outline. */
   outlineSelected: 200,
   /** A resting control's hairline. */
   outline: 120,
-  /** The dim fill of a commit button. */
-  commitFill: 80,
-  /** The paper in the Border and Mat drawings. */
-  paper: 70,
+  /** The dim fill of a commit button or a selected chip: as bright as it can be
+   * with primary text on it still at 4.5:1. */
+  commitFill: 55,
+  /** The paper in the Border and Mat drawings, which carries labels too. */
+  paper: 55,
   /** A very faint fill (rows that must still read as a surface). */
   wash: 28,
 } as const;

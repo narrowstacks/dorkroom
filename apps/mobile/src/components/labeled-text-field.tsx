@@ -1,5 +1,6 @@
 import type { Ref } from 'react';
 import { Text, TextInput, View } from 'react-native';
+import { INK } from '@/theme/ink';
 import { SINGLE_LINE_INPUT } from '@/theme/single-line-input';
 import { useDimInk } from '@/theme/use-phase-accent';
 
@@ -34,7 +35,7 @@ export function LabeledTextField({
   multiline = false,
   inputRef,
 }: LabeledTextFieldProps) {
-  const placeholderColor = useDimInk('#71717a');
+  const placeholderColor = useDimInk(INK.hint);
   return (
     <View className="gap-1">
       {/* An empty label leaves no blank line above the field. */}

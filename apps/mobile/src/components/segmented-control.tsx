@@ -62,7 +62,7 @@ export function SegmentedControl<T extends string | number | boolean>({
             }
             accessibilityState={{ selected }}
             accessibilityHint={accessibilityHint}
-            className={`${stacked ? '' : 'flex-1 '}items-center rounded-lg py-2`}
+            className={`${stacked ? '' : 'flex-1 '}min-h-touch items-center justify-center rounded-lg py-2`}
             style={
               selected
                 ? {

@@ -17,6 +17,7 @@ import {
   stacksSummary,
 } from '@/lib/roll-summary';
 import type { RollStatus } from '@/schemas/film-log.schema';
+import { INK } from '@/theme/ink';
 import type { AppSymbolName } from '@/theme/symbols';
 import { useDimInk, usePhaseHue } from '@/theme/use-phase-accent';
 
@@ -38,7 +39,7 @@ function LifecycleTrack({
   stacked: boolean;
 }) {
   const hue = usePhaseHue();
-  const dim = useDimInk('rgba(255,255,255,0.5)');
+  const dim = useDimInk(INK.icon);
   const { fontScale } = useWindowDimensions();
   const steps = lifecycleTrack(status);
   return (

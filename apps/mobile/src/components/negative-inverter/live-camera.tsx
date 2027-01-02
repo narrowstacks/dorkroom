@@ -12,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import type { CameraDevice } from 'react-native-vision-camera';
+import { ResponsiveRow } from '@/components/responsive-row';
 import { Surface } from '@/components/surface';
 import { useCameraAccess } from '@/hooks/use-camera-access';
 import { type LiveCapture, useLiveInverter } from '@/hooks/use-live-inverter';
@@ -71,7 +72,7 @@ export function LiveCamera(props: LiveCameraProps) {
           <View className="flex-1 justify-center">
             <Surface className="gap-4">
               <Text className="text-base text-ink-80">{message}</Text>
-              <View className="flex-row gap-3">
+              <ResponsiveRow>
                 {!noCamera && !hasPermission && !canRequestPermission ? (
                   <InverterButton
                     label="Open Settings"
@@ -87,7 +88,7 @@ export function LiveCamera(props: LiveCameraProps) {
                   />
                 ) : null}
                 <InverterButton label="Back" onPress={props.onClose} />
-              </View>
+              </ResponsiveRow>
             </Surface>
           </View>
         )}

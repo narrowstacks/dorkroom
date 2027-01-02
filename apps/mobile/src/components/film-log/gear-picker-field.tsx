@@ -99,7 +99,7 @@ export function GearPickerField({
           }}
           accessibilityRole="button"
           accessibilityLabel={`Add ${item.name}`}
-          className="min-h-11 flex-row items-center gap-3 py-3 active:opacity-60"
+          className="min-h-touch flex-row items-center gap-3 py-3 active:opacity-60"
         >
           <Plus size={18} color={hue} />
           <Text className="flex-1 text-base" style={{ color: hue }}>
@@ -119,7 +119,7 @@ export function GearPickerField({
         }
         accessibilityRole="button"
         accessibilityState={{ selected }}
-        className="min-h-11 flex-row items-center justify-between gap-3 py-3 active:opacity-60"
+        className="min-h-touch flex-row items-center justify-between gap-3 py-3 active:opacity-60"
       >
         <View className="flex-1">
           <Text
@@ -132,9 +132,7 @@ export function GearPickerField({
             {title}
           </Text>
           {detail ? (
-            <Text className="text-sm text-ink-50" numberOfLines={2}>
-              {detail}
-            </Text>
+            <Text className="text-sm text-ink-50">{detail}</Text>
           ) : null}
         </View>
         {selected ? <Check size={18} color={hue} /> : null}
@@ -149,7 +147,7 @@ export function GearPickerField({
         onPress={() => setOpen(true)}
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${valueLabel ?? placeholder}`}
-        className="flex-row items-center justify-between gap-3 rounded-xl border-hw border-line bg-surface px-4 py-3"
+        className="min-h-touch flex-row items-center justify-between gap-3 rounded-xl border-hw border-line bg-surface px-4 py-3"
       >
         <Text
           className={
@@ -169,6 +167,7 @@ export function GearPickerField({
             value={query}
             onChangeText={search}
             placeholder={searchPlaceholder}
+            accessibilityLabel={`Search, ${label}`}
           />
         </View>
         <FlatList

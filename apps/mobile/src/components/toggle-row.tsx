@@ -42,19 +42,11 @@ export function ToggleRow({
       onPress={() => onChange(!value)}
       accessibilityRole="switch"
       accessibilityState={{ checked: value }}
-      className={
-        grouped
-          ? 'min-h-11 flex-row items-center justify-between gap-3 px-4 py-3'
-          : 'flex-row items-center justify-between rounded-xl border-hw border-line bg-surface px-4 py-3'
-      }
+      className={`min-h-touch flex-row items-center justify-between gap-3 px-4 py-3 ${
+        grouped ? '' : 'rounded-xl border-hw border-line bg-surface'
+      }`}
     >
-      <Text
-        className={
-          grouped ? 'flex-1 text-base text-white' : 'text-base text-white'
-        }
-      >
-        {label}
-      </Text>
+      <Text className="flex-1 text-base text-white">{label}</Text>
       <View
         className="h-6 w-11 justify-center rounded-full"
         style={{ backgroundColor: value ? onTrack : offTrack }}

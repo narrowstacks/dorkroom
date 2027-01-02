@@ -1,6 +1,9 @@
 import { ChevronDown, X } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
-import { useSelectionTint } from '@/theme/use-phase-accent';
+import { ResponsiveRow } from '@/components/responsive-row';
+import { useLineLimit } from '@/hooks/use-line-limit';
+import { INK } from '@/theme/ink';
+import { useDimInk, useSelectionTint } from '@/theme/use-phase-accent';
 
 export interface FilmDeveloperBarProps {
   /** e.g. "Kodak Tri-X 400"; null = no selection. */
@@ -28,7 +31,7 @@ export function FilmDeveloperBar({
   onClearDeveloper,
 }: FilmDeveloperBarProps) {
   return (
-    <View className="flex-row gap-3">
+    <ResponsiveRow>
       <BarCell
         eyebrow="Film"
         label={filmLabel}
@@ -45,7 +48,7 @@ export function FilmDeveloperBar({
         onClear={onClearDeveloper}
         clearAccessibilityLabel="Clear developer"
       />
-    </View>
+    </ResponsiveRow>
   );
 }
 
@@ -66,10 +69,12 @@ function BarCell({
 }) {
   const selected = label !== null;
   const tint = useSelectionTint('teal');
+  const chevronColor = useDimInk(INK.icon);
+  const lines = useLineLimit(1);
 
   return (
     <View
-      className={`flex-1 flex-row items-center rounded-xl px-4 py-3 ${
+      className={`flex-row items-center rounded-xl ${
         selected ? '' : 'border-hw border-line bg-surface'
       }`}
       style={
@@ -86,34 +91,38 @@ function BarCell({
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={`${eyebrow}: ${label ?? placeholder}`}
-        className="flex-1"
+        className="min-h-touch flex-1 flex-row items-center gap-2 py-3 pl-4 pr-1"
       >
-        <Text className="text-xs uppercase tracking-wide text-ink-40">
-          {eyebrow}
-        </Text>
-        <Text
-          className={selected ? 'text-base' : 'text-base text-ink-70'}
-          style={
-            selected ? { color: tint.color, fontWeight: '600' } : undefined
-          }
-          numberOfLines={1}
-        >
-          {label ?? placeholder}
-        </Text>
+        <View className="min-w-0 flex-1">
+          <Text className="text-xs uppercase tracking-wide text-ink-40">
+            {eyebrow}
+          </Text>
+          <Text
+            className={selected ? 'text-base' : 'text-base text-ink-70'}
+            style={
+              selected ? { color: tint.color, fontWeight: '600' } : undefined
+            }
+            numberOfLines={lines}
+          >
+            {label ?? placeholder}
+          </Text>
+        </View>
+        {selected ? null : (
+          <View className="pr-3">
+            <ChevronDown size={14} color={chevronColor} />
+          </View>
+        )}
       </Pressable>
       {selected ? (
         <Pressable
           onPress={onClear}
-          hitSlop={10}
           accessibilityRole="button"
           accessibilityLabel={clearAccessibilityLabel}
-          className="pl-2"
+          className="min-h-touch min-w-touch items-center justify-center self-stretch"
         >
           <X size={14} color={tint.color} />
         </Pressable>
-      ) : (
-        <ChevronDown size={14} color="#71717a" />
-      )}
+      ) : null}
     </View>
   );
 }

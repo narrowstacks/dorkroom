@@ -57,7 +57,7 @@ export function ReciprocityChart({
 
   return (
     <View className="gap-3">
-      <View className="flex-row items-center justify-between">
+      <View className="flex-row flex-wrap items-center justify-between gap-x-3">
         <Text className="text-sm text-ink-60">Reciprocity curve</Text>
         <Text className="text-xs text-ink-40">Tap to explore</Text>
       </View>
@@ -65,7 +65,8 @@ export function ReciprocityChart({
       <Pressable
         onPress={() => setOpen(true)}
         accessibilityRole="button"
-        accessibilityLabel="Expand reciprocity chart"
+        accessibilityLabel="Reciprocity curve"
+        accessibilityHint="Opens the full chart"
       >
         <Svg width="100%" height={H} viewBox={`0 0 ${W} ${H}`}>
           <Line

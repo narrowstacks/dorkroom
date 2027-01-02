@@ -84,8 +84,8 @@ export function RollRow({
       <View
         className={
           stacked
-            ? 'min-h-11 gap-2 px-4 py-3'
-            : 'min-h-11 flex-row items-center gap-3 px-4 py-3'
+            ? 'min-h-touch gap-2 px-4 py-3'
+            : 'min-h-touch flex-row items-center gap-3 px-4 py-3'
         }
       >
         <View className={stacked ? 'gap-0.5' : 'flex-1 gap-0.5'}>

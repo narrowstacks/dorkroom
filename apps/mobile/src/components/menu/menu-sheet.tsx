@@ -2,9 +2,9 @@ import { useRef } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { AppSymbol } from '@/components/app-symbol';
 import { BottomSheet } from '@/components/bottom-sheet';
-import { SAFELIGHT } from '@/theme/safelight';
+import { INK } from '@/theme/ink';
 import type { AppSymbolName } from '@/theme/symbols';
-import { useModeColor } from '@/theme/use-phase-accent';
+import { useAccentColor } from '@/theme/use-phase-accent';
 
 export interface MenuItem {
   label: string;
@@ -24,12 +24,10 @@ interface MenuSheetProps {
   onClose: () => void;
 }
 
-const DISABLED_INK = 'rgba(255,255,255,0.4)';
-
 function MenuRow({ item, onPick }: { item: MenuItem; onPick: () => void }) {
-  const danger = useModeColor('#fb7185', SAFELIGHT.text);
+  const danger = useAccentColor('rose');
   const off = item.disabled === true;
-  const ink = off ? DISABLED_INK : item.destructive ? danger : '#ffffff';
+  const ink = off ? INK.hint : item.destructive ? danger : '#ffffff';
   return (
     <Pressable
       onPress={onPick}
@@ -40,7 +38,7 @@ function MenuRow({ item, onPick }: { item: MenuItem; onPick: () => void }) {
       }
       accessibilityState={{ disabled: off }}
       android_ripple={{ color: 'rgba(255,255,255,0.12)' }}
-      className="min-h-12 flex-row items-center gap-4 px-4 py-3"
+      className="min-h-touch flex-row items-center gap-4 px-4 py-3"
     >
       {item.symbol ? (
         <AppSymbol name={item.symbol} size={22} tintColor={ink} />

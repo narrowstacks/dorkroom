@@ -9,9 +9,9 @@ import type { Phase } from '@/lib/tools';
  *
  * | Role              | Color                                   | Treatment |
  * |-------------------|------------------------------------------|-----------|
- * | Commit            | the phase hue, dark ink (`commitColors`); brand rose `#e11d48` with white ink outside a phase | SOLID FILL, reserved exclusively for buttons that commit or create (Start roll, Add frame, Start). Nothing else gets a solid accent fill, ever. Brand rose is also the inline link colour (`text-rose-400`) on Home. |
+ * | Commit            | the phase hue, dark ink (`commitColors`); brand rose `#e11d48` with white ink outside a phase | SOLID FILL, reserved exclusively for buttons that commit or create (Start roll, Add frame, Start). Nothing else gets a solid accent fill, ever. Brand rose is also the inline link colour (`text-danger`) on Home. |
  * | Phase hue         | yellow (Shoot) · teal (Develop) · rose (Print) | TINTED GLASS: results/charts, and selected states inside that phase's tools (chips, segmented controls) as alpha-tint background + accent-colored label + subtle accent border. Controls read the hue from the surrounding `PhaseProvider` unless given one; with none (Home, Settings) the selected state is a neutral white tint. Also the switch on-tint and slider tracks. |
- * | Destructive       | `text-rose-400`                           | TEXT ONLY, on a neutral/transparent surface, verb labels (Delete, Remove). Never filled. Distinguished from commit by treatment (text vs fill), not by hue. |
+ * | Destructive       | `text-danger`                           | TEXT ONLY, on a neutral/transparent surface, verb labels (Delete, Remove). Never filled. Distinguished from commit by treatment (text vs fill), not by hue. |
  * | Warning           | amber `#f59e0b` (`tokens.color.warning`)  | Inline warning text/border only. Calculator warnings lead with a `⚠` glyph, so they stay distinct from Shoot's yellow by shape as well as hue. |
  * | Neutral controls  | `bg-white/10`-`/20`, `text-white`/`70`/`50` | View toggles, sheet dismiss, secondary buttons, status metadata. Accents banned here. |
  *
@@ -21,7 +21,9 @@ import type { Phase } from '@/lib/tools';
 export const ACCENT = {
   yellow: '#facc15', // Shoot
   teal: '#2dd4bf', // Develop
-  rose: '#fb7185', // Print (rose-400 text weight)
+  // Print: rose-400 raised until it reaches 4.5:1 as text on a surface inside a
+  // surface. `--sl-danger` is the same colour.
+  rose: '#fc8596',
 } as const;
 
 export type AccentColor = keyof typeof ACCENT;
@@ -60,10 +62,21 @@ const IDLE_ROW = {
 /** Selected state outside any phase (Home, Settings): a white tint, no hue. */
 const NEUTRAL_TINT: SelectionTint = {
   backgroundColor: 'rgba(255,255,255,0.2)',
-  borderColor: 'rgba(255,255,255,0.4)',
+  borderColor: 'rgba(255,255,255,0.6)',
   color: '#ffffff',
   idle: IDLE_ROW,
 };
+
+/**
+ * The label on a selection tint. The tint lightens what is behind the label, and
+ * rose is the darkest hue, so its label is a step lighter (rose-300) to keep
+ * 4.5:1 in a segmented control inside a card.
+ */
+const TINT_INK = {
+  yellow: ACCENT.yellow,
+  teal: ACCENT.teal,
+  rose: '#fda4af',
+} satisfies Record<AccentColor, string>;
 
 /**
  * Tinted-glass selection treatment: bg/border/text for a selected control.
@@ -73,9 +86,9 @@ export function selectionTint(accent: AccentColor | null): SelectionTint {
   if (accent === null) return NEUTRAL_TINT;
   const hex = ACCENT[accent];
   return {
-    backgroundColor: `${hex}26`,
-    borderColor: `${hex}66`,
-    color: hex,
+    backgroundColor: `${hex}1a`,
+    borderColor: `${hex}b3`,
+    color: TINT_INK[accent],
     idle: IDLE_ROW,
   };
 }

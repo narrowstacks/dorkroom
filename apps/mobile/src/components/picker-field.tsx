@@ -51,7 +51,7 @@ export function PickerField<T extends string | number>({
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${selected?.label ?? placeholder}`}
         accessibilityHint="Opens a list to choose from"
-        className="min-h-11 flex-row items-center justify-between gap-3 rounded-xl border-hw border-line bg-surface px-4 py-3"
+        className="min-h-touch flex-row items-center justify-between gap-3 rounded-xl border-hw border-line bg-surface px-4 py-3"
       >
         <View className="flex-1">
           <Text className="text-base text-white" numberOfLines={lines}>

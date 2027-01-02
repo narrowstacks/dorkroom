@@ -37,7 +37,7 @@ export function SelectField<T extends string | number>({
         onPress={() => setOpen(true)}
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${selected?.label ?? placeholder}`}
-        className="flex-row items-center justify-between rounded-xl border-hw border-line bg-surface px-4 py-3"
+        className="min-h-touch flex-row items-center justify-between gap-3 rounded-xl border-hw border-line bg-surface px-4 py-3"
       >
         <Text
           className={
@@ -63,7 +63,7 @@ export function SelectField<T extends string | number>({
                   }}
                   accessibilityRole="button"
                   accessibilityState={{ selected: isSelected }}
-                  className="rounded-xl border px-4 py-3"
+                  className="min-h-touch justify-center rounded-xl border px-4 py-3"
                   style={selectableRowStyle(tint, isSelected)}
                 >
                   <Text className="text-base text-white">{option.label}</Text>

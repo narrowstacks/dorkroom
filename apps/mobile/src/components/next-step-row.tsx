@@ -1,12 +1,14 @@
 import { Pressable, Text, View } from 'react-native';
 import { AppSymbol } from '@/components/app-symbol';
+import { useLineLimit } from '@/hooks/use-line-limit';
+import { INK } from '@/theme/ink';
 import type { AppSymbolName } from '@/theme/symbols';
 import { useDimInk, usePhaseHue } from '@/theme/use-phase-accent';
 
 type SymbolName = AppSymbolName;
 
 const ROW_CLASS =
-  'min-h-11 flex-row items-center gap-3 rounded-xl border-hw border-line bg-surface px-4';
+  'min-h-touch flex-row items-center gap-3 rounded-xl border-hw border-line bg-surface px-4 py-2';
 
 interface RowContentProps {
   symbol: SymbolName;
@@ -18,19 +20,20 @@ interface RowContentProps {
 /** What a row shows, shared by the real row and its invisible placeholder. */
 function RowContent({ symbol, label, detail, chevron }: RowContentProps) {
   const hue = usePhaseHue();
-  const chevronInk = useDimInk('rgba(255,255,255,0.4)');
+  const labelLines = useLineLimit(1);
+  const chevronInk = useDimInk(INK.chevron);
   return (
     <>
       <AppSymbol name={symbol} size={20} tintColor={hue} />
       <Text
-        numberOfLines={detail === undefined ? 1 : undefined}
-        className={`text-base text-white ${detail === undefined ? 'flex-1' : ''}`}
+        numberOfLines={detail === undefined ? labelLines : undefined}
+        className={`text-base text-white ${detail === undefined ? 'flex-1' : 'shrink'}`}
       >
         {label}
       </Text>
       {detail === undefined ? null : (
         <Text
-          numberOfLines={1}
+          numberOfLines={labelLines}
           className="flex-1 text-right text-sm text-ink-60"
         >
           {detail}

@@ -5,8 +5,10 @@ import {
   isNonStandardTemperature,
 } from '@dorkroom/logic';
 import { ArrowDown, ArrowUp, Flame, Snowflake } from 'lucide-react-native';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { Surface } from '@/components/surface';
+import { useLineLimit } from '@/hooks/use-line-limit';
+import { isLargeTextScale } from '@/lib/dynamic-type';
 import { useAccentColor, useDirectionColors } from '@/theme/use-phase-accent';
 import { Badge } from './badge';
 import { OfficialTagPill } from './official-tag-pill';
@@ -38,6 +40,9 @@ export function RecipeCard({
   maxTags = 3,
 }: RecipeCardProps) {
   const { combination, film, developer } = recipe;
+  // The time drops below the names once they would squeeze each other.
+  const stacked = isLargeTextScale(useWindowDimensions().fontScale);
+  const lines = useLineLimit(1);
   const teal = useAccentColor('teal');
   const direction = useDirectionColors();
 
@@ -90,12 +95,12 @@ export function RecipeCard({
       accessibilityLabel={`${filmName} in ${developerName}, ${spokenDilution(dilution)}, ${formatRecipeTime(combination.timeMinutes)}${isoTempAccessibilityExtra}`}
       className="active:opacity-70"
     >
-      <Surface className="flex-row items-center gap-4">
+      <Surface className={stacked ? 'gap-2' : 'flex-row items-center gap-4'}>
         {/* Context column */}
-        <View className="flex-1 gap-1.5">
+        <View className={stacked ? 'gap-1.5' : 'flex-1 gap-1.5'}>
           <Text
             className="text-base font-semibold text-white"
-            numberOfLines={1}
+            numberOfLines={lines}
           >
             {filmName}
           </Text>
@@ -103,12 +108,12 @@ export function RecipeCard({
           {/* A second line, so a long developer name can't cut the words off. */}
           <Text
             className="text-sm text-ink-60"
-            numberOfLines={dilution === null ? 2 : 1}
+            numberOfLines={dilution === null && lines ? 2 : lines}
           >
             {developerName} · {dilution ?? UNKNOWN_DILUTION}
           </Text>
 
-          <View className="flex-row items-center gap-1">
+          <View className="flex-row flex-wrap items-center gap-1">
             {pp ? (
               <>
                 <Text
@@ -181,7 +186,7 @@ export function RecipeCard({
         {/* Hero: development time — the field a darkroom user scans for first.
             Color comes from an inline style (ACCENT.teal); the `text-teal-*`
             NativeWind class doesn't resolve on the Liquid Glass build. */}
-        <View className="items-end">
+        <View className={stacked ? undefined : 'items-end'}>
           <Text className="text-3xl font-bold" style={{ color: teal }}>
             {formatRecipeTime(combination.timeMinutes)}
           </Text>

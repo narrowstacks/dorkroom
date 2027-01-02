@@ -57,7 +57,7 @@ const CARD_MIN_FRAMES_HEIGHT = 96;
 /** The card's vertical padding (`compact`) plus the gap under its header. */
 const CARD_CHROME = 12 * 2 + 12;
 const HEADER_MAX_FONT_SCALE = 2;
-/** A header at twice its size, the chrome and the minimum frames height. */
+/** A header at twice its size (taller than Close's touch target), the chrome and the minimum frames height. */
 const CARD_MIN_HEIGHT = 56 + CARD_CHROME + CARD_MIN_FRAMES_HEIGHT;
 /** Space between the map and the card, and under the card. */
 const GAP = 12;
@@ -165,7 +165,7 @@ function SelectedPoint({
           onPress={onClose}
           accessibilityRole="button"
           accessibilityLabel="Close"
-          hitSlop={12}
+          className="min-h-touch min-w-touch items-end justify-center"
         >
           <Text
             className="text-base text-ink-70"
@@ -239,9 +239,9 @@ export function RollMapScreen() {
         accessibilityHint="Opens the frame"
         className={`${groupRowClassName(index, frames.length)} active:opacity-70`}
       >
-        <View className="flex-row items-center gap-3 px-4 py-3">
+        <View className="min-h-touch flex-row items-center gap-3 px-4 py-3">
           <Text
-            className="w-12 text-lg font-semibold tabular-nums"
+            className="min-w-[42px] text-lg font-semibold tabular-nums"
             style={{ color: hue }}
           >
             {/* The roll page's edge number, "07". */}

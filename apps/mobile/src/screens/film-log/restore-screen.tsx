@@ -28,7 +28,7 @@ import { isFilmLogReadOnly } from '@/lib/film-log-storage';
 
 function PlanRow({ label, detail }: DetailRow) {
   return (
-    <View accessible className="min-h-11 justify-center px-4 py-3">
+    <View accessible className="min-h-touch justify-center px-4 py-3">
       <Text className="text-base text-white">{label}</Text>
       <Text className="text-sm text-ink-60">{detail}</Text>
     </View>

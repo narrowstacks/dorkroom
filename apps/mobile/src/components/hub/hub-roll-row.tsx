@@ -1,9 +1,8 @@
-import { ChevronRight } from 'lucide-react-native';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 import { StatusPill } from '@/components/film-log/roll-row';
+import { RowChevron } from '@/components/row-chevron';
 import { ScalingText } from '@/components/scaling-text';
 import { stacksRollRow } from '@/lib/film-log-list';
-import { useDimInk } from '@/theme/use-phase-accent';
 
 interface HubRollRowProps {
   title: string;
@@ -30,7 +29,6 @@ export function HubRollRow({
   accessibilityHint,
   status,
 }: HubRollRowProps) {
-  const chevronInk = useDimInk('rgba(255,255,255,0.4)');
   const { fontScale } = useWindowDimensions();
   const stacked = stacksRollRow(fontScale);
   const pill = status ? (
@@ -42,7 +40,7 @@ export function HubRollRow({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
-      className="min-h-11 flex-row items-center justify-between gap-3 px-5 py-3 active:opacity-60"
+      className="min-h-touch flex-row items-center justify-between gap-3 px-5 py-3 active:opacity-60"
     >
       <View className="flex-1 gap-0.5">
         <ScalingText className="text-base font-semibold text-white">
@@ -54,7 +52,7 @@ export function HubRollRow({
         ) : null}
       </View>
       {stacked ? null : pill}
-      <ChevronRight size={18} color={chevronInk} />
+      <RowChevron />
     </Pressable>
   );
 }

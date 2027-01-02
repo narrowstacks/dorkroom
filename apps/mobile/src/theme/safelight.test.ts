@@ -86,7 +86,8 @@ describe('contrast after the multiply overlay (red luminance only)', () => {
     expect(table.primary).toBeGreaterThan(table.secondary);
   });
 
-  it('primary and secondary text reach 4.5:1 on black', () => {
+  it('every text level reaches 4.5:1 on black', () => {
+    expect(contrastOnBlack(RED_LEVEL.tertiary)).toBeGreaterThanOrEqual(4.5);
     expect(contrastOnBlack(RED_LEVEL.primary)).toBeGreaterThanOrEqual(4.5);
     expect(contrastOnBlack(RED_LEVEL.secondary)).toBeGreaterThanOrEqual(4.5);
   });
@@ -185,7 +186,8 @@ describe('red-channel brightness of every colour used under the mode', () => {
   it('the Border and Mat drawings have clear steps: black image area and window, dim paper, outlined edges', () => {
     expect(VARS.get('--sl-paper-print')).toBe('#000000');
     expect(VARS.get('--sl-window')).toBe('#000000');
-    expect(levelOf('--sl-paper')).toBeGreaterThanOrEqual(60);
+    // Dimmer than it once was (70): white labels sit on it and need 4.5:1.
+    expect(levelOf('--sl-paper')).toBeGreaterThanOrEqual(50);
     expect(levelOf('--sl-line')).toBeGreaterThan(levelOf('--sl-paper'));
   });
 
@@ -315,18 +317,13 @@ describe('the semantic tokens stay in step across the files', () => {
     expect(NORMAL.get('--sl-line')).toBe('transparent');
   });
 
-  // The token values are locked to the Tailwind colours they replaced, so
-  // normal mode is pixel-identical to before the tokens existed.
+  // These are locked to the Tailwind colours they replaced. The ink levels below
+  // 70 are not among them: they failed 4.5:1 and were raised on purpose, and
+  // `contrast.test.ts` holds them instead.
   const white = (a: number) => `rgba(255, 255, 255, ${a})`;
   it.each([
     ['--sl-ink-80', white(0.8)],
     ['--sl-ink-70', white(0.7)],
-    ['--sl-ink-60', white(0.6)],
-    ['--sl-ink-55', white(0.55)],
-    ['--sl-ink-50', white(0.5)],
-    ['--sl-ink-45', white(0.45)],
-    ['--sl-ink-40', white(0.4)],
-    ['--sl-ink-30', white(0.3)],
     ['--sl-surface-dim', white(0.05)],
     ['--sl-surface', white(0.1)],
     ['--sl-surface-inset', white(0.07)],

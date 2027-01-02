@@ -21,11 +21,11 @@ export function ToolListRow({
       onPress={onPress}
       accessibilityRole={external ? 'link' : 'button'}
       accessibilityLabel={toolListRowLabel(label, accessoryText, external)}
-      className="flex-row items-center justify-between px-4 py-3 active:opacity-60"
+      className="min-h-touch flex-row items-center justify-between gap-3 px-4 py-3 active:opacity-60"
     >
-      <Text className="text-base text-white">{label}</Text>
+      <Text className="shrink text-base text-white">{label}</Text>
       {accessoryText === undefined ? null : (
-        <Text className="text-ink-40">{accessoryText}</Text>
+        <Text className="shrink text-right text-ink-40">{accessoryText}</Text>
       )}
     </Pressable>
   );

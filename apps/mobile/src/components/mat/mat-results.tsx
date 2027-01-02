@@ -24,7 +24,7 @@ interface CutterReadingProps {
 function CutterReading({ label, value }: CutterReadingProps) {
   return (
     <View className="flex-row items-center justify-between gap-3">
-      <Text className="text-sm text-ink-60">{label}</Text>
+      <Text className="shrink text-sm text-ink-60">{label}</Text>
       <Text className="shrink text-right text-sm font-semibold text-white">
         {value}
       </Text>
@@ -62,7 +62,11 @@ export function MatResults({
       </ResultCard>
 
       <Surface className="gap-3">
-        <Text className="text-base font-semibold" style={{ color: rose }}>
+        <Text
+          accessibilityRole="header"
+          className="text-base font-semibold"
+          style={{ color: rose }}
+        >
           Cutter guide-bar settings
         </Text>
         {guideBarCuts.map((cut) => (
@@ -70,7 +74,10 @@ export function MatResults({
             key={cut.title}
             className="gap-2 rounded-xl border-hw border-line bg-surface-dim p-4"
           >
-            <Text className="text-sm font-semibold text-white">
+            <Text
+              accessibilityRole="header"
+              className="text-sm font-semibold text-white"
+            >
               {cut.title}
             </Text>
             <CutterReading label="Offset" value={cut.offset} />
@@ -82,13 +89,17 @@ export function MatResults({
       </Surface>
 
       <Surface className="gap-3">
-        <Text className="text-base font-semibold" style={{ color: rose }}>
+        <Text
+          accessibilityRole="header"
+          className="text-base font-semibold"
+          style={{ color: rose }}
+        >
           All dimensions
         </Text>
         {mobileDimensionRows.map(([label, value, note]) => (
           <View key={`${label}-${value}`} className="gap-0.5 py-1">
             <View className="flex-row items-center justify-between gap-3">
-              <Text className="text-sm text-ink-60">{label}</Text>
+              <Text className="shrink text-sm text-ink-60">{label}</Text>
               <Text className="shrink text-right text-sm font-semibold text-white">
                 {value}
               </Text>

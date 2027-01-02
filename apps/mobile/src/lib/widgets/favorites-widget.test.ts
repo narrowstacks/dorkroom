@@ -76,7 +76,7 @@ describe('buildFavoritesWidgetProps', () => {
         'exposure',
         'Exposure',
         'gauge.with.dots.needle.50percent',
-        '#fb7185',
+        '#fc8596',
         'dorkroom://print/exposure',
       ],
     ]);

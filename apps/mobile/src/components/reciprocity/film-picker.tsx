@@ -29,10 +29,10 @@ function FilmRow({ film, isSelected, onSelect }: FilmRowProps) {
       onPress={handlePress}
       accessibilityRole="button"
       accessibilityState={isSelected ? SELECTED_STATE : UNSELECTED_STATE}
-      className="flex-row items-center justify-between py-3"
+      className="min-h-touch flex-row items-center justify-between gap-3 py-3"
     >
       <Text
-        className={isSelected ? 'font-semibold' : 'text-white'}
+        className={`flex-1 ${isSelected ? 'font-semibold' : 'text-white'}`}
         style={isSelected ? { color: hue } : undefined}
       >
         {film.label}
@@ -71,9 +71,10 @@ export function FilmPicker({ films, value, onChange }: FilmPickerProps) {
       <Pressable
         onPress={() => setOpen(true)}
         accessibilityRole="button"
-        className="flex-row items-center justify-between rounded-xl border-hw border-line bg-surface px-4 py-3"
+        accessibilityLabel={`Film: ${selected?.label ?? 'Select film'}`}
+        className="min-h-touch flex-row items-center justify-between gap-3 rounded-xl border-hw border-line bg-surface px-4 py-3"
       >
-        <Text className="text-base text-white">
+        <Text className="flex-1 text-base text-white">
           {selected?.label ?? 'Select film'}
         </Text>
         <Text className="text-ink-70">▾</Text>

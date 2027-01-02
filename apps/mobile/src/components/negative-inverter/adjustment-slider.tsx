@@ -2,6 +2,7 @@ import Slider from '@react-native-community/slider';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { AppSymbol } from '@/components/app-symbol';
+import { TOUCH_TARGET } from '@/theme/touch-target';
 import { usePhaseHue } from '@/theme/use-phase-accent';
 import {
   type AdjustmentSpec,
@@ -49,7 +50,7 @@ export function AdjustmentSlider({
     <View className={className}>
       <View className="flex-row items-center gap-2">
         <Slider
-          style={{ flex: 1, height: 44 }}
+          style={{ flex: 1, height: TOUCH_TARGET }}
           minimumValue={spec.min}
           maximumValue={spec.max}
           step={spec.step}
@@ -84,7 +85,7 @@ export function AdjustmentSlider({
           accessibilityRole="button"
           accessibilityLabel={`Reset ${spec.label}`}
           accessibilityState={{ disabled: atDefault }}
-          className="min-h-11 min-w-11 items-center justify-center rounded-full border-hw border-line bg-surface active:opacity-70"
+          className="min-h-touch min-w-touch items-center justify-center rounded-full border-hw border-line bg-surface active:opacity-70"
         >
           <AppSymbol
             name="arrow.uturn.backward"

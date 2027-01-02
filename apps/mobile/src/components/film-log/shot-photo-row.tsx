@@ -28,7 +28,7 @@ export function ShotPhotoRow({ photo, onChoose, onRemove }: ShotPhotoRowProps) {
           <Button label="Remove" variant="destructive" onPress={onRemove} />
         </View>
       ) : photo ? (
-        <View className="flex-row items-center gap-3">
+        <View className="flex-row flex-wrap items-center gap-3">
           <Pressable
             onPress={() => setViewerOpen(true)}
             accessibilityRole="imagebutton"

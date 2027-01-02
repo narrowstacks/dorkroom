@@ -4,7 +4,7 @@ import { ScalingText } from '@/components/scaling-text';
 import { readoutText as MONO } from '@/theme/tokens';
 import { BlurPanel } from './blur-panel';
 import type { ScrubField } from './meter-readout';
-import { METER_MAX_FONT_SCALE } from './over-video';
+import { RULER_MAX_FONT_SCALE } from './over-video';
 import { SCRUB_COL_WIDTH, SCRUB_GAP } from './scrub-math';
 
 const SHADOW = {
@@ -109,7 +109,7 @@ export function ScrubOverlay({
                     />
                   )}
                   <ScalingText
-                    maxFontSizeMultiplier={METER_MAX_FONT_SCALE}
+                    maxFontSizeMultiplier={RULER_MAX_FONT_SCALE}
                     style={[MONO, SHADOW]}
                     className={
                       option.action

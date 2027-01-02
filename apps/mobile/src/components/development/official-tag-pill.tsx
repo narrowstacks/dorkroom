@@ -1,6 +1,13 @@
 import { Check } from 'lucide-react-native';
 import { Text, View } from 'react-native';
-import { officialTagColor, officialTagLabel } from './recipe-format';
+import { SAFELIGHT } from '@/theme/safelight';
+import { useModeColor } from '@/theme/use-phase-accent';
+import { withAlpha } from '@/theme/with-alpha';
+import {
+  officialTagColor,
+  officialTagLabel,
+  TAG_FILL_ALPHA,
+} from './recipe-format';
 
 interface OfficialTagPillProps {
   tag: string;
@@ -11,19 +18,23 @@ interface OfficialTagPillProps {
  * mobile keeps it inline). Colors are inline styles — Tailwind palette classes
  * don't resolve on the Liquid Glass build. */
 export function OfficialTagPill({ tag }: OfficialTagPillProps) {
-  const hex = officialTagColor(tag);
+  // The makers' greens and blues have little red: under safelight they would
+  // all but vanish, so the pill takes the theme's red.
+  const color = useModeColor(officialTagColor(tag), SAFELIGHT.text);
+  const fill = withAlpha(color, TAG_FILL_ALPHA);
+  const line = withAlpha(color, 0.4);
   return (
     <View
       className="flex-row items-center gap-1.5 rounded-full border px-2.5 py-1"
-      style={{ backgroundColor: `${hex}33`, borderColor: `${hex}4D` }}
+      style={{ backgroundColor: fill, borderColor: line }}
     >
       <View
         className="h-4 w-4 items-center justify-center rounded-full border"
-        style={{ borderColor: `${hex}66`, backgroundColor: `${hex}26` }}
+        style={{ borderColor: line, backgroundColor: fill }}
       >
-        <Check size={10} strokeWidth={3} color={hex} />
+        <Check size={10} strokeWidth={3} color={color} />
       </View>
-      <Text className="text-xs font-medium" style={{ color: hex }}>
+      <Text className="text-xs font-medium" style={{ color }}>
         {officialTagLabel(tag)}
       </Text>
     </View>

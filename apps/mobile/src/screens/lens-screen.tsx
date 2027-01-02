@@ -32,7 +32,8 @@ import { useAnnounceResult } from '@/hooks/use-announce-result';
 import { useLinkOverrides } from '@/hooks/use-link-overrides';
 import { lensAnnouncement } from '@/lib/announce-result';
 import { buildLensShare } from '@/lib/share-text';
-import { tokens } from '@/theme/tokens';
+import { INK } from '@/theme/ink';
+import { useDimInk } from '@/theme/use-phase-accent';
 
 const FORMAT_OPTIONS = buildSensorFormatOptions(SENSOR_FORMATS);
 
@@ -88,6 +89,7 @@ function LensScreenBody({ overrides }: LensScreenBodyProps) {
       : null
   );
 
+  const swapInk = useDimInk(INK.icon);
   const onSwap = () => {
     Haptics.selectionAsync();
     swapFormats();
@@ -167,9 +169,9 @@ function LensScreenBody({ overrides }: LensScreenBodyProps) {
           onPress={onSwap}
           accessibilityRole="button"
           accessibilityLabel="Swap source and target formats"
-          className="min-h-11 flex-row items-center justify-center gap-2 px-4 py-2"
+          className="min-h-touch flex-row items-center justify-center gap-2 px-4 py-2"
         >
-          <ArrowUpDown size={16} color={tokens.color.textMuted} />
+          <ArrowUpDown size={16} color={swapInk} />
           <Text className="text-ink-70">Swap</Text>
         </Pressable>
         <View className="p-4">

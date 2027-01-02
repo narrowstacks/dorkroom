@@ -1,6 +1,7 @@
 import { Text, View } from 'react-native';
 import { AppSymbol } from '@/components/app-symbol';
 import { Button } from '@/components/button';
+import { INK } from '@/theme/ink';
 import type { AppSymbolName } from '@/theme/symbols';
 import { useDimInk, usePhaseHue } from '@/theme/use-phase-accent';
 
@@ -15,7 +16,7 @@ const TRACK: { label: string; symbol: AppSymbolName }[] = [
  * One VoiceOver element. Wraps at large text sizes. */
 function LifecycleTrack() {
   const hue = usePhaseHue();
-  const dim = useDimInk('rgba(255,255,255,0.5)');
+  const dim = useDimInk(INK.icon);
   return (
     <View
       accessible
