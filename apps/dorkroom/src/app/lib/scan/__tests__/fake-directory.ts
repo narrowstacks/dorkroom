@@ -7,6 +7,9 @@ const missing = () => new DOMException('missing', 'NotFoundError');
  *  changes only when its writer closes, as in Chrome. */
 export function fakeDirectory() {
   const files = new Map<string, Blob>();
+  /** When each content was written: one tick per new blob. */
+  const ticks = new WeakMap<Blob, number>();
+  let tick = 0;
   const control = {
     failAfter: Number.POSITIVE_INFINITY,
     /** Runs as a file is made, for what another program does just then. */
@@ -19,7 +22,9 @@ export function fakeDirectory() {
     getFile: async () => {
       const file = files.get(name);
       if (!file) throw missing();
-      return file;
+      const lastModified = ticks.get(file) ?? ++tick;
+      ticks.set(file, lastModified);
+      return new File([file], name, { lastModified });
     },
     createWritable: async () => {
       const parts: BlobPart[] = [];

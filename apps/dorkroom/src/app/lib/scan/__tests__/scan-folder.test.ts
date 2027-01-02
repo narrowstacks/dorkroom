@@ -106,4 +106,18 @@ describe('scanFolder', () => {
     await expect(saved.remove()).rejects.toThrow('changed');
     expect(await files.get('a.tif')?.text()).toBe('edited..!!');
   });
+
+  it('notices when only the samples were changed, even after a rewrite', async () => {
+    const { files, folder } = fakeDirectory();
+    const saved = await folder.save('a', HEADER, PIXELS);
+    const header = Uint8Array.of(9, 9, 9, 9);
+    await saved.rewrite(header);
+    await saved.readPixels();
+    const edited = new Blob([header, Uint16Array.of(5, 6, 8)]);
+    files.set('a.tif', edited);
+    await expect(saved.readPixels()).rejects.toThrow('changed');
+    await expect(saved.rewrite(HEADER)).rejects.toThrow('changed');
+    await expect(saved.remove()).rejects.toThrow('changed');
+    expect(files.get('a.tif')).toBe(edited);
+  });
 });

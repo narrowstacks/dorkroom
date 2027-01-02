@@ -31,7 +31,7 @@ export interface ScanFolder {
 
 /** The parts of a browser's file and folder handles that saving uses. */
 interface FileLike {
-  getFile: () => Promise<Blob>;
+  getFile: () => Promise<File>;
   createWritable: () => Promise<{
     write: (
       data: Blob | Uint8Array<ArrayBuffer> | Uint16Array<ArrayBuffer>
@@ -173,12 +173,21 @@ export function scanFolder(folder: DirectoryLike): ScanFolder {
       });
 
       let header = firstHeader;
+      /** When this page last wrote the file. Null, which matches no file, when
+       *  the browser can't say: better to refuse than to touch another's work. */
+      const writtenAt = () =>
+        handle.getFile().then(
+          ({ lastModified }) => lastModified,
+          () => null
+        );
+      let version = await writtenAt();
       const pixelBytes =
         pixels instanceof Blob ? pixels.size : pixels.byteLength;
       const readPixels = async () => {
         const file = await handle.getFile();
         const start = await file.slice(0, header.length).arrayBuffer();
         if (
+          file.lastModified !== version ||
           file.size !== header.length + pixelBytes ||
           !sameBytes(new Uint8Array(start), header)
         ) {
@@ -193,6 +202,7 @@ export function scanFolder(folder: DirectoryLike): ScanFolder {
         async rewrite(next) {
           await writeScan(handle, next, await readPixels());
           header = next;
+          version = await writtenAt();
         },
         saveAs: async (nextStem, next) =>
           self.save(nextStem, next, await readPixels()),
