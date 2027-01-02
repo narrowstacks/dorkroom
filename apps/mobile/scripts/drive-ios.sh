@@ -23,6 +23,8 @@ run() {
 if [ "${1:-screens}" = screens ]; then
   for flow in .maestro/flows/*.yaml; do run "$flow"; done
 else
+  # The first link on a cold Simulator can take two minutes, and is not a job.
+  maestro --device "$udid" test -e PATH=settings -e NAME=warm-up --test-output-dir "$out/warm-up" .maestro/open.yaml || true
   for flow in .maestro/jobs/[0-9]*.yaml; do
     case "$flow" in
       # The Simulator has no airplane mode, so these would prove nothing.

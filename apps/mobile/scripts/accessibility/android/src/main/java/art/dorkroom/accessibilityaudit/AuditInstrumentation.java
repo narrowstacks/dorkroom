@@ -195,6 +195,7 @@ public final class AuditInstrumentation extends Instrumentation {
           continue;
         }
         ViewHierarchyElement element = result.getElement();
+        if (checkName.startsWith("TextContrast") && isDisabled(element)) continue;
         String described = element == null ? "(no element given)" : describe(element);
         String bounds = element == null ? "" : bounds(element);
         // The same element shows again on the next screenful. One with no name
@@ -214,6 +215,14 @@ public final class AuditInstrumentation extends Instrumentation {
         }
       }
     }
+  }
+
+  /** Contrast rules leave out controls that cannot be used (WCAG 1.4.3). */
+  private static boolean isDisabled(ViewHierarchyElement element) {
+    for (ViewHierarchyElement e = element; e != null; e = e.getParentView()) {
+      if (!e.isEnabled()) return true;
+    }
+    return false;
   }
 
   private static String message(AccessibilityHierarchyCheckResult result) {

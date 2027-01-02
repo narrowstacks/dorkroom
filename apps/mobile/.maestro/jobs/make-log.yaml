@@ -11,7 +11,8 @@ appId: art.dorkroom.mobile
       NAME: log-1-gear
 - assertVisible: 'No cameras saved yet\.'
 - tapOn: '\+ Add camera'
-- tapOn: 'Model'
+- tapOn:
+    id: 'Model'
 - inputText: 'Bessa R'
 # The sheet's own button: the lowest of the two with this name.
 - pressKey: Enter
@@ -24,7 +25,8 @@ appId: art.dorkroom.mobile
     env:
       PATH: 'shoot/film-log/roll-form'
       NAME: log-2-roll-form
-- tapOn: 'Roll name \(optional\)'
+- tapOn:
+    id: 'Roll name \(optional\)'
 - inputText: 'Pier at dusk'
 - pressKey: Enter
 - scrollUntilVisible:

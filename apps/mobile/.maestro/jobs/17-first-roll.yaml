@@ -17,7 +17,8 @@ appId: art.dorkroom.mobile
     timeout: 15000
 - takeScreenshot: first-2-no-camera
 - tapOn: 'Add a camera'
-- tapOn: 'Model'
+- tapOn:
+    id: 'Model'
 - inputText: 'Bessa R'
 - pressKey: Enter
 - tapOn:

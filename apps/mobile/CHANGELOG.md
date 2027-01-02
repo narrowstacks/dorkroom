@@ -148,7 +148,7 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 - **Deleting a camera or lens no longer erases its name from your rolls.** Rolls and frames that used it keep the name on their pages, in Search, in widgets and in every export, and you can still edit them. Rolls whose camera you deleted in an earlier version still say "Unknown camera". (#540)
 
 - **The Calculate Reciprocity action in Shortcuts works.** Choose your film and the seconds you metered, and it opens Reciprocity with the corrected time worked out. Before, it only said it was coming soon. (#539)
-- **Screen readers can use more of the app.** You can jump between sections by heading, the Meter's camera preview, search fields and frame photos have names, the reciprocity chart can be read and moved step by step, and the negative inverter's "See the negative" works with a double tap. Pop-ups keep the reader inside them and close with the usual gesture or Back.
+- **Screen readers can use more of the app.** You can jump between sections by heading, the Meter's camera preview, search fields and frame photos have names, the reciprocity chart can be read and moved step by step, and the negative inverter's "See the negative" works with a double tap. Pop-ups keep the reader inside them and close with the usual gesture or Back. On Android, a field you type in is read with its name and what you typed, and screen titles grow with your text size.
 
 - **No made-up settings in your film log.** Logging a frame from the Meter before it had a reading stored a shutter speed or aperture nobody measured. That value is now left empty.
 

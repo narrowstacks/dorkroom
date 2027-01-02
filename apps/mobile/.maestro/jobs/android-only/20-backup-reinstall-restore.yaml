@@ -47,13 +47,14 @@ appId: art.dorkroom.mobile
 - tapOn: 'Choose backup file'
 - waitForAnimationToEnd
 - takeScreenshot: trip-4-file-picker
-- tapOn:
-    text: 'Documents'
-    optional: true
-- tapOn:
-    text: 'dorkroom-ci'
-    optional: true
-- tapOn: 'dorkroom-film-log-.*'
+# The picker opens in the folder used last, and cuts a long name short.
+- runFlow:
+    when:
+      notVisible: 'dorkroom-film-l.*'
+    commands:
+      - tapOn: 'Documents'
+      - tapOn: 'dorkroom-ci'
+- tapOn: 'dorkroom-film-l.*'
 - extendedWaitUntil:
     visible: 'Merge into film log|Replace film log'
     timeout: 20000

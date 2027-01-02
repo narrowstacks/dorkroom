@@ -44,6 +44,7 @@ import type {
   ShotPhoto,
 } from '@/schemas/film-log.schema';
 import { INK } from '@/theme/ink';
+import { inputName } from '@/theme/input-name';
 import { SINGLE_LINE_INPUT } from '@/theme/single-line-input';
 import { readoutText } from '@/theme/tokens';
 import { useDimInk, usePhaseHue } from '@/theme/use-phase-accent';
@@ -346,12 +347,16 @@ function LogFrameSheetBody({
           accessibilityHint={placeOpen ? undefined : 'Edits the place'}
           className={`${ROW_CLASS} ${placeOpen ? '' : 'active:opacity-70'}`}
         >
-          <Text accessible={false} className="text-base text-ink-60">
+          <Text
+            nativeID="log-frame-place"
+            accessible={false}
+            className="text-base text-ink-60"
+          >
             Place
           </Text>
           <TextInput
             ref={placeRef}
-            accessibilityLabel="Place"
+            {...inputName('log-frame-place', 'Place')}
             value={place}
             onChangeText={setPlace}
             placeholder={

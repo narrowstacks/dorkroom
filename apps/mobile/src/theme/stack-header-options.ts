@@ -1,10 +1,18 @@
 import type { Stack } from 'expo-router';
 import type { ComponentProps } from 'react';
+import { Platform } from 'react-native';
 
 type StackScreenOptions = Extract<
   ComponentProps<typeof Stack>['screenOptions'],
   object
 >;
+
+/**
+ * Android's own title size, given by name: without one the title is set in
+ * pixels and stays small at a large text size. iOS scales its bars itself.
+ */
+export const HEADER_TITLE_SIZE =
+  Platform.OS === 'android' ? { fontSize: 20 } : undefined;
 
 /**
  * Shared native-stack header config for every `(tabs)` stack that opts into
@@ -40,6 +48,7 @@ type StackScreenOptions = Extract<
  * stage screen has no scroll view, so its bar is always "at the top").
  */
 export const stackHeaderOptions: StackScreenOptions = {
+  ...(HEADER_TITLE_SIZE ? { headerTitleStyle: HEADER_TITLE_SIZE } : undefined),
   headerShown: true,
   headerLargeTitle: true,
   headerLargeStyle: { backgroundColor: 'transparent' },

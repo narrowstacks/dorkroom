@@ -110,9 +110,9 @@ describe('controls', () => {
   });
 
   it('every input has a spoken name', () => {
-    expect(
-      offenders('TextInput', (tag) => !tag.includes('accessibilityLabel='))
-    ).toEqual([]);
+    expect(offenders('TextInput', (tag) => !/nputName\(/.test(tag))).toEqual(
+      []
+    );
   });
 
   it('a custom double tap works on TalkBack too', () => {

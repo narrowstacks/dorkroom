@@ -20,6 +20,7 @@ function LifecycleTrack() {
   return (
     <View
       accessible
+      accessibilityRole="text"
       accessibilityLabel="Shoot, then Develop, then Print"
       className="flex-row flex-wrap items-center justify-center gap-x-2 gap-y-1"
     >

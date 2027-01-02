@@ -74,7 +74,7 @@ export function AnswerCard({ answer, example, onOpen }: AnswerCardProps) {
           {answer.title}
         </Text>
         <View className="rounded-lg border-hw border-line bg-surface-strong px-2 py-0.5">
-          <Text className="text-xs text-ink-70">{answer.badge}</Text>
+          <Text className="text-xs text-ink-80">{answer.badge}</Text>
         </View>
       </View>
 
@@ -87,7 +87,7 @@ export function AnswerCard({ answer, example, onOpen }: AnswerCardProps) {
               className={`rounded-lg px-2 py-0.5 ${reading.assumed ? 'border border-dashed border-edge-30' : 'border-hw border-line bg-surface-strong'}`}
             >
               <Text
-                className={`text-xs ${reading.assumed ? 'text-ink-50' : 'text-ink-70'}`}
+                className={`text-xs ${reading.assumed ? 'text-ink-50' : 'text-ink-80'}`}
               >
                 {reading.text}
               </Text>
@@ -164,7 +164,7 @@ export function AnswerCard({ answer, example, onOpen }: AnswerCardProps) {
           onPress={onOpen}
           accessibilityRole="button"
           accessibilityLabel={`${answer.link.label}: ${answer.title}`}
-          className="min-h-touch flex-row items-center gap-1.5 self-start rounded-full border-hw border-line bg-surface px-4 py-2.5 active:opacity-60"
+          className="min-h-touch flex-row items-center gap-1.5 self-start rounded-full border border-edge-30 px-4 py-2.5 active:opacity-60"
         >
           <Text className="text-sm font-medium text-danger">
             {answer.link.label}

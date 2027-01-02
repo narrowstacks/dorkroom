@@ -1,6 +1,7 @@
-import type { Ref } from 'react';
+import { type Ref, useId } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import { INK } from '@/theme/ink';
+import { inputName, unlabelledInputName } from '@/theme/input-name';
 import { SINGLE_LINE_INPUT } from '@/theme/single-line-input';
 import { useDimInk } from '@/theme/use-phase-accent';
 
@@ -35,14 +36,22 @@ export function LabeledTextField({
   multiline = false,
   inputRef,
 }: LabeledTextFieldProps) {
+  const labelId = useId();
+  const name = accessibilityLabel ?? label;
   const placeholderColor = useDimInk(INK.hint);
   return (
     <View className="gap-1">
       {/* An empty label leaves no blank line above the field. */}
-      {label ? <Text className="text-sm text-ink-60">{label}</Text> : null}
+      {label ? (
+        <Text nativeID={labelId} className="text-sm text-ink-60">
+          {label}
+        </Text>
+      ) : null}
       <TextInput
         ref={inputRef}
-        accessibilityLabel={accessibilityLabel ?? label}
+        // For the test flows: the label has the same words as the field.
+        testID={name}
+        {...(label ? inputName(labelId, name) : unlabelledInputName(name))}
         value={value}
         onChangeText={onChangeText}
         keyboardType={keyboardType}

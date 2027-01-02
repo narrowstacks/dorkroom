@@ -77,6 +77,26 @@ describe('the report', () => {
     expect(report.lines[0]).toContain('A11Y note');
   });
 
+  it('passes over a cut-off line with nothing to measure, and only that', () => {
+    const contrast = (ratio: string, note: string) =>
+      row(
+        'issue',
+        'a',
+        '2',
+        'WARNING',
+        'TextContrastCheck',
+        '"Ratio" (text)',
+        '[0,0,9,1]',
+        `The item's text contrast ratio is ${ratio}. ${note}`
+      );
+    const cut = 'This item may be only partially visible within a list.';
+    const failed = (ratio: string, note: string) =>
+      run([contrast(ratio, note), screen('a')]).failed;
+    expect(failed('1.01', cut)).toBe(false);
+    expect(failed('1.01', '')).toBe(true);
+    expect(failed('3.20', cut)).toBe(true);
+  });
+
   it('fails when a screen was never reached, was cut short or is unreadable', () => {
     expect(run([]).failed).toBe(true);
     expect(run([row('incomplete', 'a', 'crashed'), screen('a')]).failed).toBe(

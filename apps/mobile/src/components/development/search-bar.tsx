@@ -2,6 +2,7 @@ import { Search, X } from 'lucide-react-native';
 import type { Ref } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { INK } from '@/theme/ink';
+import { unlabelledInputName } from '@/theme/input-name';
 import { SINGLE_LINE_INPUT } from '@/theme/single-line-input';
 import { useDimInk } from '@/theme/use-phase-accent';
 
@@ -34,7 +35,7 @@ export function SearchBar({
       <Search size={18} color={iconColor} />
       <TextInput
         ref={ref}
-        accessibilityLabel={accessibilityLabel}
+        {...unlabelledInputName(accessibilityLabel)}
         value={value}
         onChangeText={onChangeText}
         onFocus={onFocus}

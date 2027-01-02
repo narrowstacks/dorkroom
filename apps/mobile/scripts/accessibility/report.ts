@@ -141,6 +141,16 @@ const allows = (platform: string, entry: AllowlistEntry, finding: Finding) =>
   entry.check === finding.check &&
   finding.element.includes(entry.element);
 
+/**
+ * A line of text cut off by the edge of a list, where the picture holds no ink
+ * to measure: Google's tool then compares the background with itself. The same
+ * text is measured on the screenful that shows it whole.
+ */
+const hasNoInk = ({ check, detail }: Finding) =>
+  check === 'TextContrastCheck' &&
+  detail.includes('only partially visible') &&
+  Number(/contrast ratio is (\d+\.\d+)/.exec(detail)?.[1]) < 1.1;
+
 export interface AuditReport {
   lines: string[];
   failed: boolean;
@@ -168,7 +178,7 @@ export function buildReport(
       for (const finding of results.findings.filter(isHere)) {
         const entry = allowlist.find((e) => allows(platform, e, finding));
         let word = 'issue';
-        if (finding.level === 'INFO') {
+        if (finding.level === 'INFO' || hasNoInk(finding)) {
           word = 'note';
           count.notes += 1;
         } else if (entry) {

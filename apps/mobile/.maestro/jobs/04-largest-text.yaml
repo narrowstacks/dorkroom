@@ -48,8 +48,10 @@ appId: art.dorkroom.mobile
     element: '\+ Add camera'
 - tapOn: '\+ Add camera'
 - scrollUntilVisible:
-    element: 'Model'
-- tapOn: 'Model'
+    element:
+      id: 'Model'
+- tapOn:
+    id: 'Model'
 - inputText: 'Bessa R'
 - takeScreenshot: large-6-camera-form-keyboard
 - pressKey: Enter

@@ -45,6 +45,7 @@ function LifecycleTrack({
   return (
     <View
       accessible
+      accessibilityRole="text"
       accessibilityLabel={lifecycleTrackLabel(status)}
       className={stacked ? 'gap-2' : 'flex-row items-center gap-2'}
     >

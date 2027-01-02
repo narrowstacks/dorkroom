@@ -7,11 +7,11 @@ appId: art.dorkroom.mobile
       PATH: ${PATH}
       NAME: ${NAME}
 - scrollUntilVisible:
-    element: 'Place \(optional\)'
+    element:
+      id: 'Place \(optional\)'
     centerElement: true
 - tapOn:
-    text: 'Place \(optional\)'
-    index: -1
+    id: 'Place \(optional\)'
 # The form offers the last frame's place again.
 - eraseText: 40
 - inputText: ${PLACE}

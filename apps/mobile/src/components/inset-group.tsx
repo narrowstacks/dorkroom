@@ -41,6 +41,11 @@ interface InsetRowProps {
 export function InsetRow({ label, value, children, className }: InsetRowProps) {
   return (
     <View
+      // Read as one: on its own, "46.8°" says nothing.
+      accessible={value !== undefined}
+      accessibilityLabel={
+        value === undefined ? undefined : `${label}, ${value}`
+      }
       className={`min-h-touch flex-row items-center justify-between gap-3 px-4 py-3 ${className ?? ''}`}
     >
       <Text className="shrink text-base text-white">{label}</Text>

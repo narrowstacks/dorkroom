@@ -65,7 +65,7 @@ export function ReciprocityChart({
       <Pressable
         onPress={() => setOpen(true)}
         accessibilityRole="button"
-        accessibilityLabel="Reciprocity curve"
+        accessibilityLabel="Reciprocity curve chart"
         accessibilityHint="Opens the full chart"
       >
         <Svg width="100%" height={H} viewBox={`0 0 ${W} ${H}`}>

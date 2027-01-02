@@ -7,8 +7,8 @@ appId: art.dorkroom.mobile
     env:
       PATH: 'shoot/film-log/backup'
       NAME: backup-1-ready
-- assertVisible: 'Rolls'
-- assertVisible: 'Frames'
+- assertVisible: 'Rolls.*'
+- assertVisible: 'Frames.*'
 - scrollUntilVisible:
     element: 'Not in the backup: .*'
 - tapOn:

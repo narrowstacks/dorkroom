@@ -11,6 +11,16 @@ appId: art.dorkroom.mobile
       NAME: 10-mat
 - assertVisible: '.*10 1/2.*'
 - assertVisible: '.*13 1/2.*'
-- scrollUntilVisible:
-    element: 'Reset.*to defaults'
+# The controls are in a sheet that starts low: pull it up, then scroll inside it.
+- swipe:
+    start: 50%, 77%
+    end: 50%, 20%
+- repeat:
+    times: 6
+    while:
+      notVisible: 'Reset.*to defaults'
+    commands:
+      - swipe:
+          start: 50%, 80%
+          end: 50%, 45%
 - tapOn: 'Reset.*to defaults'

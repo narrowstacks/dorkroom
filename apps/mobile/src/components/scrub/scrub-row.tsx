@@ -30,6 +30,7 @@ import {
 } from '@/lib/stepper-a11y';
 import type { AccentColor } from '@/theme/accents';
 import { INK } from '@/theme/ink';
+import { inputName } from '@/theme/input-name';
 import { SAFELIGHT } from '@/theme/safelight';
 import { readoutText } from '@/theme/tokens';
 import { TOUCH_TARGET } from '@/theme/touch-target';
@@ -187,6 +188,7 @@ export const ScrubRow = memo(function ScrubRow({
       ? speakValue(value)
       : `${value}${unit ? ` ${unit}` : ''}`;
   const spokenLabel = accessibilityLabel ?? label;
+  const labelId = useId();
   const unitText = unit ? (
     <Text className="text-base text-ink-60">{unit}</Text>
   ) : null;
@@ -218,11 +220,10 @@ export const ScrubRow = memo(function ScrubRow({
           <View className={ROW_CLASS}>
             <Text
               className="shrink text-base text-white"
-              // The input below carries the spoken label while editing.
+              nativeID={labelId}
+              accessibilityLabel={spokenLabel}
+              // On iOS the input below carries the spoken label while editing.
               accessibilityElementsHidden={editing}
-              importantForAccessibility={
-                editing ? 'no-hide-descendants' : 'auto'
-              }
             >
               {label}
             </Text>
@@ -230,7 +231,7 @@ export const ScrubRow = memo(function ScrubRow({
               {editing ? (
                 <>
                   <TextInput
-                    accessibilityLabel={spokenLabel}
+                    {...inputName(labelId, spokenLabel)}
                     value={value}
                     onChangeText={onChangeText}
                     onBlur={endEditing}

@@ -1,9 +1,9 @@
 import { Pressable, Text, View } from 'react-native';
 import { AppSymbol } from '@/components/app-symbol';
+import { RowChevron } from '@/components/row-chevron';
 import { useLineLimit } from '@/hooks/use-line-limit';
-import { INK } from '@/theme/ink';
 import type { AppSymbolName } from '@/theme/symbols';
-import { useDimInk, usePhaseHue } from '@/theme/use-phase-accent';
+import { usePhaseHue } from '@/theme/use-phase-accent';
 
 type SymbolName = AppSymbolName;
 
@@ -21,7 +21,6 @@ interface RowContentProps {
 function RowContent({ symbol, label, detail, chevron }: RowContentProps) {
   const hue = usePhaseHue();
   const labelLines = useLineLimit(1);
-  const chevronInk = useDimInk(INK.chevron);
   return (
     <>
       <AppSymbol name={symbol} size={20} tintColor={hue} />
@@ -39,9 +38,7 @@ function RowContent({ symbol, label, detail, chevron }: RowContentProps) {
           {detail}
         </Text>
       )}
-      {chevron ? (
-        <AppSymbol name="chevron.right" size={13} tintColor={chevronInk} />
-      ) : null}
+      {chevron ? <RowChevron size={16} /> : null}
     </>
   );
 }
