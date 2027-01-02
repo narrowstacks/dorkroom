@@ -119,7 +119,14 @@
           "cameraPermission": "Dorkroom uses the camera to meter the light in your scene and to photograph negatives for the inverter."
         }
       ],
-      "expo-audio",
+      [
+        "expo-audio",
+        {
+          "enableBackgroundPlayback": false,
+          "recordAudioAndroid": false,
+          "microphonePermission": false
+        }
+      ],
       [
         "expo-location",
         {
