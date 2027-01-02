@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Shot } from '@/schemas/film-log.schema';
+import type { Camera, Shot } from '@/schemas/film-log.schema';
 import {
   frameCountDisplay,
   frameCountLabel,
@@ -8,6 +8,7 @@ import {
   lastUsedPlace,
   nextFrameNumber,
   ROLL_STATUS_OPTIONS,
+  rollFormBack,
   rollFormTitle,
   rollLabel,
   rollStatusLabel,
@@ -21,6 +22,38 @@ const shot = (frameNumber: number, lensId?: string, place?: string): Shot => ({
   source: 'manual',
   lensId,
   place,
+});
+
+describe('rollFormBack', () => {
+  const camera = (id: string, backs?: string[]): Camera => ({
+    id,
+    name: id,
+    format: '120',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    backs,
+  });
+  const cameras = [camera('hassy', ['A12']), camera('bessa')];
+  const back = (cameraId: string, from: string, formBack = 'A12') =>
+    rollFormBack({
+      cameras,
+      cameraId,
+      formBack,
+      existing: { cameraId: from, back: 'A12' },
+    });
+
+  it('takes the field when the camera uses backs', () => {
+    expect(back('hassy', 'hassy', 'A24')).toBe('A24');
+  });
+
+  it('keeps the stored back when the camera was deleted', () => {
+    expect(back('gone', 'gone')).toBe('A12');
+    expect(back('bessa', 'gone')).toBe('A12');
+  });
+
+  it('drops it when the roll moves to a camera without backs', () => {
+    expect(back('bessa', 'hassy')).toBeUndefined();
+    expect(back('bessa', 'bessa')).toBe('A12');
+  });
 });
 
 describe('lastUsedLensId', () => {

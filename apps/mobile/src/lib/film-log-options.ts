@@ -104,6 +104,27 @@ export function cameraUsesBacks(camera: Camera | undefined): boolean {
   );
 }
 
+/**
+ * The holder or back a roll form stores. `formBack` counts only when the picked
+ * camera uses backs, because only then does the form show it. Otherwise the roll
+ * keeps the one it had (its camera may have been deleted), unless the user moved
+ * it from one saved camera to another that has no backs.
+ */
+export function rollFormBack(input: {
+  cameras: readonly Camera[];
+  cameraId: string;
+  formBack: string | undefined;
+  existing: Pick<FilmRoll, 'cameraId' | 'back'> | undefined;
+}): string | undefined {
+  const { cameras, cameraId, formBack, existing } = input;
+  if (cameraUsesBacks(cameras.find((c) => c.id === cameraId))) return formBack;
+  const moved =
+    existing !== undefined &&
+    existing.cameraId !== cameraId &&
+    cameras.some((c) => c.id === existing.cameraId);
+  return moved ? undefined : existing?.back;
+}
+
 /** What a roll is called in lists and pickers: its name, else its film. */
 export function rollLabel(
   roll: Pick<FilmRoll, 'name' | 'filmStockName'>

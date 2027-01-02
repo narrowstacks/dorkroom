@@ -130,11 +130,17 @@ export interface ShotFormValues {
  * The fields to store for the form's values. Nothing the user never chose is
  * invented: an unset aperture, shutter, lens or back stays unset, and empty
  * notes or place are left out. (A new shot's form starts from its defaults, so
- * those are what it writes.) The back counts only for a camera that uses backs.
+ * those are what it writes.) The back counts only for a camera that uses backs;
+ * otherwise the form does not show it, and the frame keeps `storedBack`, the one
+ * it had (its camera may have been deleted).
  */
 export function shotFormFields(
   form: ShotFormValues,
-  context: { showBacks: boolean; source: Shot['source'] }
+  context: {
+    showBacks: boolean;
+    storedBack?: string;
+    source: Shot['source'];
+  }
 ): Omit<Shot, 'id' | 'takenAt'> {
   const notes = sanitizeText(form.notes, 2000);
   return {
@@ -142,7 +148,7 @@ export function shotFormFields(
     aperture: form.aperture,
     shutterSpeed: form.shutterSpeed,
     lensId: form.lensId,
-    back: context.showBacks ? form.back : undefined,
+    back: context.showBacks ? form.back : context.storedBack,
     notes: notes === '' ? undefined : notes,
     place: sanitizeText(form.place, 200) || undefined,
     source: context.source,

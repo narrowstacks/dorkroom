@@ -18,6 +18,7 @@ import {
   cameraUsesBacks,
   PROCESS_OPTIONS,
   ROLL_STATUS_OPTIONS,
+  rollFormBack,
 } from '@/lib/film-log-options';
 import { blockedByNewerFilmLog } from '@/lib/film-log-read-only';
 import { addRoll, updateRoll } from '@/lib/film-log-storage';
@@ -92,7 +93,12 @@ export function RollFormScreen() {
       filmStockName: resolveFilmStockName(stock, form.filmStockId, existing),
       process: form.process,
       iso: Number.isFinite(ei) && ei > 0 ? ei : undefined,
-      back: showBacks ? form.back : undefined,
+      back: rollFormBack({
+        cameras,
+        cameraId: form.cameraId,
+        formBack: form.back,
+        existing,
+      }),
       notes: sanitizeText(form.notes, 2000),
     };
     // The same status rule as Mark as shot / developed, so the dates agree.

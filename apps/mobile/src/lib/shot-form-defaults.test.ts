@@ -277,6 +277,23 @@ describe('shotFormFields', () => {
   });
 });
 
+describe('a frame whose camera was deleted', () => {
+  it('keeps its back, which the form does not show', () => {
+    const existing = shot({ id: 'e', frameNumber: 1, back: 'A12' });
+    const { lensId, place, notes, aperture, shutterSpeed, back, location } =
+      shotFormDefaults({}, existing, undefined, []);
+    const fields = shotFormFields(
+      {
+        frameNumber: 1,
+        photo: undefined,
+        ...{ lensId, place, notes, aperture, shutterSpeed, back, location },
+      },
+      { showBacks: false, storedBack: existing.back, source: 'manual' }
+    );
+    expect(fields.back).toBe('A12');
+  });
+});
+
 describe('shot location', () => {
   const location = { latitude: 37.7749, longitude: -122.4194 };
   const fieldsFor = (existing: Shot, patch: Partial<ShotFormValues> = {}) => {

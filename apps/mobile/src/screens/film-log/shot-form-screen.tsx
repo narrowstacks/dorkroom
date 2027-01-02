@@ -270,6 +270,7 @@ export function ShotFormScreen() {
     const fields = {
       ...shotFormFields(form, {
         showBacks,
+        storedBack: existing?.back,
         source:
           existing?.source ?? (params.source === 'meter' ? 'meter' : 'manual'),
       }),
