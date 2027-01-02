@@ -13,7 +13,7 @@
         "dark": "./assets/icon/ios-dark.png",
         "tinted": "./assets/icon/ios-tinted.png"
       },
-      "supportsTablet": true,
+      "supportsTablet": false,
       "bundleIdentifier": "art.dorkroom.mobile",
       "deploymentTarget": "26.0",
       "infoPlist": {

@@ -51,13 +51,16 @@ Requires iOS 26.
 ## Screenshots (not captured yet)
 
 Apple requires 1 to 10 screenshots per device class. Needed for this app
-(`supportsTablet: true`, iOS 26):
+(`supportsTablet: false`, iOS 26):
 
 - iPhone 6.9 inch: 1320 x 2868 (or 1290 x 2796, 1260 x 2736) portrait. Required.
-- iPad 13 inch: 2064 x 2752 (or 2048 x 2732) portrait. Required because the
-  app supports iPad.
-- The 6.5 inch iPhone and 11 inch iPad classes are optional; Apple scales
-  the larger set down.
+- The 6.5 inch iPhone class is optional; Apple scales the larger set down.
+- No iPad set. The first release is iPhone only, because no screen has been
+  laid out or tested for iPad. iPad owners can still install it, in an iPhone
+  sized window. Setting `supportsTablet` back to `true` in `app.json` makes it
+  an iPad app again, and App Store Connect then also requires 13 inch iPad
+  screenshots: 2064 x 2752 (or 2048 x 2732) portrait. Once an iPad version is
+  on the store, Apple does not let an update remove it.
 
 Suggested set: light meter, negative inverter, border calculator, process
 timer, development recipes, film log.
