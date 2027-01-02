@@ -78,6 +78,26 @@ the AGPLv3, and its Corresponding Source must still be made available to
 recipients. The permission runs to everyone, not only to us, and any recipient
 may strip it back out as section 7 allows.
 
+SCANNER DRIVERS
+
+The scanner drivers in apps/dorkroom/src/app/lib/scanner/ were written from the
+work of others, which is licensed under the GNU GPL, version 3 or later:
+
+- pyopticfilm, by jboneng: notes on the Plustek OpticFilm 8200i
+  https://github.com/jboneng/pyopticfilm
+- pyopticfilm_captures, by jboneng: recorded USB sessions. A reduced copy of
+  one is in apps/dorkroom/public/scanner/, with its changes described there
+  https://github.com/jboneng/pyopticfilm_captures
+
+Chip registers were checked against the genesys backend of SANE
+(https://gitlab.com/sane-project/backends, GPL version 2 or later).
+
+Section 13 of the GPLv3 allows combining such work with an AGPLv3 program, and
+the combined web app's source is this repository. The app store permission
+above does not cover the scanner folder, because its sources are not ours to
+license that way. It is part of the web app only and must stay out of
+apps/mobile/ and packages/.
+
 We hope this interpretation aligns with your values and goals. If you have any
 questions about the licensing of Dorkroom, you can:
 
