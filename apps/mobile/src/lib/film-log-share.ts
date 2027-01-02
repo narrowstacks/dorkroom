@@ -15,6 +15,7 @@ import { buildRollGpx } from '@/lib/film-log-gpx';
 import {
   getCameras,
   getCustomBrands,
+  getCustomFilms,
   getCustomMounts,
   getLenses,
   getRolls,
@@ -32,6 +33,7 @@ export async function shareRollsAsJson(): Promise<void> {
     lenses: getLenses(),
     customBrands: getCustomBrands(),
     customMounts: getCustomMounts(),
+    customFilms: getCustomFilms(),
     exportedAt: new Date().toISOString(),
   });
   await Share.share({ message: JSON.stringify(payload, null, 2) });

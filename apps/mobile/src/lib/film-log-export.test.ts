@@ -250,6 +250,21 @@ describe('brands, mounts and fixed lenses (#733)', () => {
     expect(payload.rolls[1]?.shots[0]?.fixedLensName).toBe('90mm f/3.5');
   });
 
+  it('exports the films the user added', () => {
+    const film = {
+      id: 'custom-1',
+      brand: 'Kodak',
+      name: 'Double-X',
+      iso: 250,
+      process: 'bw' as const,
+    };
+    const input = { rolls: [], cameras: [], lenses: [], exportedAt: at };
+    expect(
+      buildRollsExport({ ...input, customFilms: [film] }).customFilms
+    ).toEqual([film]);
+    expect(buildRollsExport(input).customFilms).toEqual([]);
+  });
+
   it('round-trips a new export to the same data', () => {
     const json = JSON.stringify(
       buildRollsExport({

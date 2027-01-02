@@ -84,6 +84,7 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 
 ### Fixed
 
+- **Export all data includes the films you added yourself.**
 - **Editing a roll or frame keeps its holder or back after you delete the camera.**
 - **Forms no longer close as if they saved when they could not.** If a newer version of Dorkroom saved your film log, the roll, frame, camera, lens and film forms stay open and say that the app needs an update. Deleting, marking a roll shot or developed, and Save to roll say the same.
 - **Deleting one roll or frame deletes only that one.** If a faulty copy left two with the same identity, both used to go. A photo that another frame still uses is kept.

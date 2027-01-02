@@ -12,6 +12,7 @@ import type {
   CustomBrand,
   CustomMount,
   FilmRoll,
+  FilmStock,
   Lens,
 } from '@/schemas/film-log.schema';
 
@@ -24,6 +25,8 @@ interface ExportInput {
   /** Brands and mounts the user added (#733); absent in older exports. */
   customBrands?: CustomBrand[];
   customMounts?: CustomMount[];
+  /** Films the user added; absent in older exports. */
+  customFilms?: FilmStock[];
   exportedAt: string;
 }
 
@@ -34,6 +37,7 @@ export function buildRollsExport({
   lenses,
   customBrands = [],
   customMounts = [],
+  customFilms = [],
   exportedAt,
 }: ExportInput) {
   const cameraName = (id: string | undefined) => {
@@ -51,6 +55,7 @@ export function buildRollsExport({
     lenses,
     customBrands,
     customMounts,
+    customFilms,
     rolls: rolls.map((roll) => ({
       ...roll,
       cameraName: cameraName(roll.cameraId),
