@@ -264,20 +264,20 @@ describe('analytics events stay in sync with the privacy policy', () => {
  * shapes that used to slip past them: a named property type and a quoted key
  * in the interface, and a quoted or hyphenated name in either document.
  */
-describe('the iOS app section', () => {
-  /** `[title, body]` of each bullet under "## The iOS app" in PRIVACY.md. */
+describe('the phone app section', () => {
+  /** `[title, body]` of each bullet under "## The phone app" in PRIVACY.md. */
   const inMarkdown = (): string[][] => {
     const section = read(PRIVACY_MD)
-      .split('\n## The iOS app\n')[1]
+      .split('\n## The phone app\n')[1]
       ?.split('\n## ')[0];
     return [...(section ?? '').matchAll(/^- \*\*(.+?)\*\* (.+)$/gm)].map(
       ([, title = '', body = '']) => [title, body]
     );
   };
-  /** The same pairs from the page's `IOS_APP_PRACTICES`. */
+  /** The same pairs from the page's `APP_PRACTICES`. */
   const onPage = (): string[][] => {
     const list = read(PRIVACY_PAGE)
-      .split('const IOS_APP_PRACTICES = [')[1]
+      .split('const APP_PRACTICES = [')[1]
       ?.split('\n];')[0];
     return [
       ...(list ?? '').matchAll(
@@ -289,6 +289,14 @@ describe('the iOS app section', () => {
   it('says the same thing, in the same order, in PRIVACY.md and on the page', () => {
     expect(inMarkdown().length).toBeGreaterThan(5);
     expect(onPage()).toEqual(inMarkdown());
+  });
+
+  it('is a privacy policy for both systems with a contact, as Google Play asks', () => {
+    for (const text of [read(PRIVACY_MD), read(PRIVACY_PAGE)]) {
+      expect(text).toContain('Privacy policy');
+      expect(text).toContain('iOS and Android');
+      expect(text).toMatch(/mailto:\S+@\S+/);
+    }
   });
 });
 
