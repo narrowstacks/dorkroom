@@ -1,8 +1,11 @@
 import { type NegativeFilmType, scaleRect } from '@dorkroom/logic';
 import { getRouteAccent, getRouteIcon } from '@dorkroom/ui';
 import { CalculatorCard, CalculatorLayout } from '@dorkroom/ui/calculator';
-import { Crop, ImagePlus, Pipette, SwatchBook } from 'lucide-react';
+import { Link } from '@tanstack/react-router';
+import { Crop, ImagePlus, Pipette, ScanLine, SwatchBook } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { takeOfferedScan } from '../../lib/scan/scan-document';
+import { actionClassName } from './action-class';
 import { AdjustmentsCard } from './adjustments-card';
 import { ActionButton, SegmentedControl, type SegmentOption } from './controls';
 import { ExportCard } from './export-card';
@@ -31,7 +34,7 @@ function stageHint(state: InverterState): string {
         negative && crop
           ? scaleRect(crop, negative.proxy, negative.original)
           : { width: 0, height: 0 };
-      return `Drag the handles around the frame so the light table is left out. Crop: ${size.width} × ${size.height} px.`;
+      return `Drag the handles around the frame so the ${negative?.kind === 'scan' ? 'film holder' : 'light table'} is left out. Crop: ${size.width} × ${size.height} px.`;
     }
     case 'base':
       return 'Tap clear, unexposed film: the rebate or the gap between frames. On a touchscreen, slide your finger and lift to pick.';
@@ -57,6 +60,17 @@ export default function NegativeInverterPage() {
   // phones), so a picker opened from there takes focus and scrolls into view.
   const [focusNeutralPicker, setFocusNeutralPicker] = useState(false);
   const converted = coefficients !== null;
+  const isScan = negative?.kind === 'scan';
+
+  // A scan handed over by the Scan page opens as the page does.
+  const [fromScanner, setFromScanner] = useState(false);
+  const { loadScan } = actions;
+  useEffect(() => {
+    const scan = takeOfferedScan();
+    if (!scan) return;
+    setFromScanner(true);
+    void loadScan(scan);
+  }, [loadScan]);
 
   // A pick puts its picker away, and the picker had focus. Hand focus back to
   // whatever opened it, so a keyboard user carries on from there rather than
@@ -155,9 +169,9 @@ export default function NegativeInverterPage() {
           />
         </div>
       }
-      footer={<NegativeInverterInfo />}
+      footer={<NegativeInverterInfo isScan={isScan} />}
     >
-      <CalculatorCard title={negative ? negative.file.name : 'Photo'}>
+      <CalculatorCard title={negative ? negative.name : 'Photo'}>
         {negative && crop ? (
           <>
             <NegativeStage
@@ -198,16 +212,27 @@ export default function NegativeInverterPage() {
                 onChange={actions.setView}
                 className="min-w-[14rem] flex-1 sm:flex-none"
               />
-              <ActionButton icon={ImagePlus} onClick={actions.unload}>
-                New photo
-              </ActionButton>
+              {isScan ? (
+                <Link to="/scan" className={actionClassName('secondary')}>
+                  <ScanLine className="size-4 shrink-0" aria-hidden="true" />
+                  Back to scanner
+                </Link>
+              ) : (
+                <ActionButton icon={ImagePlus} onClick={actions.unload}>
+                  New photo
+                </ActionButton>
+              )}
             </div>
           </>
         ) : (
           <LoadPanel
             loading={state.loading}
+            loadingLabel={fromScanner ? 'Opening scan…' : undefined}
             error={state.error}
-            onFile={actions.loadFile}
+            onFile={(file) => {
+              setFromScanner(false);
+              void actions.loadFile(file);
+            }}
           />
         )}
       </CalculatorCard>

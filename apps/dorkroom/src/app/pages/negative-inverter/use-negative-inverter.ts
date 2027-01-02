@@ -15,11 +15,13 @@ import {
   samplePatch,
 } from '@dorkroom/logic';
 import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
+import type { ScanDocument } from '../../lib/scan/scan-document';
 import {
   decodeFailureMessage,
   ImageDecodeFailure,
   type LoadedNegative,
   loadNegative,
+  loadScan as prepareScan,
 } from './decode-image';
 
 /** What a tap or drag on the photo does. */
@@ -104,6 +106,10 @@ const INITIAL_STATE: InverterState = {
   view: 'negative',
 };
 
+/** The film type a fresh or reset page starts from; a scan shows its own. */
+const defaultFilmType = (negative: LoadedNegative | null): NegativeFilmType =>
+  negative?.kind === 'scan' ? negative.filmType : INITIAL_STATE.filmType;
+
 const autoSample = (detected: DetectedBase | null): BaseSample | null =>
   detected
     ? {
@@ -128,13 +134,14 @@ function reducer(state: InverterState, action: InverterAction): InverterState {
     case 'load-success': {
       const { width, height } = action.negative.proxy;
       const base = autoSample(action.autoBase);
+      const scan = action.negative.kind === 'scan' ? action.negative : null;
       return {
         ...INITIAL_STATE,
         generation: state.generation + 1,
-        filmType: state.filmType,
+        filmType: scan?.filmType ?? state.filmType,
         adjustments: state.adjustments,
         negative: action.negative,
-        crop: { x: 0, y: 0, width, height },
+        crop: scan?.frame ?? { x: 0, y: 0, width, height },
         base,
         // With a base found the positive shows at once; without one the
         // flow starts by framing the crop, then picking the base.
@@ -195,7 +202,7 @@ function reducer(state: InverterState, action: InverterAction): InverterState {
       // undo. An automatic base is found again for the default film type.
       return {
         ...state,
-        filmType: INITIAL_STATE.filmType,
+        filmType: defaultFilmType(state.negative),
         base: rebase(state.base, action.autoBase),
         adjustments: DEFAULT_INVERSION_ADJUSTMENTS,
         neutral: null,
@@ -234,14 +241,14 @@ export function useNegativeInverter() {
     const id = ++loadId.current;
     dispatch({ type: 'load-start' });
     try {
-      const negative = await loadNegative(file);
+      const loaded = await loadNegative(file);
       if (id !== loadId.current) return;
       dispatch({
         type: 'load-success',
-        negative,
+        negative: loaded,
         // Proposed on the whole photo; it is proposed again as the crop
         // changes, until a base is picked by hand.
-        autoBase: detectFilmBase(negative.proxy, filmTypeRef.current),
+        autoBase: detectFilmBase(loaded.proxy, filmTypeRef.current),
       });
     } catch (failure) {
       if (id !== loadId.current) return;
@@ -255,7 +262,29 @@ export function useNegativeInverter() {
     }
   }, []);
 
-  const proxy = state.negative?.proxy ?? null;
+  const loadScan = useCallback(async (scan: ScanDocument) => {
+    const id = ++loadId.current;
+    dispatch({ type: 'load-start' });
+    try {
+      const loaded = await prepareScan(scan);
+      if (id !== loadId.current) return;
+      dispatch({
+        type: 'load-success',
+        negative: loaded,
+        autoBase: detectFilmBase(loaded.samples, loaded.filmType, loaded.frame),
+      });
+    } catch {
+      if (id !== loadId.current) return;
+      dispatch({
+        type: 'load-failure',
+        error:
+          'The scan could not be opened, most likely for lack of memory. Close other tabs, then scan again at a lower resolution.',
+      });
+    }
+  }, []);
+
+  const { negative } = state;
+  const proxy = negative?.samples ?? null;
 
   const setFilmType = useCallback(
     (next: NegativeFilmType) =>
@@ -272,10 +301,10 @@ export function useNegativeInverter() {
       dispatch({
         type: 'reset',
         autoBase: proxy
-          ? detectFilmBase(proxy, INITIAL_STATE.filmType, crop ?? undefined)
+          ? detectFilmBase(proxy, defaultFilmType(negative), crop ?? undefined)
           : null,
       }),
-    [proxy, crop]
+    [proxy, negative, crop]
   );
 
   const setCrop = useCallback(
@@ -340,6 +369,7 @@ export function useNegativeInverter() {
   const actions = useMemo(
     () => ({
       loadFile,
+      loadScan,
       unload: () => {
         loadId.current++;
         dispatch({ type: 'unload' });
@@ -355,7 +385,7 @@ export function useNegativeInverter() {
       setTool: (tool: InverterTool | null) => dispatch({ type: 'tool', tool }),
       setView: (view: InverterView) => dispatch({ type: 'view', view }),
     }),
-    [loadFile, setFilmType, setCrop, reset, pickBase, pickNeutral]
+    [loadFile, loadScan, setFilmType, setCrop, reset, pickBase, pickNeutral]
   );
 
   return { state, coefficients, actions };

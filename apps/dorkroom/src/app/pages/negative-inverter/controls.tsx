@@ -1,5 +1,6 @@
 import { cn } from '@dorkroom/ui';
 import type { ComponentType, ReactNode, Ref } from 'react';
+import { actionClassName } from './action-class';
 
 export interface SegmentOption<T extends string> {
   value: T;
@@ -101,15 +102,7 @@ export function ActionButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={cn(
-        'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium transition-colors',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-focus-ring)]',
-        'disabled:cursor-not-allowed disabled:opacity-40',
-        variant === 'primary'
-          ? 'bg-[color:var(--color-brand)] text-[color:var(--color-background)]'
-          : 'border border-[color:var(--color-border-secondary)] text-[color:var(--color-text-primary)] hover:bg-[rgba(var(--color-background-rgb),0.08)]',
-        className
-      )}
+      className={cn(actionClassName(variant), className)}
     >
       {Icon && <Icon className="size-4 shrink-0" aria-hidden="true" />}
       {children}
