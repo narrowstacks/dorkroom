@@ -26,11 +26,13 @@ export function OptionRow<T extends string | number>({
   return (
     <View className={inlineLabel ? 'flex-row items-center gap-3' : 'gap-2'}>
       {label ? (
-        <Text
-          className={`text-sm text-ink-60 ${inlineLabel ? 'min-w-14' : ''}`}
-        >
-          {label}
-        </Text>
+        // The minimum width is on a view, never on the text. A first layout
+        // with no width yet measures the text one letter to a line, and Yoga
+        // then kept that height for a text at its minimum width, which on
+        // Android left the label far above its chips.
+        <View className={inlineLabel ? 'min-w-14' : undefined}>
+          <Text className="text-sm text-ink-60">{label}</Text>
+        </View>
       ) : null}
       <ScrollView
         horizontal

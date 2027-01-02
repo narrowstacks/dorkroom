@@ -1,6 +1,5 @@
-import Slider from '@react-native-community/slider';
 import { Text, View } from 'react-native';
-import { TOUCH_TARGET } from '@/theme/touch-target';
+import { AppSlider } from '@/components/app-slider';
 import { usePhaseHue } from '@/theme/use-phase-accent';
 
 interface SliderRowProps {
@@ -32,18 +31,15 @@ export function SliderRow({
           {displayValue}
         </Text>
       </View>
-      <Slider
+      <AppSlider
         minimumValue={min}
         maximumValue={max}
         step={step}
         value={value}
         onValueChange={onChange}
         minimumTrackTintColor={hue}
-        maximumTrackTintColor="rgba(255,255,255,0.2)"
-        thumbTintColor="#f5f5f4"
         accessibilityLabel={label}
         accessibilityValue={{ text: displayValue }}
-        style={{ height: TOUCH_TARGET }}
       />
     </View>
   );
