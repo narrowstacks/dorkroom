@@ -16,6 +16,8 @@ export type JsonValue =
 
 const quarantineSchema = z.array(z.string());
 
+export type JsonObject = { [key: string]: JsonValue };
+
 /** The subset of an MMKV instance this module uses. */
 export interface StringStore {
   getString(key: string): string | undefined;
@@ -69,6 +71,48 @@ function readQuarantine(raw: string | undefined): string[] {
     // Fall through: keep the unreadable value as an entry.
   }
   return [raw];
+}
+
+/** What a stored collection holds, with nothing left out: the records that pass
+ * `schema`, as stored (keys it does not list included), and the raw JSON of
+ * everything else, quarantined before or not yet. */
+export interface RawCollection {
+  records: JsonObject[];
+  quarantine: string[];
+}
+
+export const isJsonObject = (value: JsonValue): value is JsonObject =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+export const isJsonText = (value: JsonValue | undefined): value is string =>
+  typeof value === 'string';
+
+export function readRawCollection(
+  store: StringStore,
+  key: string,
+  schema: z.ZodType
+): RawCollection {
+  const raw = store.getString(key);
+  const unreadable = new Set(getQuarantined(store, key));
+  if (!raw) return { records: [], quarantine: [...unreadable] };
+  let json: JsonValue;
+  try {
+    json = JSON.parse(raw);
+  } catch {
+    json = null;
+  }
+  if (!Array.isArray(json)) {
+    return { records: [], quarantine: [...unreadable.add(raw)] };
+  }
+  const records: JsonObject[] = [];
+  for (const item of json) {
+    if (isJsonObject(item) && schema.safeParse(item).success) {
+      records.push(item);
+    } else {
+      unreadable.add(JSON.stringify(item));
+    }
+  }
+  return { records, quarantine: [...unreadable] };
 }
 
 /** The raw entries quarantined for `key`, oldest first. */

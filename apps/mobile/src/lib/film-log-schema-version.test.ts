@@ -1,6 +1,7 @@
 // The film log and timer stores opened as the app opens them. Read-only cannot be
 // undone, so every test loads its own copy of the modules, with its own store.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { JOURNAL_KEY } from './backup/journal';
 import { SCHEMA_VERSION_KEY } from './schema-version';
 
 beforeEach(() => {
@@ -80,6 +81,32 @@ describe('opening the film log', () => {
     expect(log.getCustomFilms()).toEqual(unversioned.customFilms);
     expect(log.getCustomBrands()).toEqual(unversioned.customBrands);
     expect(log.getCustomMounts()).toEqual(unversioned.customMounts);
+  });
+
+  it('finishes a restore the app was closed in', async () => {
+    const log = await loadFilmLog();
+    seed(log);
+    log.openFilmLog();
+    const restored = [{ ...roll, id: 'restored' }];
+    log.storage.set(
+      JOURNAL_KEY,
+      JSON.stringify({ rolls: JSON.stringify(restored), cameras: '[]' })
+    );
+    log.openFilmLog();
+    expect(log.getRolls()).toEqual(restored);
+    expect(log.getCameras()).toEqual([]);
+    expect(log.getLenses()).toEqual(unversioned.lenses);
+    expect(log.storage.getString(JOURNAL_KEY)).toBeUndefined();
+  });
+
+  it('leaves a newer version to finish its own restore', async () => {
+    const log = await loadFilmLog();
+    seed(log);
+    log.storage.set(SCHEMA_VERSION_KEY, '99');
+    log.storage.set(JOURNAL_KEY, JSON.stringify({ rolls: '[]' }));
+    const before = contents(log);
+    log.openFilmLog();
+    expect(contents(log)).toEqual(before);
   });
 
   it.each(['rolls', 'customBrands', 'customMounts'] as const)(

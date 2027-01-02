@@ -118,6 +118,7 @@ export function FilmListScreen() {
       <FirstRollEmptyState
         hint={firstRollHint(cameras.length)}
         onNewRoll={openNewRoll}
+        onRestore={openRestore}
       />
     ) : empty.kind === 'no-match' ? (
       <NoMatchEmptyState message={empty.message} onShowAll={showAll} />

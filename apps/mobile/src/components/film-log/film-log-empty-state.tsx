@@ -43,17 +43,21 @@ function LifecycleTrack() {
 /**
  * The Film Log with no rolls: a glyph, "Load a roll", one sentence on how a
  * roll moves through the tabs, the lifecycle track, the screen's one
- * full-width commit, and a hint about cameras and lenses.
+ * full-width commit, Restore for a log from another phone, and a hint about
+ * cameras and lenses.
  */
 interface FirstRollEmptyStateProps {
   /** From `firstRollHint`: what to do about cameras and lenses. */
   hint: string;
   onNewRoll: () => void;
+  /** Someone with a new phone lands here: their log is in a backup. */
+  onRestore: () => void;
 }
 
 export function FirstRollEmptyState({
   hint,
   onNewRoll,
+  onRestore,
 }: FirstRollEmptyStateProps) {
   const hue = usePhaseHue();
   return (
@@ -72,12 +76,10 @@ export function FirstRollEmptyState({
         </Text>
       </View>
       <LifecycleTrack />
-      <Button
-        variant="commit"
-        label="New roll"
-        onPress={onNewRoll}
-        className="self-stretch"
-      />
+      <View className="gap-3 self-stretch">
+        <Button variant="commit" label="New roll" onPress={onNewRoll} />
+        <Button label="Restore a backup" onPress={onRestore} />
+      </View>
       <Text className="text-center text-sm text-ink-40">{hint}</Text>
     </View>
   );

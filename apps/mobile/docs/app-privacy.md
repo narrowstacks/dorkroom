@@ -44,12 +44,12 @@ does not literally match, since this is not a hardware or advertising identifier
 
 - **Location.** Requested, but not collected. The app reads it only when the user
   taps "Add location" on a frame (when in use only), and saves it in the film log
-  on the device. It leaves only in an export the user shares. There is no reverse
+  on the device. It leaves only in an export or backup the user shares. There is no reverse
   geocoding. The roll map uses Apple Maps, so iOS asks Apple for the tiles in
   view; the app and its API receive nothing from that.
 - **Photos or Videos / User Content.** The camera, the photo picker, the film log
-  (notes and places included), and the negative inverter all stay on the device.
-  Nothing is uploaded.
+  (notes and places included), and the negative inverter all stay on the device
+  unless the user shares an export or a film log backup. Nothing is uploaded.
 - **Usage Data, Diagnostics.** The app has no analytics or crash reporting code.
 - **Search History.** Searches in the app run against data already on the device.
   The API requests download the full lists and carry no search text.

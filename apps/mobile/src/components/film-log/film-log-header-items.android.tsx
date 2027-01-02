@@ -1,6 +1,5 @@
 import { router } from 'expo-router';
 import { HeaderMenu } from '@/components/menu/header-menu';
-import { shareRollsAsJson } from '@/lib/film-log-share';
 import type { FilmLogHeaderItemsProps } from './header-items-props';
 
 /** See `film-log-header-items.tsx`: the same actions, in Android's app bar. */
@@ -25,11 +24,14 @@ export function FilmLogHeaderItems({
             onPress: () => router.push('/shoot/film-log/gear'),
           },
           {
-            label: 'Export all data',
+            label: 'Back up',
             symbol: 'square.and.arrow.up',
-            disabled: !hasRolls,
-            reason: hasRolls ? undefined : 'Add a roll first.',
-            onPress: () => void shareRollsAsJson(),
+            onPress: () => router.push('/shoot/film-log/backup'),
+          },
+          {
+            label: 'Restore',
+            symbol: 'square.and.arrow.down',
+            onPress: () => router.push('/shoot/film-log/restore'),
           },
         ],
       ]}

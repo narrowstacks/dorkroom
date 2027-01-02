@@ -1,24 +1,17 @@
 // Ships film-log exports through the system share sheet, always as a file (see
-// `share-file.ts`). The JSON payload shape lives in `film-log-export.ts`, the CSV
-// format in `film-log-csv.ts`, the GPX format in `film-log-gpx.ts`.
+// `share-file.ts`). The CSV format lives in `film-log-csv.ts`, the GPX format in
+// `film-log-gpx.ts`. The whole log goes out as a backup (`src/lib/backup/`).
 import * as FileSystem from 'expo-file-system/legacy';
 import { Alert } from 'react-native';
 import { shouldIgnoreExportTap } from '@/lib/export-tap-guard';
 import { csvFileName, gpxFileName, rollToCsv } from '@/lib/film-log-csv';
-import { buildRollsExport } from '@/lib/film-log-export';
 import { buildRollGpx } from '@/lib/film-log-gpx';
-import {
-  getCameras,
-  getCustomBrands,
-  getCustomMounts,
-  getLenses,
-  getRolls,
-} from '@/lib/film-log-storage';
+import { getCameras, getLenses, getRolls } from '@/lib/film-log-storage';
 import { cameraDisplayName } from '@/lib/gear-display';
 import { shareFile } from '@/lib/share-file';
 import type { FilmRoll } from '@/schemas/film-log.schema';
 
-// Exports (JSON, CSV and GPX) live alone in one cache folder. Before each export
+// Exports (CSV and GPX) live alone in one cache folder. Before each export
 // every file except the one about to be written is removed (a share extension
 // may still be reading the previous one), so old files never pile up.
 const EXPORT_DIR = `${FileSystem.cacheDirectory ?? FileSystem.documentDirectory ?? ''}film-log-exports/`;

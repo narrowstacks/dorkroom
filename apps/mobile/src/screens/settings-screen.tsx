@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { router } from 'expo-router';
 import { Linking, View } from 'react-native';
 import { LabeledGroup } from '@/components/labeled-group';
 import { useSafelight } from '@/components/safelight/safelight-provider';
@@ -79,6 +80,24 @@ export function SettingsScreen() {
             label="Safelight mode"
             value={safelight.on}
             onChange={safelight.setOn}
+          />
+        </LabeledGroup>
+
+        <LabeledGroup
+          title="Film log"
+          footer="Your film log is only on this phone. A backup is one file you can keep elsewhere and restore on a new phone."
+        >
+          <ToolListRow
+            key="backup"
+            label="Back up film log"
+            accessoryText="›"
+            onPress={() => router.push('/film-log-backup')}
+          />
+          <ToolListRow
+            key="restore"
+            label="Restore film log"
+            accessoryText="›"
+            onPress={() => router.push('/film-log-restore')}
           />
         </LabeledGroup>
 

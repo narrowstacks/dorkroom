@@ -3,17 +3,22 @@
 // lib/stored-collection.ts: records that fail their schema are skipped on read
 // and moved to `<key>.quarantine` before a write replaces them (issue #532).
 import { createMMKV } from 'react-native-mmkv';
-import type { z } from 'zod';
+import { finishPendingCommit } from '@/lib/backup/journal';
 import {
   cleanGearName,
   knownBrand,
   knownMount,
   type PendingMount,
 } from '@/lib/custom-gear';
+import { KEYS, SCHEMAS } from '@/lib/film-log-collections';
 import { deletePhotoFile } from '@/lib/film-log-photos';
 import { generateId } from '@/lib/id';
 import { rollStatusPatch } from '@/lib/roll-lifecycle';
-import { openVersionedStore, type StoreOpenResult } from '@/lib/schema-version';
+import {
+  isFromNewerBuild,
+  openVersionedStore,
+  type StoreOpenResult,
+} from '@/lib/schema-version';
 import {
   isReadOnly,
   parseCollection,
@@ -41,33 +46,19 @@ import type {
 
 export const storage = createMMKV({ id: 'dorkroom-film-log' });
 
-export const KEYS = {
-  rolls: 'rolls',
-  cameras: 'cameras',
-  lenses: 'lenses',
-  customFilms: 'customFilms',
-  customBrands: 'customBrands',
-  customMounts: 'customMounts',
-} as const;
-
-// Every collection in the store, so one added to KEYS without a schema here
-// does not compile and cannot be left out of a migration.
-const SCHEMAS = {
-  rolls: filmRollSchema,
-  cameras: cameraSchema,
-  lenses: lensSchema,
-  customFilms: filmStockSchema,
-  customBrands: customBrandSchema,
-  customMounts: customMountSchema,
-} satisfies Record<(typeof KEYS)[keyof typeof KEYS], z.ZodType>;
+export { KEYS };
 
 /** Migrates what is stored to the current format, or marks the store read-only
  * when a newer app version wrote it. Exported for its tests. */
-export const openFilmLog = (): StoreOpenResult =>
-  openVersionedStore(
+export const openFilmLog = (): StoreOpenResult => {
+  // First finish a restore the app was closed in the middle of, so the log is
+  // never read half replaced (`backup/journal.ts`).
+  if (!isFromNewerBuild(storage)) finishPendingCommit(storage);
+  return openVersionedStore(
     storage,
     Object.entries(SCHEMAS).map(([key, schema]) => ({ key, schema }))
   );
+};
 
 // Runs here, at module load, so it is done before any hook reads.
 export const storeOpenResult = openFilmLog();

@@ -3,11 +3,12 @@ import { memo } from 'react';
 import { offersSafelightButton } from '@/components/safelight/offer';
 import { SafelightButton } from '@/components/safelight/safelight-button';
 import { useSafelight } from '@/components/safelight/safelight-provider';
-import { shareRollsAsJson } from '@/lib/film-log-share';
 import { usePhase } from '@/theme/phase-context';
 import type { FilmLogHeaderItemsProps } from './header-items-props';
 
 const openGear = () => router.push('/shoot/film-log/gear');
+const openBackup = () => router.push('/shoot/film-log/backup');
+const openRestore = () => router.push('/shoot/film-log/restore');
 
 /**
  * The header's right side: `+` (New roll) and a More menu, native bar items.
@@ -37,11 +38,15 @@ export const FilmLogHeaderItems = memo(function FilmLogHeaderItems({
         </Stack.Toolbar.MenuAction>
         <Stack.Toolbar.MenuAction
           icon="square.and.arrow.up"
-          disabled={!hasRolls}
-          subtitle={hasRolls ? undefined : 'Add a roll first.'}
-          onPress={() => void shareRollsAsJson()}
+          onPress={openBackup}
         >
-          Export all data
+          Back up
+        </Stack.Toolbar.MenuAction>
+        <Stack.Toolbar.MenuAction
+          icon="square.and.arrow.down"
+          onPress={openRestore}
+        >
+          Restore
         </Stack.Toolbar.MenuAction>
       </Stack.Toolbar.Menu>
       <Stack.Toolbar.View hidden={!offersSafelightButton(phase, on)}>
