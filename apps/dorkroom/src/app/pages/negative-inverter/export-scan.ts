@@ -13,6 +13,7 @@ import {
   readRegion,
 } from '../../lib/scan/scan-pixels';
 import { tiffHeader, tiffPixels } from '../../lib/scan/tiff';
+import { ditherToBytes } from './cpu-inversion';
 import { releaseCanvas } from './decode-image';
 import {
   canvasToBlob,
@@ -20,7 +21,6 @@ import {
   type ExportFormat,
   type ExportResult,
 } from './export-positive';
-import { DITHER_AMOUNT, orderedDither } from './inversion-shader';
 
 export interface ScanExportRequest {
   scan: ScanDocument;
@@ -105,32 +105,15 @@ export async function exportScan({
     canvas.height = plan.height;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('The browser could not create a canvas.');
-    await run((band, top) =>
-      ctx.putImageData(ditheredBytes(band, plan.width, top), 0, top)
-    );
+    await run((band, top) => {
+      const image = new ImageData(plan.width, band.length / 3 / plan.width);
+      ditherToBytes(band, plan.width, top, image.data);
+      ctx.putImageData(image, 0, top);
+    });
     const blob = await canvasToBlob(canvas, format);
     checkAborted(signal);
     return { blob, plan };
   } finally {
     releaseCanvas(canvas);
   }
-}
-
-/** A band of 16-bit samples as canvas pixels, dithered like the preview. */
-function ditheredBytes(
-  band: Uint16Array,
-  width: number,
-  top: number
-): ImageData {
-  const image = new ImageData(width, band.length / 3 / width);
-  for (let p = 0; p * 3 < band.length; p++) {
-    const row = top + Math.floor(p / width);
-    const dither = orderedDither(p % width, row) * DITHER_AMOUNT * 255;
-    // The image data clamps and rounds.
-    image.data[p * 4] = band[p * 3] / 257 + dither;
-    image.data[p * 4 + 1] = band[p * 3 + 1] / 257 + dither;
-    image.data[p * 4 + 2] = band[p * 3 + 2] / 257 + dither;
-    image.data[p * 4 + 3] = 255;
-  }
-  return image;
 }

@@ -1,13 +1,18 @@
 import type { InversionCoefficients } from '@dorkroom/logic';
-import { invertPixelsDithered } from './cpu-inversion';
+import type { Linear16Pixels } from '../../lib/scan/scan-pixels';
+import { invertLinear16Dithered, invertPixelsDithered } from './cpu-inversion';
 import {
   DITHER_AMOUNT,
   FRAGMENT_SHADER,
   inversionUniforms,
+  LINEAR_FRAGMENT_SHADER,
   VERTEX_SHADER,
 } from './inversion-shader';
 
 export type RendererBackend = 'webgl2' | 'webgl' | 'cpu';
+
+/** A photo's 8-bit pixels, or a film scan's 16-bit samples. */
+export type InversionSource = ImageData | Linear16Pixels;
 
 /**
  * Runs the inversion pixel pass over a source image into its own canvas: on
@@ -22,7 +27,9 @@ export interface InversionRenderer {
   /** True while the GPU context is lost; nothing can be drawn until it is
    *  restored. Always false on the CPU backend. */
   readonly isLost: boolean;
-  setSource(pixels: ImageData): void;
+  /** Takes scans only when made with the `linear16` option, and photos only
+   *  without it. */
+  setSource(source: InversionSource): void;
   /** Draws the positive. Returns false when it could not (context lost), in
    *  which case the canvas holds no usable pixels. */
   render(coeffs: InversionCoefficients): boolean;
@@ -34,6 +41,8 @@ export interface RendererOptions {
   /** Keep the WebGL drawing buffer after compositing, so other canvases can
    *  copy from it later (the loupe, export tiles). */
   preserveDrawingBuffer?: boolean;
+  /** For film scans: sources are linear 16-bit samples. */
+  linear16?: boolean;
   /** Skip WebGL and use the CPU path. */
   forceCpu?: boolean;
   /** Called when the GPU context is lost (iOS drops them under memory
@@ -90,9 +99,13 @@ function compile(gl: GlContext, type: number, source: string) {
   return shader;
 }
 
-function createResources(gl: GlContext): GlResources | null {
+function createResources(gl: GlContext, linear16: boolean): GlResources | null {
   const vertex = compile(gl, gl.VERTEX_SHADER, VERTEX_SHADER);
-  const fragment = compile(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
+  const fragment = compile(
+    gl,
+    gl.FRAGMENT_SHADER,
+    linear16 ? LINEAR_FRAGMENT_SHADER : FRAGMENT_SHADER
+  );
   const program = gl.createProgram();
   const buffer = gl.createBuffer();
   const texture = gl.createTexture();
@@ -176,8 +189,40 @@ function getGlContext(
   return null;
 }
 
+const isWebGl2 = (gl: GlContext): gl is WebGL2RenderingContext =>
+  'RGB16F' in gl;
+
+/** WebGL 1 needs an extension for the float texture that holds a scan. */
+const canHoldLinear16 = (gl: GlContext) =>
+  isWebGl2(gl) || gl.getExtension('OES_texture_float') !== null;
+
+/**
+ * Uploads a scan's samples as 0..1 floats. Half floats keep 11 significant
+ * bits at any brightness, so the densest highlights lose nothing that shows.
+ */
+function uploadLinear16(
+  gl: GlContext,
+  { width, height, linear16 }: Linear16Pixels
+) {
+  const floats = new Float32Array(linear16.length);
+  for (let i = 0; i < floats.length; i++) floats[i] = linear16[i] / 65_535;
+  const format = isWebGl2(gl) ? gl.RGB16F : gl.RGB;
+  gl.texImage2D(
+    gl.TEXTURE_2D,
+    0,
+    format,
+    width,
+    height,
+    0,
+    gl.RGB,
+    gl.FLOAT,
+    floats
+  );
+}
+
 function createGlRenderer(
   preserveDrawingBuffer: boolean,
+  linear16: boolean,
   onContextLost: (() => void) | undefined
 ): InversionRenderer | null {
   const canvas = document.createElement('canvas');
@@ -189,7 +234,8 @@ function createGlRenderer(
     return null;
   }
   const { gl, backend } = context;
-  let resources = createResources(gl);
+  let resources =
+    linear16 && !canHoldLinear16(gl) ? null : createResources(gl, linear16);
   if (!resources) {
     gl.getExtension('WEBGL_lose_context')?.loseContext();
     canvas.width = 0;
@@ -198,16 +244,26 @@ function createGlRenderer(
   }
 
   const maxSourceSide = maxGlSide(gl);
-  let lastSource: ImageData | null = null;
+  let lastSource: InversionSource | null = null;
   let lastCoeffs: InversionCoefficients | null = null;
   let lost = false;
 
-  const upload = (pixels: ImageData) => {
+  const upload = (source: InversionSource) => {
     if (!resources) return;
-    canvas.width = pixels.width;
-    canvas.height = pixels.height;
+    canvas.width = source.width;
+    canvas.height = source.height;
     gl.bindTexture(gl.TEXTURE_2D, resources.texture);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    if ('linear16' in source) uploadLinear16(gl, source);
+    else {
+      gl.texImage2D(
+        gl.TEXTURE_2D,
+        0,
+        gl.RGBA,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+        source
+      );
+    }
   };
 
   const draw = (coeffs: InversionCoefficients): boolean => {
@@ -238,7 +294,9 @@ function createGlRenderer(
   };
   const onRestored = () => {
     lost = false;
-    resources = createResources(gl);
+    // Extensions have to be asked for again too.
+    if (linear16) canHoldLinear16(gl);
+    resources = createResources(gl, linear16);
     if (lastSource) upload(lastSource);
     if (lastCoeffs) draw(lastCoeffs);
   };
@@ -286,7 +344,7 @@ function createCpuRenderer(): InversionRenderer | null {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
-  let source: ImageData | null = null;
+  let source: InversionSource | null = null;
   let output: ImageData | null = null;
 
   return {
@@ -302,7 +360,14 @@ function createCpuRenderer(): InversionRenderer | null {
     },
     render(coeffs) {
       if (!source || !output) return false;
-      invertPixelsDithered(source, coeffs, output.data);
+      if ('linear16' in source) {
+        invertLinear16Dithered(
+          source.linear16,
+          source.width,
+          coeffs,
+          output.data
+        );
+      } else invertPixelsDithered(source, coeffs, output.data);
       ctx.putImageData(output, 0, 0);
       return true;
     },
@@ -325,6 +390,7 @@ export function createInversionRenderer(
   if (!options.forceCpu) {
     const gl = createGlRenderer(
       options.preserveDrawingBuffer ?? false,
+      options.linear16 ?? false,
       options.onContextLost
     );
     if (gl) return gl;
