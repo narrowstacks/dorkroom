@@ -31,7 +31,7 @@
 - The roll page's map thumbnail is drawn, not a map view: a live map in a
   scrolling header would fetch tiles from Apple on every visit and cannot be
   dimmed.
-- Sharing (CSV, GPX): the double-tap flag is cleared once `Share.share` has been
+- Sharing (CSV, GPX): the double-tap flag is cleared once `shareFile` has been
   called, never when it settles, because cancelling inside a share target
   settles neither callback. CSV is UTF-8 without a BOM and with no preamble, on
   purpose (EXIF tools want a clean header row).
