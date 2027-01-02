@@ -203,6 +203,9 @@
   "trustedDependencies": [
     "@shopify/react-native-skia",
   ],
+  "patchedDependencies": {
+    "react-native-screens@4.26.2": "patches/react-native-screens@4.26.2.patch",
+  },
   "overrides": {
     "sharp": "^0.35.5",
     "vite": "8.1.6",

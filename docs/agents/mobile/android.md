@@ -50,3 +50,9 @@ design with Material habits. Nothing here has a light mode either.
   `expo-maps` is not linked on Android (`expo.autolinking` in `package.json`).
 - Text that names a system part comes from a module with an Android twin, such as
   `src/lib/platform-copy.ts` or `LIBRARY_NAME` in `src/lib/save-to-library.ts`.
+- `patches/react-native-screens@4.26.2.patch` is the C++ part of
+  react-native-screens 4.28.0. Without it two threads can each create the
+  listener for removed screens at a cold start, and Android now and then crashes
+  a moment after opening. Expo SDK 57 pins 4.26.2, so drop the patch when the
+  SDK brings 4.28 or later. The `android-launches` job opens the app 300 times
+  to catch this kind of crash.

@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 out="${RUNNER_TEMP:-/tmp}/captures"
 mkdir -p "$out"
 adb install -r android/app/build/outputs/apk/release/app-release.apk
-adb logcat -c
+adb logcat -b all -c
 status=0
 run() {
   name="$(basename "$1" .yaml)"
@@ -36,6 +36,5 @@ else
     adb shell cmd connectivity airplane-mode disable
   done
 fi
-echo '== crashes and JavaScript errors'
-adb logcat -d | grep -E 'FATAL EXCEPTION|AndroidRuntime|ReactNativeJS|Fatal signal' | tail -60
+bash scripts/check-crashes.sh || status=1
 exit "$status"

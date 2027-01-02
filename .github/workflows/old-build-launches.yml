@@ -1,0 +1,44 @@
+name: Old build launches
+# Temporary: counts cold-start crashes in the build from before the fix.
+on:
+  push:
+    branches: [claude/project-thread-dsu6sd]
+    paths: ['.github/workflows/old-build-launches.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  # Hundreds of cold starts, for crashes that one run of the flows can miss.
+  old-build:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          name: dorkroom-android-apk
+          run-id: 53329111640
+          github-token: ${{ github.token }}
+          path: apps/mobile/android/app/build/outputs/apk/release
+      - name: Allow hardware acceleration for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Start the app again and again
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          profile: pixel_7
+          cores: 4
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back virtualscene
+          script: bash apps/mobile/scripts/launch-android.sh 300
+

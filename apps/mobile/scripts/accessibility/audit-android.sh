@@ -13,7 +13,7 @@ adb install -r -g android/app/build/outputs/apk/release/app-release.apk || exit 
 adb install -r "$audit/android/build/outputs/apk/debug/accessibility-audit-debug.apk" || exit 1
 # "Dorkroom isn't responding" on a slow runner would cover it too.
 adb shell settings put global hide_error_dialogs 1
-adb logcat -c
+adb logcat -b all -c
 
 # run_audit <base|extra> <default|largest>
 run_audit() {
@@ -38,7 +38,6 @@ maestro test --test-output-dir "$out/seed" .maestro/seed-film-log.yaml || status
 run_audit extra default || status=1
 run_audit extra largest || status=1
 adb exec-out run-as "$auditor" tar -cf - -C files default largest | tar -xf - -C "$out" || status=1
-echo '== crashes and JavaScript errors'
-adb logcat -d | grep -E 'FATAL EXCEPTION|AndroidRuntime|ReactNativeJS|Fatal signal' | tail -60
+bash scripts/check-crashes.sh || status=1
 node "$audit/report.ts" report android "$out" || status=1
 exit "$status"
