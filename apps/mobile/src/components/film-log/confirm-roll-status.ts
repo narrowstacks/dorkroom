@@ -4,6 +4,7 @@
 import { Alert } from 'react-native';
 import { developedDateText } from '@/components/film-log/developed-date';
 import { rollLabel } from '@/lib/film-log-options';
+import { blockedByNewerFilmLog } from '@/lib/film-log-read-only';
 import { markRollDevelopedByHand, markRollShot } from '@/lib/film-log-storage';
 import { markDevelopedCopy } from '@/lib/roll-lifecycle';
 import type { FilmRoll } from '@/schemas/film-log.schema';
@@ -12,6 +13,7 @@ type RollRef = Pick<FilmRoll, 'id' | 'name' | 'filmStockName'>;
 
 /** In camera to Shot. Asks first: it changes which roll the Meter logs to. */
 export function confirmMarkShot(roll: RollRef): void {
+  if (blockedByNewerFilmLog()) return;
   Alert.alert(
     'Mark as shot?',
     `${rollLabel(roll)} leaves the camera and waits in To develop. The Meter stops logging to it.`,
@@ -27,6 +29,7 @@ export function confirmMarkShot(roll: RollRef): void {
 export function confirmMarkDeveloped(
   roll: RollRef & Pick<FilmRoll, 'development'>
 ): void {
+  if (blockedByNewerFilmLog()) return;
   Alert.alert(
     'Mark as developed?',
     markDevelopedCopy(roll, developedDateText).message,

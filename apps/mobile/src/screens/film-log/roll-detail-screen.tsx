@@ -20,6 +20,7 @@ import { useCameras, useLenses, useRoll } from '@/hooks/use-film-log';
 import { useMeterRoll } from '@/hooks/use-meter-roll';
 import { frameLensName } from '@/lib/camera-lenses';
 import { frameCountLabel } from '@/lib/film-log-list';
+import { blockedByNewerFilmLog } from '@/lib/film-log-read-only';
 import { shareRollAsCsv, shareRollAsGpx } from '@/lib/film-log-share';
 import { deleteRoll } from '@/lib/film-log-storage';
 import { framePoints, locatedFrames } from '@/lib/frame-map-items';
@@ -176,7 +177,7 @@ export function RollDetailScreen() {
   }, [shots]);
 
   const onDelete = useCallback(() => {
-    if (!rollId) return;
+    if (!rollId || blockedByNewerFilmLog()) return;
     Alert.alert('Delete roll?', 'This removes the roll and all its frames.', [
       { text: 'Cancel', style: 'cancel' },
       {

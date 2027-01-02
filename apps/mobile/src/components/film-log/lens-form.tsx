@@ -16,6 +16,7 @@ import { LabeledTextField } from '@/components/labeled-text-field';
 import { useCameras, useLenses } from '@/hooks/use-film-log';
 import { useFormState } from '@/hooks/use-form-state';
 import { camerasForLens } from '@/lib/camera-lenses';
+import { blockedByNewerFilmLog } from '@/lib/film-log-read-only';
 import {
   addLens,
   deleteLens,
@@ -97,6 +98,7 @@ export function LensForm({ visible, lens, onClose }: LensFormProps) {
   const onSave = () => {
     const cleanName = sanitizeText(form.name, 80);
     if (!cleanName) return;
+    if (blockedByNewerFilmLog()) return;
     const focal = parseDecimalInput(form.focalLength);
     const aperture = parseDecimalInput(form.maxAperture);
     const fields = {
@@ -120,7 +122,7 @@ export function LensForm({ visible, lens, onClose }: LensFormProps) {
 
   // Asks first, like Delete roll; once confirmed it deletes exactly as before.
   const onDelete = () => {
-    if (!lens) return;
+    if (!lens || blockedByNewerFilmLog()) return;
     const { title, message } = deleteLensAlert(
       lensDisplayName(lens),
       framesUsingLens(getRolls(), lens.id)

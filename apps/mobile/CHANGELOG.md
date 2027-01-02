@@ -84,6 +84,7 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 
 ### Fixed
 
+- **Forms no longer close as if they saved when they could not.** If a newer version of Dorkroom saved your film log, the roll, frame, camera, lens and film forms stay open and say that the app needs an update. Deleting, marking a roll shot or developed, and Save to roll say the same.
 - **Deleting one roll or frame deletes only that one.** If a faulty copy left two with the same identity, both used to go. A photo that another frame still uses is kept.
 - **Nothing in your film log is dropped because one value is damaged.** A location, development record or other detail the app cannot read no longer disappears when you save something else, and one damaged frame no longer hides its whole roll. If anything cannot be read, Settings says how many records it is and lets you share them.
 - **Recipes stay on your phone in the darkroom.** Once films, developers and recipes have loaded, they stay available offline for as long as you have the app, however many times you open it without signal and however long it has been since the last time. Before, opening the app offline could replace the recipe list with "Couldn't load recipes", empty it and the film picker at the next launch, or clear everything after a week. Dorkroom still updates the lists when it can. After installing this update, open Recipes once with a connection. (#534)

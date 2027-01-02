@@ -14,8 +14,15 @@
   shown, not saved.
 - The film log is user data with no server copy, so a parse failure must
   degrade, never throw. Records are parsed one by one with Zod
-  (`stored-collection.ts`): a bad one is skipped and quarantined on the next
-  write. The types are `z.infer` of `src/schemas/film-log.schema.ts`; add a field
+  (`stored-collection.ts`), and a roll's frames one by one too
+  (`shotsSchema`): a bad one is skipped and quarantined on the next write to it.
+  A write matches records by id against what is stored: an unchanged record goes
+  back exactly as it was, a changed one keeps keys the schema does not list and
+  has its unreadable values copied to the quarantine first. Never change a
+  parsed record in place: reads are cached and shared, so the change would look
+  like no change and not be written. A repeated id gets a fresh, stable one on
+  read (`fresh-ids.ts`). Settings offers the unreadable records to share
+  (`film-log-unreadable.ts`). The types are `z.infer` of `src/schemas/film-log.schema.ts`; add a field
   to the schema only, because Zod strips unlisted keys and a field on a
   hand-written type is erased on the next read.
 - Film log schema changes are additive and optional, with a hydration test that
@@ -23,9 +30,9 @@
   older build would fail and quarantine that record. (That is why the roll
   lifecycle maps In camera / Shot / Developed onto `active` / `finished` /
   `developed` and "Printing" is not a status.) Give a new sub-object
-  `.optional().catch(undefined)` so a malformed one costs only itself. An older
-  build strips unknown fields on its next write to that whole collection; that is
-  the accepted cost.
+  `.optional().catch(undefined)` so a malformed one costs only itself. Builds
+  up to 2026.10.30 strip unknown fields on their next write to that whole
+  collection; later ones keep them.
 - The film log and timer preset stores carry a `schemaVersion`
   (`src/lib/schema-version.ts`), checked when the storage module loads, before
   any hook reads. An additive, optional change needs no bump. A change old data
@@ -35,6 +42,9 @@
 - A store from a newer version is read-only: `writeCollection` drops the write.
   Anything else a film log action does (deleting a photo file, reporting
   success, writing the store directly) must check `isFilmLogReadOnly()` first.
+  An action the user took calls `blockedByNewerFilmLog()`, which also says why,
+  and leaves its form open. Delete photo files through `deleteUnusedPhotos`,
+  after the write: frames can share a file.
   A new collection goes in `KEYS` and in `SCHEMAS` in `film-log-storage.ts`.
 - Stored sub-objects that may gain keys (`FilmRoll.development`,
   `Shot.location`) are `z.looseObject` with per-field `.catch(undefined)`. Their

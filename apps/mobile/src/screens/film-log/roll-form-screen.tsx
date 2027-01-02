@@ -19,6 +19,7 @@ import {
   PROCESS_OPTIONS,
   ROLL_STATUS_OPTIONS,
 } from '@/lib/film-log-options';
+import { blockedByNewerFilmLog } from '@/lib/film-log-read-only';
 import { addRoll, updateRoll } from '@/lib/film-log-storage';
 import { cameraDisplayName } from '@/lib/gear-display';
 import { rollFormStatusPatch } from '@/lib/roll-lifecycle';
@@ -74,6 +75,7 @@ export function RollFormScreen() {
   };
 
   const onSave = () => {
+    if (blockedByNewerFilmLog()) return;
     if (!form.cameraId) {
       Alert.alert(
         'Pick a camera',

@@ -38,10 +38,10 @@ import {
   savePhoto,
   shouldGrayscale,
 } from '@/lib/film-log-photos';
+import { blockedByNewerFilmLog } from '@/lib/film-log-read-only';
 import {
   addShot,
   deleteUnusedPhotos,
-  isFilmLogReadOnly,
   updateShot,
 } from '@/lib/film-log-storage';
 import { isCommitDisabled } from '@/lib/frame-location-format';
@@ -265,7 +265,8 @@ export function ShotFormScreen() {
   };
 
   const onSave = () => {
-    if (!roll || locating) return;
+    // First, so the frame's stored photo file is left alone too.
+    if (!roll || locating || blockedByNewerFilmLog()) return;
     const fields = {
       ...shotFormFields(form, {
         showBacks,
@@ -274,13 +275,6 @@ export function ShotFormScreen() {
       }),
       ...frameLensFields(form.lensId, cameraLenses, existing),
     };
-    // A read-only film log drops the write, so keep the old photo the stored
-    // shot still references and let unmount clean up this session's files.
-    if (isFilmLogReadOnly()) {
-      Keyboard.dismiss();
-      router.back();
-      return;
-    }
     if (existing) {
       updateShot(roll.id, existing.id, fields);
       // Clean up the old photo file if the photo was replaced or removed.

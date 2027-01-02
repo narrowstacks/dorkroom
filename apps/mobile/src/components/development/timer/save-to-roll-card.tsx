@@ -6,6 +6,7 @@ import { SectionLabel } from '@/components/section-label';
 import { Surface } from '@/components/surface';
 import { useRolls } from '@/hooks/use-film-log';
 import { rollLabel, spokenText } from '@/lib/film-log-options';
+import { blockedByNewerFilmLog } from '@/lib/film-log-read-only';
 import { markRollDeveloped } from '@/lib/film-log-storage';
 import {
   defaultRollToDevelop,
@@ -80,6 +81,7 @@ export function SaveToRollCard() {
 
   const onSave = () => {
     if (!target || !developmentSession.canSave()) return;
+    if (blockedByNewerFilmLog()) return;
     const record = developmentRecordFrom(
       developmentSession.getState().active?.recipe,
       timer.stages,
