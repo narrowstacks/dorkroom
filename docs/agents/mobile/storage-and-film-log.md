@@ -46,9 +46,19 @@
   nothing until the form saves, so Cancel leaves nothing behind. Catalog aliases
   are mount names, never a lens line that spans mounts, and no bare "M39" (it is
   two mounts).
-- Server data uses TanStack Query persisted to MMKV. `gcTime` equals the
-  persister's `QUERY_CACHE_MAX_AGE`; change both or cached queries are collected
-  from under the cache.
+- Server data uses TanStack Query. Only the catalogue (films, developers,
+  combinations: `CATALOGUE_QUERY_KEYS`) is persisted to MMKV, and it never
+  expires: `maxAge` and `gcTime` are both `Infinity`. Keep `gcTime` infinite, not
+  just long: a list collected from memory is erased from disk on the next save,
+  and a finite value over about 24 days overflows `setTimeout` and collects at
+  once. A saved catalogue is dropped only when `CATALOGUE_BUSTER`
+  (`src/providers/catalogue-shape.ts`) changes. The compiler makes you update it
+  when an API row type changes; raise its `REVISION` by hand when a field keeps
+  its type but changes meaning. Never put the app version in it, or every update
+  empties the offline catalogue.
+- After a failed refetch a query has `status: 'error'` and its old data. Test
+  `data` or `isLoadingError` before showing a failure, never `isError` or
+  `isSuccess`.
 - `@dorkroom/logic`'s `searchHome` cannot see the film log (mobile-only MMKV), so
   Home searches it separately (`matchFilmLog`).
 - Modules that subscribe at load and keep state across Fast Refresh park it on
