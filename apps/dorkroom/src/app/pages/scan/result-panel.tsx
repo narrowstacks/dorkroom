@@ -1,9 +1,8 @@
-import { Link } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { Contrast, Download, RotateCw, ScanLine } from 'lucide-react';
 import { useState } from 'react';
 import { offerScan } from '../../lib/scan/scan-document';
 import { scanTiff } from '../../lib/scan/scan-tiff';
-import { actionClassName } from '../negative-inverter/action-class';
 import { ActionButton } from '../negative-inverter/controls';
 import { downloadBlob } from '../negative-inverter/export-positive';
 import { PixelCanvas } from './pixel-canvas';
@@ -29,6 +28,14 @@ export function ResultPanel({
   const [saved, setSaved] = useState<string | null>(null);
 
   const { width, height, dpi, dust } = scan.image;
+
+  // A button, not a link: the scan is only in this tab's memory, so a new tab
+  // would open an empty inverter.
+  const navigate = useNavigate();
+  const invert = () => {
+    offerScan(scan);
+    void navigate({ to: '/negative-inverter' });
+  };
 
   const save = () => {
     const blob = scanTiff(scan);
@@ -81,14 +88,9 @@ export function ResultPanel({
         </p>
       )}
       <div className="flex flex-col gap-2 sm:flex-row">
-        <Link
-          to="/negative-inverter"
-          onClick={() => offerScan(scan)}
-          className={actionClassName('primary')}
-        >
-          <Contrast className="size-4 shrink-0" aria-hidden="true" />
+        <ActionButton variant="primary" icon={Contrast} onClick={invert}>
           Invert this negative
-        </Link>
+        </ActionButton>
         <ActionButton icon={Download} onClick={save}>
           Save 16-bit TIFF
         </ActionButton>

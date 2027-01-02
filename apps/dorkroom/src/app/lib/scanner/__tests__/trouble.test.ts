@@ -127,6 +127,29 @@ class TroubledScanner extends ReplayTransport {
   }
 }
 
+/** Takes a stop that the recording does not hold, and then stays away from
+ *  home with its motor on. */
+class StoppedScanner extends ReplayTransport {
+  readonly sent: string[] = [];
+  #stopped = false;
+
+  override async controlOut(
+    setup: ControlSetup,
+    data: Uint8Array<ArrayBuffer>
+  ) {
+    this.sent.push(Buffer.from(data).toString('hex'));
+    if (setup.value === 0x8d) this.#stopped = true;
+    if (!this.#stopped) await super.controlOut(setup, data);
+  }
+
+  override async controlIn(setup: ControlSetup, length: number) {
+    if (!this.#stopped) return super.controlIn(setup, length);
+    return setup.request === 4
+      ? Uint8Array.of(0xc5, 0x55)
+      : new Uint8Array(length).fill(0x55);
+  }
+}
+
 async function scanWith(trouble: Trouble) {
   const usb = new TroubledScanner(trouble);
   const result = await openOpticFilm8200i(usb)
@@ -202,5 +225,23 @@ describe('a scanner that goes wrong', () => {
     const image = await scanner.scan({ dpi: 600, cleanDust: true });
     expect(image.width).toBe(864);
     expect(image.dust?.problem).toBe('infrared-pass');
+  });
+
+  it('reports a stopped scan whose carriage never gets home', async () => {
+    const stop = new AbortController();
+    const usb = new StoppedScanner(recording);
+    const scan = openOpticFilm8200i(usb).scan({
+      dpi: 600,
+      signal: stop.signal,
+      onProgress: ({ phase }) => {
+        if (phase === 'scanning') stop.abort();
+      },
+    });
+    await expect(scan).rejects.toMatchObject({ reason: 'not-home' });
+    expect(usb.sent.slice(-3)).toEqual([
+      STOP_MOTOR,
+      '3d003e003f01',
+      SENSOR_OFF,
+    ]);
   });
 });

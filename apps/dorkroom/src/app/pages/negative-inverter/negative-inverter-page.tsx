@@ -176,6 +176,9 @@ export default function NegativeInverterPage() {
           <>
             <NegativeStage
               proxy={negative.proxy}
+              samples16={
+                negative.kind === 'scan' ? negative.samples : undefined
+              }
               crop={crop}
               tool={tool}
               view={shownView}

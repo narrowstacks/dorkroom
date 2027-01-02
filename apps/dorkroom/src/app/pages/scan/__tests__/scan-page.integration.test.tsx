@@ -458,7 +458,7 @@ describe('ScanPage', () => {
     const { scans } = await startScan();
     scans[0].finish(filmScan(3600));
     fireEvent.click(
-      await screen.findByRole('link', { name: 'Invert this negative' })
+      await screen.findByRole('button', { name: 'Invert this negative' })
     );
     expect(
       await screen.findByRole('figure', { name: 'Positive preview' })

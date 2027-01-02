@@ -348,7 +348,8 @@ film. Issue #527, Phase 1 (web MVP).
 - `inversion-shader.ts` holds the WebGL fragment shader (GLSL ES 1.00, so one
   source serves WebGL 2 and WebGL 1). It mirrors `invertPixel` and adds a
   4x4 ordered dither before the 8-bit write. Without WebGL,
-  `cpu-inversion.ts` runs `invertPixel` with the same dither.
+  `cpu-inversion.ts` runs `invertPixel` with the same dither. Film scans skip
+  the 8-bit read on both paths.
 - Export (`export-positive.ts`) decodes the original again, crops and fits it
   under the iOS Safari canvas cap (16,777,216 px) in one `drawImage`, then runs
   the pixel pass in 2048 px tiles (or smaller, per `MAX_TEXTURE_SIZE` /
@@ -424,9 +425,10 @@ writer and the hand-off to the inverter.
   text tags are 7-bit ASCII, so accents are dropped there, and a description
   that needs other letters is also stored whole in `UserComment` as Unicode.
   A date without a time is written as midnight.
-- The hand-off passes the 16-bit samples by reference. The inverter measures
-  and samples from a 16-bit linear proxy, and `export-scan.ts` inverts the full
-  scan at 16 bits in bands of rows. Scans add a TIFF download.
+- The hand-off passes the 16-bit samples by reference. The inverter measures,
+  picks and previews from a 16-bit linear proxy (a float texture on the GPU),
+  and `export-scan.ts` inverts the full scan at 16 bits in bands of rows. Scans
+  add a TIFF download.
 - `vercel.json` allows `usb=(self)` on every page, because a visitor who opens
   another page first keeps that document's policy after moving to `/scan`.
 - No analytics events. Scans never leave the device.

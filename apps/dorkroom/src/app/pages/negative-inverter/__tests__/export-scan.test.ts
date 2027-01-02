@@ -6,8 +6,10 @@ import {
 } from '@dorkroom/logic';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { ScanDocument } from '../../../lib/scan/scan-document';
+import { invertPixelsDithered } from '../cpu-inversion';
 import { loadScan } from '../decode-image';
 import { exportScan } from '../export-scan';
+import { createInversionRenderer } from '../inversion-renderer';
 import {
   canvasPixels,
   type FakeCanvasEnvironment,
@@ -138,6 +140,40 @@ describe('exportScan', () => {
         expect(Math.abs(seen[0][x * 4 + c] - v * 255)).toBeLessThanOrEqual(1);
       });
     }
+  });
+
+  it('gives the tones that the preview shows, in dense highlights too', async () => {
+    const { scan, loaded, coefficients } = await prepare();
+    const seen: Uint8ClampedArray[] = [];
+    env?.toBlob.mockImplementation(function (
+      this: HTMLCanvasElement,
+      callback: (blob: Blob | null) => void
+    ) {
+      const pixels = canvasPixels(this);
+      if (pixels) seen.push(pixels.data.slice());
+      callback(new Blob(['png']));
+    });
+    await exportScan({
+      scan,
+      region: { x: 0, y: 0, width: WIDTH, height: HEIGHT },
+      coefficients,
+      format: 'png',
+    });
+
+    const renderer = createInversionRenderer({ linear16: true });
+    renderer?.setSource(loaded.samples);
+    expect(renderer?.render(coefficients)).toBe(true);
+    const preview = renderer && canvasPixels(renderer.canvas);
+    expect(preview?.data).toEqual(seen[0]);
+
+    // The 8-bit proxy would not do: its blue highlights fall into steps.
+    const from8Bits = new Uint8ClampedArray(seen[0].length);
+    invertPixelsDithered(loaded.proxy, coefficients, from8Bits);
+    const worst = seen[0].reduce(
+      (most, v, i) => Math.max(most, Math.abs(v - from8Bits[i])),
+      0
+    );
+    expect(worst).toBeGreaterThan(3);
   });
 
   it('shrinks a canvas export over the cap but never a TIFF', async () => {

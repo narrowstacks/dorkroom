@@ -9,7 +9,11 @@ import {
   type RgbaImage,
 } from '@dorkroom/logic';
 import type { ScanDocument } from '../../lib/scan/scan-document';
-import { buildScanProxy, findScanFrame } from '../../lib/scan/scan-pixels';
+import {
+  buildScanProxy,
+  findScanFrame,
+  type Linear16Pixels,
+} from '../../lib/scan/scan-pixels';
 
 /** Why a photo could not be opened. */
 export type DecodeFailure = 'heic' | 'unreadable' | 'unsupported-browser';
@@ -102,6 +106,7 @@ export interface LoadedPhoto extends NegativeProxy {
 export interface LoadedScan extends NegativeProxy {
   kind: 'scan';
   scan: ScanDocument;
+  samples: RgbaImage & Linear16Pixels;
   /** The picture inside the film holder's edges, in proxy pixels. */
   frame: PixelRect;
   /** Colour when the film has an orange mask. */
@@ -199,7 +204,7 @@ const hasOrangeMask = ([r, g, b]: Rgb) =>
 export async function loadScan(scan: ScanDocument): Promise<LoadedScan> {
   const built = await buildScanProxy(scan.image, PREVIEW_LONG_EDGE);
   const proxy = built.pixels;
-  const samples: RgbaImage = {
+  const samples = {
     data: proxy.data,
     width: proxy.width,
     height: proxy.height,

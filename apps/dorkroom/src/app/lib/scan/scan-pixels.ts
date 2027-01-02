@@ -28,7 +28,7 @@ export type RowReader = (rows: number) => Samples;
  * brightness is kept; at the region's own size the samples pass through.
  */
 export function readRegion(
-  scan: ScanImage,
+  scan: Pick<ScanImage, 'width' | 'rgb'>,
   region: PixelRect,
   size: PixelSize
 ): RowReader {
@@ -122,6 +122,23 @@ export async function rotateScan(scan: ScanImage): Promise<ScanImage> {
     if (y % rows === rows - 1) await nextTask();
   }
   return { ...scan, width: height, height: width, rgb: turned };
+}
+
+/** Linear 16-bit samples with their size. */
+export interface Linear16Pixels extends PixelSize {
+  linear16: Samples;
+}
+
+/** `pixels` scaled so the long edge is at most `longEdge`, in linear light. */
+export function downscaleLinear16(
+  pixels: Linear16Pixels,
+  longEdge: number
+): Linear16Pixels {
+  const { width, height, linear16 } = pixels;
+  const size = fitLongEdge(pixels, longEdge);
+  const region = { x: 0, y: 0, width, height };
+  const read = readRegion({ width, rgb: linear16 }, region, size);
+  return { ...size, linear16: read(size.height) };
 }
 
 /** sRGB byte of every 16-bit linear sample, built on first use. */
