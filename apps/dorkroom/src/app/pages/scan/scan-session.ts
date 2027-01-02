@@ -13,7 +13,7 @@ export type ScannerSource = 'usb' | 'demo';
 
 /** Why the last step did not work, for the page to word. */
 export type ScanProblem =
-  ScannerFailure | 'picker-closed' | 'rotate' | 'failed';
+  ScannerFailure | 'picker-closed' | 'rotate' | 'dust' | 'failed';
 
 export interface OpenScanner {
   scanner: FilmScanner;
@@ -38,7 +38,7 @@ export interface ScanSessionState {
   open: OpenScanner | null;
   /** Chosen resolution; one the open scanner offers. */
   dpi: number;
-  /** Ask a real scanner for the infrared pass that finds dust. */
+  /** Ask for the infrared pass that finds dust, if the scanner can do it. */
   cleanDust: boolean;
   job: ScanJob | null;
   /** The one full scan kept in memory. */
@@ -91,6 +91,10 @@ export function createScanSession({ connect, demo }: ScanSessionDeps) {
     state = { ...state, ...change };
     for (const listener of listeners) listener();
   };
+
+  /** The scanner still needs switching off and on, whatever happens to the
+   *  scan, so that message stays until the next connection. */
+  const unresolved = () => (state.problem === 'dust' ? 'dust' : null);
 
   const closeScanner = async () => {
     const open = state.open;
@@ -163,8 +167,7 @@ export function createScanSession({ connect, demo }: ScanSessionDeps) {
       try {
         const image = await scanner.scan({
           dpi,
-          // The demo's recording has no infrared pass to replay.
-          cleanDust: source === 'usb' && cleanDust,
+          cleanDust: scanner.model.infrared && cleanDust,
           signal: controller.signal,
           onProgress: (progress) => {
             if (state.job) set({ job: { ...state.job, progress } });
@@ -180,7 +183,9 @@ export function createScanSession({ connect, demo }: ScanSessionDeps) {
             source,
             preview: pixels,
           },
+          problem: image.dust?.failed ? 'dust' : null,
         });
+        if (image.dust?.failed) await closeScanner();
       } catch (cause) {
         if (isNamed(cause, 'AbortError')) {
           set({ job: null });
@@ -207,7 +212,7 @@ export function createScanSession({ connect, demo }: ScanSessionDeps) {
     async rotate() {
       const { result } = state;
       if (!result || state.rotating) return;
-      set({ rotating: true, problem: null });
+      set({ rotating: true, problem: unresolved() });
       try {
         const image = await rotateScan(result.document.image);
         const { pixels } = await buildScanProxy(image, PREVIEW_EDGE);
@@ -229,7 +234,7 @@ export function createScanSession({ connect, demo }: ScanSessionDeps) {
     },
 
     /** Let the last scan go and get ready for the next. */
-    clearResult: () => set({ result: null, problem: null }),
+    clearResult: () => set({ result: null, problem: unresolved() }),
   };
 }
 

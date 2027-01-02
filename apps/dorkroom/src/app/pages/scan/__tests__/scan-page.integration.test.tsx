@@ -38,7 +38,7 @@ function filmScan(dpi: number): ScanImage {
 }
 
 /** A scanner whose one running scan the test drives by hand. */
-function fakeScanner() {
+function fakeScanner({ infrared = true } = {}) {
   const scans: {
     request: ScanRequest;
     finish: (image: ScanImage) => void;
@@ -52,6 +52,7 @@ function fakeScanner() {
       vendorId: 0x07_b3,
       productId: 0x13_0d,
       resolutions: [600, 900, 1200, 1800, 3600],
+      infrared,
     },
     scan: (request) =>
       new Promise((resolve, reject) => {
@@ -295,6 +296,34 @@ describe('ScanPage', () => {
     expect(
       await screen.findByText('Dust removal repaired 1.2% of the picture.')
     ).toBeInTheDocument();
+  });
+
+  it('keeps a scan whose dust pass failed, and closes the scanner', async () => {
+    const { scans, close } = await startScan();
+    scans[0].finish({
+      ...filmScan(600),
+      dust: { repaired: 0, skipped: false, failed: true },
+    });
+    expect(
+      await screen.findByText('Dust was not removed from this scan.')
+    ).toBeInTheDocument();
+    expect(close).toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      /The scan is good.*Switch the scanner off and on/
+    );
+    press('Start again');
+    await screen.findByRole('button', { name: 'Connect scanner' });
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      /Switch the scanner off and on/
+    );
+  });
+
+  it('offers no dust removal on a scanner without infrared', async () => {
+    const fake = fakeScanner({ infrared: false });
+    await openPage({ connect: async () => fake.scanner });
+    press('Connect scanner');
+    await screen.findByRole('button', { name: 'Scan' });
+    expect(screen.queryByRole('switch')).toBeNull();
   });
 
   it('labels the demo as a recording and credits it', async () => {

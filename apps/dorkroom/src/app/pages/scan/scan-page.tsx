@@ -72,7 +72,7 @@ export default function ScanPage({
               disabled={job !== null}
               onChange={session.setDpi}
             />
-            {open.source === 'usb' && !job && (
+            {open.scanner.model.infrared && !job && (
               <DustCard
                 value={state.cleanDust}
                 onChange={session.setCleanDust}

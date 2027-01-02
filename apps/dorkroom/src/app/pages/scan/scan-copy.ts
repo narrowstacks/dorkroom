@@ -15,8 +15,13 @@ const TIERS = [
     label: 'Quick look',
     use: 'Check framing and pick the keepers.',
   },
-  { upTo: 1200, label: 'Web', use: 'Sharing online and small prints.' },
-  { upTo: 1800, label: 'Small prints', use: 'Screens and postcard prints.' },
+  { upTo: 900, label: 'Web', use: 'Sharing online.' },
+  { upTo: 1200, label: 'Snapshots', use: 'Small prints and larger screens.' },
+  {
+    upTo: 1800,
+    label: 'Small prints',
+    use: 'Postcards and small enlargements.',
+  },
   { upTo: 2400, label: 'Medium prints', use: 'A good everyday size.' },
   {
     upTo: 3600,
@@ -87,6 +92,7 @@ export const PROBLEM_MESSAGES = {
     'The film carriage is not at its start position. Switch the scanner off and on, then connect it again.',
   failed:
     'Something went wrong. Switch the scanner off and on, then connect again. If it happens again, try a lower resolution or close other tabs to free memory.',
+  dust: 'The scan is good, but the second pass for dust went wrong, so dust was not removed. Switch the scanner off and on, then connect again before the next scan.',
   rotate:
     'The scan could not be rotated, most likely for lack of memory. Close other tabs and try again.',
 } satisfies Record<ScanProblem, string>;
@@ -95,7 +101,9 @@ export const PROBLEM_MESSAGES = {
 export function describeDust({
   repaired,
   skipped,
+  failed,
 }: NonNullable<ScanImage['dust']>): string {
+  if (failed) return 'Dust was not removed from this scan.';
   if (skipped) {
     return 'Dust removal was skipped. This film blocks infrared, as black and white silver film and Kodachrome do.';
   }
