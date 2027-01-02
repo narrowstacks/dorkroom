@@ -26,6 +26,16 @@
   `.optional().catch(undefined)` so a malformed one costs only itself. An older
   build strips unknown fields on its next write to that whole collection; that is
   the accepted cost.
+- The film log and timer preset stores carry a `schemaVersion`
+  (`src/lib/schema-version.ts`), checked when the storage module loads, before
+  any hook reads. An additive, optional change needs no bump. A change old data
+  cannot satisfy appends one step to `MIGRATIONS` (never edit a shipped one, and
+  make it safe to run twice: a crash before the stamp repeats it). A bump makes
+  every older build open the store read-only, so bump only when you must.
+- A store from a newer version is read-only: `writeCollection` drops the write.
+  Anything else a film log action does (deleting a photo file, reporting
+  success, writing the store directly) must check `isFilmLogReadOnly()` first.
+  A new collection goes in `KEYS` and in `SCHEMAS` in `film-log-storage.ts`.
 - Stored sub-objects that may gain keys (`FilmRoll.development`,
   `Shot.location`) are `z.looseObject` with per-field `.catch(undefined)`. Their
   stored types have an index signature, so build them through the strict field
