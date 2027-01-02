@@ -97,6 +97,7 @@ and platform-free so the iOS app can share them (issue #528).
 | Kind | Examples | Answer |
 | --- | --- | --- |
 | Recipe | `hp5 at 800 in dd-x`, `tri-x xtol 1600`, `tri-x in d-76 1+1`, `fp4 in id-11`, `hc-110 dilution b tri-x` | Time, temperature, dilution, EI with push or pull, agitation ("Not in source" when the data has none), source, official or community, and the EIs of the pair's other recipes. EI via `at`, `@`, `ei` or `iso`, or a bare number that is part of neither name and is an EI the pair has a recipe at or a film speed of 100 or more (so `hp5 rodinal 50` and `hp5 xtol 68` read no EI; a push beats a box speed typed beside it, `hp5 400 xtol 1600`); an EI with no recipe says so above the time ("No EI 1600 recipe for this pair. Showing EI 400.") and lists the other EIs that have one. Dilution as `1+4`, `1:31`, `stock` or an HC-110 letter; temperature as `24c`, `24 °C` or `75f`; a temperature with no recipe is said above the time in the unit typed, plus the visitor's when that differs ("No recipe at 24°C (75.2°F). This one is at 20°C (68°F)."). Temperatures lead with the visitor's °C/°F setting (shared with `/development`) |
+| Maker and developer | `foma xtol`, `ilford xtol 1600`, `harman id-11` | A film maker with no film named. With several of its films in that developer, a list to choose from ("Choose a film for Kodak XTOL") and only those films' recipes, narrowed to the EI and dilution typed when any recipe has them; rebrand families count, as elsewhere. With one, that film's recipe, the film marked as assumed. With none, the card says so and the developer's recipes for other makers' films stay listed. The developer's own maker is part of its name and scopes nothing (`kodak xtol`, `ilford id-11`). A film's name, or a number in one (`arista 400 xtol`), reads as a recipe query |
 | Reciprocity | `tri-x 30s`, `delta 3200 2m`, `hp5 reciprocity` | Corrected time from the film's reciprocity factor. Without a time it assumes 30s, marked |
 | Border | `11x14 6x7 1.45`, `8x10 35mm 1 1/4`, `24x30cm 6x6 2cm`, `8x10 645 borderless`, `9.5x12 6x9 1 portrait`, `6x7 1.5` | Print size and the borders on each side, centred, with a diagram. The larger size is the paper (default 8x10), the other the negative (default 35mm); a lone `4x5` is a negative. A bare border up to 4 is inches; any number with a unit (`15mm`, `2cm`, `2in`) is read in that unit; a bare number above 4 is ignored with a note. ISO papers `a2` to `a6` read as their size in cm (`a4 35mm` is 21×29.7 cm, a custom paper in the Border Calculator link). Metric queries answer in metric first. Inch fractions are all written one way (`9 5⁄16`), and a border is never shown under the minimum asked for: the print is worked out for the minimum rounded up to a step the answer shows (1.45 in becomes 1 1⁄2, so `11x14 6x7 1.45` is 8 × 9 5⁄16), which keeps the negative's shape, makes both units describe one print, and is the border the Border Calculator link passes. Paper lies landscape (the Border Calculator's default) unless the query says `portrait` or `vertical`; an ISO paper stands portrait, as the standard gives it, unless the query says `landscape` or `horizontal`; the diagram is drawn the way the paper lies |
 | Resize | `8x10 to 11x14 12s`, `11x14 from 8x10 20s`, `24x30cm to 30x40cm 15s`, `height 40cm to 60cm 10s`, `8x10 to 11x14` | New time, stops, factor, and whether the two sizes share a shape |
@@ -116,9 +117,24 @@ seconds from there (`3m 8s`). A time the query typed is echoed as typed
 `packages/logic/src/utils/home-search/catalog.ts` covers what the catalog does
 not spell out: Kodak's codes `tmx`, `tmy` and `tmz` (T-MAX 100, 400 and P3200),
 `5222` (Eastman Double-X) and the misspelling `rodinol`. A generic word in many
-film names (`plus`, `pro`, `classic`) never names a film on its own.
+film names (`plus`, `pro`, `classic`) never names a film on its own. Two or
+more words that spell a developer's name (`dixactol ultra`, `tmax developer`)
+do not name a film either, unless another word in the query does.
 
-**Data loading:** the page fetches only `useStats()` on load. Films,
+**The search in the address:** the box's text is kept in `/?q=`
+(`components/search/use-search-query-url.ts`), so Back, a reload and a shared
+link bring the search and its answer back. It is written once typing pauses for
+350 ms, and at any click, so opening an answer straight after typing keeps it.
+Each write replaces the history entry; an empty box removes `q`. The address is
+read when the page opens and when a navigation adds or moves between entries
+(Back, Forward, the nav's Home link, which clears the box), never after the
+page's own writes, so typing cannot be undone by it. `homeSearchSchema` collapses
+white space and cuts at 200 characters; a repeated `q` takes the last one, and
+other params (`utm_*`) are kept. The page never takes focus for a restored
+search. The canonical link is always `/`.
+
+**Data loading:** the page fetches only `useStats()` on load, unless the address
+brings a search. Films,
 developers and recipes (the recipes are about 500 KB) load on the first sign
 of interest in searching: focus, pointer over the box, a keystroke, or a Try
 chip. The example and every calculator answer need no data, so first paint
@@ -136,7 +152,8 @@ part, and calculator questions keep working.
   search is used) - the catalog the search reads
 
 **Analytics:** one `home_search` event per settled distinct query (1.5s
-without change, not per keystroke, never for the example), with the kind of
+without change, not per keystroke, never for the example, and not for a search
+restored from the address until it is edited), with the kind of
 answer and the number of matches. Never the query text.
 
 The footer year is set in a mount effect rather than during render, so
@@ -748,7 +765,9 @@ shows only the Try chips (no example answer and no options). Focus starts in
 the box. The arrow keys and Enter work as on the home page: Enter opens the
 top result (the answer, else the first match) and closes the dialog. Escape
 closes the dialog in one press, query or not (it does not clear the box, as
-it does on the home page); the next open starts with an empty box. Following
+it does on the home page); the next open starts with an empty box. Its query
+is not kept in the address, which belongs to the page under it (`/films` and
+`/development` have a search of their own there). Following
 any link from the dialog closes it, including one to the page already open.
 Back and forward to another page close it too (it is open only while the
 pathname is the one it was opened at), while a page's own search param

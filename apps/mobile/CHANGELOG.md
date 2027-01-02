@@ -57,6 +57,7 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 
 ### Changed
 
+- **Search keeps to the film maker you name.** "foma xtol" or "ilford xtol 1600" now lists that maker's films to choose from, with only their recipes, instead of picking one film or showing every maker's. If just one of its films has a recipe, you get that time, marked as a guess at the film. If none do, Search says so and still lists the developer's recipes for other makers' films. (#696)
 - **"Frame" on the app's screens, and big text holds together.** Adding or editing a frame, deleting a roll and the Film Log tile now say "frame" instead of "shot". A count stays with its unit ("2 frames" no longer splits across lines), frame rows stack at the largest text sizes so their text keeps the full width, the roll page's progress marks grow with the text, and the Settings links and the holder field read properly in VoiceOver. (#732)
 - **Tap Search again to type.** At the top of Search, tap the Search tab again to put the cursor in the search box and bring up the keyboard, so a double tap on Search from any other tab lands ready to type. When Search is scrolled down, the first tap goes back to the top. With Settings open, the tap goes back to Search first, as before. When the tab bar shrinks on a long list, Search stays one tap away as its own button. (#732)
 - **Flat cards and one set of buttons across the app.** Home and Search, recipes, the forms, the Process Timer, the Negative Inverter's start screen and the calculators' results use plain panels instead of glass. Glass is left for the header, tab bar and Meter controls, and for the panels that sit over a photo or drawing in the stage tools and the Negative Inverter's editor. Warnings keep an amber outline and mark (a red outline in Safelight mode). The remaining grey buttons (Add camera, Add lens, Delete, Share result, Edit stages and the rest) now look and behave like the others. Roll rows in Search show the same status pill as the Film Log, and the Meter's roll pill and Search say "frames" instead of "shots". On a roll's map, each frame in the list leads with its exposure and place, such as "f/8 · 1/125 · Mission", with the coordinates underneath, as one list. (#732)
@@ -80,6 +81,7 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 
 ### Fixed
 
+- **A dilution with a name but no ratio no longer reads as Stock.** Recipes now show the name, such as "Dilution B", and the Volume Mixer gives no amounts for it, instead of telling you to pour undiluted developer. (fixes #785)
 - **Shutter speeds just under a second read as times.** A speed such as 0.8 seconds shows as 0.8", not 1/1.
 
 - **Sheets stay on screen while you type.** Searching for a film no longer pushes the search box and the Done button off the top of the screen, and the field you are typing in when you add a camera, lens or film scrolls into view instead of sitting behind the keyboard. The brand and mount lists stay inside their sheet, and the empty band at the bottom of sheets is gone. (#319)

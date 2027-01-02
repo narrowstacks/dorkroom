@@ -140,6 +140,30 @@ describe('redactAnalyticsUrl', () => {
     expect(result?.type).toBe('event');
   });
 
+  it.each(['pageview', 'event', 'vital'])(
+    'strips the site search from a %s',
+    (type) => {
+      const url =
+        'https://dorkroom.art/?q=f%2F8+1%2F125+to+f%2F2.8&utm_source=x#top';
+      expect(redactAnalyticsUrl({ type, url })).toEqual({
+        type,
+        url: 'https://dorkroom.art/',
+      });
+    }
+  );
+
+  it('is wired to Web Analytics at the app root', () => {
+    // main.tsx mounts the whole app on import, so it is read as text. Speed
+    // Insights has the same check, rendered, in root-layout.test.tsx.
+    const main = readFileSync(
+      join(import.meta.dirname, '../../../../main.tsx'),
+      'utf8'
+    );
+    expect(main).toMatch(
+      /<Analytics[^<]*beforeSend=\{redactAnalyticsUrl\}\s*\/>/
+    );
+  });
+
   it('drops the event rather than guessing at an unparseable URL', () => {
     expect(
       redactAnalyticsUrl({ type: 'pageview', url: 'not a url' })

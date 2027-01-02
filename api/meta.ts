@@ -1,3 +1,4 @@
+import { SITE_SEARCH_MAX_LENGTH } from '@dorkroom/logic/calculators';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import {
   calculatorLinkParamNames,
@@ -35,7 +36,8 @@ const STATUS_VALUES = new Set(['active', 'discontinued', 'all']);
  * `source` is the shared-link marker (`source=share`) every Share button adds.
  * It is accepted with any value and never changes the card, which spares a
  * shared film or recipe link the redirect an unknown param gets. A calculator
- * route also accepts its link params, see `cardParams`.
+ * route also accepts its link params, and the home page its search (`q`), see
+ * `cardParams`.
  */
 const ALLOWED_PARAMS = new Set([
   'path',
@@ -58,14 +60,24 @@ function singleValue(value: string | string[] | undefined): string | undefined {
 /**
  * Params `pathname` accepts, in canonical order: `ALLOWED_PARAMS`, then the
  * route's calculator link params (`calculatorLinkParamNames`, read from
- * @dorkroom/logic, so a link the calculator builds is never redirected away).
+ * @dorkroom/logic, so a link the calculator builds is never redirected away),
+ * and on the home page its search, `q`. A search is accepted so its link gets
+ * the home page's card without a redirect; it is never read, so nothing of it
+ * reaches the card or the canonical URL.
  */
 function cardParams(pathname: string): string[] {
   const params = new Set<string>(ALLOWED_PARAMS);
-  for (const name of calculatorLinkParamNames(normalizePath(pathname))) {
+  const route = normalizePath(pathname);
+  for (const name of calculatorLinkParamNames(route)) {
     params.add(name);
   }
+  if (route === '/') params.add('q');
   return [...params];
+}
+
+/** A search longer than the app ever writes, which only fills the CDN cache. */
+function isOverlongSearch(key: string, value: string): boolean {
+  return key === 'q' && value.length > SITE_SEARCH_MAX_LENGTH;
 }
 
 /** Pathname the request asks for, parsed on the fixed origin. */
@@ -75,14 +87,17 @@ function requestedPathname(query: VercelRequest['query']): string {
 }
 
 /**
- * True when `query` carries a key the requested route does not accept, or an
- * accepted key repeated (Vercel collapses `?film=a&film=b` into an
+ * True when `query` carries a key the requested route does not accept, an
+ * overlong search, or an accepted key repeated (Vercel collapses `?film=a&film=b` into an
  * array-valued `query.film`, which is how a duplicate shows up here).
  */
 function hasQueryIssue(query: VercelRequest['query']): boolean {
   const accepted = new Set(cardParams(requestedPathname(query)));
-  return Object.keys(query).some(
-    (key) => !accepted.has(key) || Array.isArray(query[key])
+  return Object.entries(query).some(
+    ([key, value]) =>
+      !accepted.has(key) ||
+      Array.isArray(value) ||
+      isOverlongSearch(key, value ?? '')
   );
 }
 
@@ -113,7 +128,7 @@ function buildCanonicalUrl(query: VercelRequest['query']): string {
     const raw = query[key];
     // Duplicated allowed param — keep the first value.
     const value = Array.isArray(raw) ? raw[0] : raw;
-    if (value !== undefined) {
+    if (value !== undefined && !isOverlongSearch(key, value)) {
       search.set(key, value);
     }
   }

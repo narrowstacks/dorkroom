@@ -341,7 +341,7 @@ export const useDevelopmentRecipes = (
     (filmId: string): Combination[] => {
       const film = filmSlugIndex.get(filmId);
       if (film) {
-        const slugSet = new Set(getAllSlugsForFilm(film));
+        const slugSet = new Set(getAllSlugsForFilm(film, filmSlugIndex));
         return allCombinations.filter(
           (combo) =>
             slugSet.has(combo.filmStockId) || slugSet.has(combo.filmSlug)
@@ -421,7 +421,7 @@ export const useDevelopmentRecipes = (
 
       // Narrow to the selected film's own shooting ISOs (alias-aware, matching
       // getCombinationsForFilm's slug resolution).
-      const slugSet = new Set(getAllSlugsForFilm(selectedFilm));
+      const slugSet = new Set(getAllSlugsForFilm(selectedFilm, filmSlugIndex));
       allCombinations.forEach((combo) => {
         if (slugSet.has(combo.filmStockId) || slugSet.has(combo.filmSlug)) {
           isoSet.add(combo.shootingIso);
@@ -454,7 +454,7 @@ export const useDevelopmentRecipes = (
       });
 
     return isos;
-  }, [selectedFilm, allCombinations, isoFilter]);
+  }, [selectedFilm, allCombinations, filmSlugIndex, isoFilter]);
 
   const getAvailableISOs = useCallback(() => availableISOs, [availableISOs]);
 
@@ -526,7 +526,7 @@ export const useDevelopmentRecipes = (
       filmsToMatch.push(...rebrands);
 
       const allMatchSlugs = new Set(
-        filmsToMatch.flatMap((f) => getAllSlugsForFilm(f))
+        filmsToMatch.flatMap((f) => getAllSlugsForFilm(f, filmSlugIndex))
       );
       combinations = combinations.filter(
         (combo) =>

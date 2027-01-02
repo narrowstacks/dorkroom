@@ -14,7 +14,7 @@ import {
 import { formatTypedDims } from './format';
 import { isNegativeNotation } from './printing';
 import { areaSqIn, findDims } from './query';
-import { calculatorAnswer, readQuery } from './search';
+import { calculatorAnswer, type QueryReading, readQuery } from './search';
 import { toolCompletions } from './tools';
 import type { HomeSearchData, HomeSuggestion, HomeToolRoute } from './types';
 
@@ -108,7 +108,8 @@ export function suggestHome(
   // it already cover every speed the data has, so nothing is suggested.
   if (film && !developer) {
     filmTemplates(catalog, film, reading, add);
-  } else if (developer && !film) {
+  } else if (developer && !film && !match.maker) {
+    // Beside a maker, the matches list its films, not another maker's.
     const top = topPartner(
       recipesOf(catalog, { developer }),
       (c) => c.filmSlug,
@@ -157,7 +158,7 @@ export function suggestHome(
   }
 
   for (const f of numbered) add(f.name, 'film', f.film.name);
-  completions(reading.text, calculator, catalog, add);
+  completions(reading, calculator, add);
   return out.slice(0, MAX_SUGGESTIONS);
 }
 
@@ -249,9 +250,8 @@ function filmTemplates(
 
 /** Films, developers and tools whose words start with the word being typed. */
 function completions(
-  text: string,
+  { text, catalog, tokens, match }: QueryReading,
   toolsOnly: boolean,
-  catalog: Catalog,
   add: Add
 ) {
   const words = text.split(' ');
@@ -269,7 +269,9 @@ function completions(
   const fill = (name: string) => (head ? `${head} ${name}` : name);
   const starts = (entry: { own: string[]; brand: string[] }) =>
     [...entry.own, ...entry.brand].some((w) => w.startsWith(prefix));
-  const films = toolsOnly ? [] : catalog.films;
+  // "dixactol ultra": the word is the developer's, so it completes no film.
+  const ofDeveloper = tokens.length > 0 && match.filmTokens.at(-1) === '';
+  const films = toolsOnly || ofDeveloper ? [] : catalog.films;
   const developers = toolsOnly ? [] : catalog.developers;
   for (const f of films
     .filter(starts)

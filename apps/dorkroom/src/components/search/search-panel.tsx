@@ -107,8 +107,11 @@ interface SearchPanelProps {
    * owns initial focus, so the box takes it in the same commit).
    */
   inputRef?: RefObject<HTMLInputElement | null>;
-  /** What the box starts with (text typed while the dialog loaded). */
-  initialQuery?: string;
+  /** The box's text, which the parent holds. */
+  query: string;
+  onQueryChange: (query: string) => void;
+  /** `query` came from the page's address, so it is not a new search. */
+  restored?: boolean;
   /**
    * Called as the box gains focus, for text typed elsewhere until then (the
    * nav trigger's stand-in field). Non-empty text replaces the query.
@@ -139,12 +142,12 @@ function SearchPanelBody({
   variant,
   onNavigate,
   inputRef: givenInputRef,
-  initialQuery = '',
+  query,
+  onQueryChange,
+  restored = false,
   takeHeldText,
 }: SearchPanelProps) {
   const inDialog = variant === 'dialog';
-  // A new input given a value has its caret at the end, ready to type on.
-  const [query, setQuery] = useState(initialQuery);
   // The option the arrow keys moved to; null means the top one.
   const [chosen, setChosen] = useState<string | null>(null);
   // The active option is marked only while the box has focus, so it never
@@ -153,7 +156,7 @@ function SearchPanelBody({
   const listId = useId();
   const ownInputRef = useRef<HTMLInputElement>(null);
   const inputRef = givenInputRef ?? ownInputRef;
-  const { data, load, loadError } = useSearchData();
+  const { data, load, loadError } = useSearchData(query.trim() !== '');
   // Results trail the keystrokes a little on slow devices; the box never does.
   const settledQuery = useDeferredValue(query);
   const { unit: temperatureUnit } = useTemperature();
@@ -170,7 +173,8 @@ function SearchPanelBody({
     inDialog ? 'nav_search' : 'home_search',
     settledQuery,
     result,
-    loadError !== null
+    loadError !== null,
+    restored
   );
 
   const searching = settledQuery.trim() !== '';
@@ -218,7 +222,7 @@ function SearchPanelBody({
   };
 
   const changeQuery = (next: string) => {
-    setQuery(next);
+    onQueryChange(next);
     setChosen(null);
   };
 
