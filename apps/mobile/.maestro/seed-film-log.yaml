@@ -32,8 +32,10 @@ appId: art.dorkroom.mobile
 - tapOn: 'e\.g\. Trip to Portland'
 - inputText: 'Audit roll'
 - pressKey: Enter
-- scrollUntilVisible:
-    element: 'Start roll'
+- swipe:
+    direction: UP
+- swipe:
+    direction: UP
 - tapOn: 'Start roll'
 - assertNotVisible: 'Start roll'
 - launchApp
@@ -43,11 +45,17 @@ appId: art.dorkroom.mobile
     text: 'Open'
     optional: true
 - extendedWaitUntil:
-    visible: 'Frame number'
+    visible: 'Frame #1'
     timeout: 30000
-- scrollUntilVisible:
-    element: 'Add frame'
-- tapOn: 'Add frame'
+# To the end, where the button is clear of the tab bar. The title says the same.
+- swipe:
+    direction: UP
+- swipe:
+    direction: UP
+- tapOn:
+    text: 'Add frame'
+    index: -1
+- waitForAnimationToEnd
 - launchApp
 - runFlow: wait-for-app.yaml
 - openLink: dorkroom:///shoot/film-log
@@ -55,5 +63,5 @@ appId: art.dorkroom.mobile
     text: 'Open'
     optional: true
 - extendedWaitUntil:
-    visible: '.*Audit roll.*'
+    visible: '.*Audit roll.*1 frame.*'
     timeout: 30000
