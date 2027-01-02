@@ -41,11 +41,13 @@ Separate from domain docs, this repo already keeps architectural instructions
 next to the code. Read the one covering the package you're touching before
 changing it:
 
-- `packages/logic/CLAUDE.md` — TanStack Query/Form/Table patterns, mutations, schemas
+- `packages/logic/CLAUDE.md` - TanStack Query/Form patterns, mutations, schemas
 - `packages/ui/CLAUDE.md` — component patterns, Tailwind, accessibility
 - `packages/api/CLAUDE.md` — Raw vs Transformed types, error handling
 - `api/CLAUDE.md` — Vercel serverless functions, Supabase proxy endpoints
 - `apps/mobile/CLAUDE.md` — iOS conventions, build-vs-reload decision guide
+
+Each of them says which detail files in `docs/agents/` to read for which task.
 
 `docs/pages.md` lists every page and what it must do. `docs/API.md` is the
 public REST reference for `api.dorkroom.art`.

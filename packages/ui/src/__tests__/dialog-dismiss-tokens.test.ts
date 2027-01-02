@@ -25,11 +25,7 @@ const componentsDir = join(
  * Escape through the shared hook. Every other dialog renders through one of
  * these (issue #458), so it inherits both.
  */
-const DISMISSIBLE_DIALOGS = [
-  'modal.tsx',
-  'drawer.tsx',
-  'detail-panel/detail-panel.tsx',
-] as const;
+const DISMISSIBLE_DIALOGS = ['modal.tsx', 'drawer.tsx'] as const;
 
 /**
  * Dialogs built on `Modal` or `ResponsiveModal` rather than a shell of their
@@ -43,6 +39,8 @@ const SHELL_DIALOGS = [
   'save-before-share-modal.tsx',
   'development-recipes/filmdev-preview-modal.tsx',
   'development-recipes/shared-recipe-modal.tsx',
+  'development-recipes/recipe-picker-sheet.tsx',
+  'development-recipes/recipe-search-sheet.tsx',
 ] as const;
 
 /** Every dialog file, for the colour-token checks. */

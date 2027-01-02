@@ -50,6 +50,7 @@ import {
   inchesPer,
   NUMBER_SOURCE,
   readUnit,
+  type Span,
   UNIT_SOURCE,
 } from './query';
 import type { HomeAnswer, HomeReading } from './types';
@@ -729,19 +730,35 @@ const stopValue = (text: string) => {
   return WORD_STOPS.get(words) ?? parseMatInput(words);
 };
 
-/** A stop change written in a query, signed. */
-export function findStops(text: string): number | null {
+/** A stop change written in a query, and where. */
+export interface StopChange extends Span {
+  /** Positive is more exposure; an unsigned change ("1 stop") is positive. */
+  stops: number;
+}
+
+/** The stop change in a query ("+1/3", "down 2 stops"), with its span. */
+export function findStopChange(text: string): StopChange | null {
   for (const pattern of STOP_PATTERNS) {
-    const groups = pattern.exec(text)?.groups;
-    if (!groups) continue;
+    const match = pattern.exec(text);
+    const groups = match?.groups;
+    if (!match || !groups) continue;
     const value =
       stopValue(groups.amount) + (groups.whole ? stopValue(groups.whole) : 0);
     if (!Number.isFinite(value)) continue;
     const { sign } = groups;
-    return sign === '-' || sign === 'minus' || sign === 'down' ? -value : value;
+    return {
+      index: match.index,
+      length: match[0].length,
+      stops:
+        sign === '-' || sign === 'minus' || sign === 'down' ? -value : value,
+    };
   }
   return null;
 }
+
+/** A stop change written in a query, signed. */
+export const findStops = (text: string): number | null =>
+  findStopChange(text)?.stops ?? null;
 
 export function stopsAnswer(seconds: number, stops: number): StopsAnswer {
   const newTime = calculateNewExposureTime(seconds, stops);

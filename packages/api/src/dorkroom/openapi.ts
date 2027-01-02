@@ -93,7 +93,7 @@ export interface OpenApiDocument {
  * `components.schemas`. The top-level `$schema` dialect marker is stripped —
  * the dialect is declared once on the OpenAPI document via `jsonSchemaDialect`.
  */
-function toComponentSchema(schema: z.ZodType): ComponentSchema {
+function toComponentSchema(schema: z.core.$ZodType): ComponentSchema {
   const jsonSchema = z.toJSONSchema(schema, { target: 'draft-2020-12' });
   delete jsonSchema.$schema;
   return jsonSchema;

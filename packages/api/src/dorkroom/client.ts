@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod/mini';
 import { buildQueryString } from './query-string';
 import {
   rawCombinationSchema,
@@ -23,7 +23,7 @@ import { DorkroomApiError } from './types';
  */
 const envelopeSchema = z.object({
   data: z.array(z.unknown()),
-  count: z.number().optional(),
+  count: z.optional(z.number()),
 });
 
 /**
@@ -235,7 +235,7 @@ export class DorkroomApiClient {
   private async getValidated<T>(
     path: string,
     noun: string,
-    schema: z.ZodType<T>,
+    schema: z.ZodMiniType<T>,
     signal?: AbortSignal
   ): Promise<T> {
     const endpoint = `${this.baseUrl}${path}`;
@@ -303,7 +303,7 @@ export class DorkroomApiClient {
    */
   private async fetchCollection<Raw, Out>(
     resource: CollectionResource,
-    schema: z.ZodType<Raw>,
+    schema: z.ZodMiniType<Raw>,
     transform: (raw: Raw) => Out,
     signal?: AbortSignal,
     queryString = ''
@@ -474,8 +474,8 @@ export class DorkroomApiClient {
             dilution: d.dilution?.trim() || d.ratio?.trim() || '',
           }))
           // A dilution with no non-blank name, dilution or ratio has nothing to
-          // show; drop it so the UI never renders a blank option. Recipes
-          // pointing at it fall back to 'Stock'.
+          // show; drop it so the UI never renders a blank option. A recipe
+          // pointing at it reads as a dilution that is not known, never Stock.
           .filter((d) => d.name !== '') || [],
       mixingInstructions: raw.mixing_instructions,
       storageRequirements: raw.storage_requirements,

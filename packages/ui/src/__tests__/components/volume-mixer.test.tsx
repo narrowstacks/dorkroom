@@ -25,8 +25,8 @@ describe('VolumeMixer', () => {
     ).toBeInTheDocument();
 
     // 500ml default / 32 total parts = 15.625ml concentrate, 484.375ml water.
-    // formatVolume rounds to 0 decimals for the "ml" unit: 16 ml / 484 ml.
-    expect(screen.getByText('16 ml')).toBeInTheDocument();
+    // Below 20 ml keeps a decimal; larger amounts round to whole ml.
+    expect(screen.getByText('15.6 ml')).toBeInTheDocument();
     expect(screen.getByText('484 ml')).toBeInTheDocument();
   });
 

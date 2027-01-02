@@ -22,6 +22,11 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          # Push with the deploy key: it is the only bypass actor on main's
+          # "Require PR and CI" ruleset (GITHUB_TOKEN cannot bypass rulesets
+          # on a personal repo). The commit carries [skip ci], so no loop.
+          ssh-key: ${{ secrets.MAIN_PUSH_DEPLOY_KEY }}
 
       - uses: oven-sh/setup-bun@v2
         with:
