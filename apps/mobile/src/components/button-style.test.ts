@@ -16,7 +16,7 @@ const VARIANTS: ButtonVariant[] = [
 
 describe('buttonClassName', () => {
   it.each(VARIANTS)('%s is at least 44pt tall', (variant) => {
-    expect(buttonClassName(variant, false).split(' ')).toContain('min-h-11');
+    expect(buttonClassName(variant, false).split(' ')).toContain('min-h-touch');
   });
 
   it.each(VARIANTS)(
@@ -49,7 +49,7 @@ describe('buttonClassName', () => {
 
 describe('buttonLabelClassName', () => {
   it('colours destructive rose and secondary white; the others come from a style', () => {
-    expect(buttonLabelClassName('destructive')).toContain('text-rose-400');
+    expect(buttonLabelClassName('destructive')).toContain('text-danger');
     expect(buttonLabelClassName('secondary')).toContain('text-white');
     expect(buttonLabelClassName('commit')).not.toMatch(/text-(white|rose)/);
     expect(buttonLabelClassName('plain')).not.toMatch(/text-(white|rose)/);
