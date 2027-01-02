@@ -4,6 +4,8 @@ import { photo, roll, shot, stored } from '@/test/backup-fixtures';
 import { parseBackup, snapshotLog } from './backup-format';
 import {
   backupDate,
+  backupDoneText,
+  folderName,
   formatBytes,
   planRows,
   planWarnings,
@@ -24,6 +26,43 @@ it.each([
   [1_230_000_000, '1.2 GB'],
 ])('%d bytes read %s', (bytes, text) => {
   expect(formatBytes(bytes)).toBe(text);
+});
+
+const STORAGE = 'content://com.android.externalstorage.documents';
+
+it.each([
+  [`${STORAGE}/tree/primary%3ADocuments%2Fdorkroom-ci`, 'dorkroom-ci'],
+  [`${STORAGE}/tree/primary%3ADocuments`, 'Documents'],
+  [
+    `${STORAGE}/tree/primary%3ABackups/document/primary%3ABackups%2FFilm%20log`,
+    'Film log',
+  ],
+  // The top of the phone's storage, and addresses that hold a code.
+  [`${STORAGE}/tree/primary%3A`, undefined],
+  [
+    'content://com.android.providers.downloads.documents/tree/msd%3A42',
+    undefined,
+  ],
+  [
+    'content://com.google.android.apps.docs.storage/tree/acc%3D1%3Bdoc%3Dencoded%3Dx%2Fy',
+    undefined,
+  ],
+  [`${STORAGE}/tree/primary%3A%E0%A4%A`, undefined],
+  ['', undefined],
+])('the folder at %s is %s', (uri, name) => {
+  expect(folderName(uri)).toBe(name);
+});
+
+it('asks to save a finished backup only until it is saved', () => {
+  expect(backupDoneText(34_200, undefined)).toBe(
+    'Backup ready, 34 KB. Save it somewhere before you leave this screen.'
+  );
+  expect(backupDoneText(34_200, { folder: 'Film log' })).toBe(
+    'Backup saved in the folder \u201cFilm log\u201d, 34 KB.'
+  );
+  expect(backupDoneText(34_200, { folder: undefined })).toBe(
+    'Backup saved in the folder you chose, 34 KB.'
+  );
 });
 
 it('leaves out a date it cannot read', () => {

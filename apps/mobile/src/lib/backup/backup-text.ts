@@ -273,6 +273,44 @@ export function undoQuestion(undo: UndoInfo): string {
     : back;
 }
 
+/**
+ * The name of a folder picked on Android, from its address. Only the phone's
+ * own storage puts the path in there ("primary:Documents/Backups"); other
+ * apps' addresses hold codes, and the top of the storage has no name.
+ */
+export function folderName(uri: string): string | undefined {
+  const path =
+    /^content:\/\/com\.android\.externalstorage\.documents\/(?:.*\/)?(?:tree|document)\/([^/]+)\/?$/.exec(
+      uri
+    )?.[1];
+  if (path === undefined) return undefined;
+  try {
+    const inStorage = decodeURIComponent(path).replace(/^[^:]*:/, '');
+    return inStorage.split('/').pop() || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Where the finished backup was saved; `folder` only when it has a name. */
+export interface SavedBackup {
+  folder: string | undefined;
+}
+
+/** The finished backup: what to do with it, or where it went. */
+export function backupDoneText(
+  bytes: number,
+  saved: SavedBackup | undefined
+): string {
+  const size = formatBytes(bytes);
+  if (saved === undefined) {
+    return `Backup ready, ${size}. Save it somewhere before you leave this screen.`;
+  }
+  return saved.folder === undefined
+    ? `Backup saved in the folder you chose, ${size}.`
+    : `Backup saved in the folder \u201c${saved.folder}\u201d, ${size}.`;
+}
+
 /** "Adding photo 3 of 40", or a plain line when there are none. */
 export function progressText(
   action: 'backup' | 'restore',

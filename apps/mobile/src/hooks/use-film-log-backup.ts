@@ -12,7 +12,7 @@ import {
   runBackup,
   type RunProgress,
 } from '@/lib/backup/backup-run';
-import { runFailureText } from '@/lib/backup/backup-text';
+import { runFailureText, type SavedBackup } from '@/lib/backup/backup-text';
 import {
   backupDevice,
   pause,
@@ -27,7 +27,7 @@ export const KEEP_AWAKE_TAG = 'film-log-backup';
 export type BackupStep =
   | { kind: 'ready' }
   | { kind: 'working'; progress: RunProgress }
-  | { kind: 'done'; file: BackupFile };
+  | { kind: 'done'; file: BackupFile; saved?: SavedBackup };
 
 export const NO_PROGRESS: RunProgress = {
   photosDone: 0,
@@ -120,7 +120,10 @@ export function useFilmLogBackup() {
 
   const save = useCallback(async (file: BackupFile) => {
     try {
-      if (await saveToFolder(file.fileName)) setMessage('Backup saved.');
+      const saved = await saveToFolder(file.fileName);
+      if (saved === undefined) return;
+      setMessage(undefined);
+      setStep({ kind: 'done', file, saved });
     } catch {
       setMessage('The backup could not be saved there. Try another folder.');
     }

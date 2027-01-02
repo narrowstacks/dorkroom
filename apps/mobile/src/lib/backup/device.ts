@@ -18,6 +18,7 @@ import {
   KEYS as TIMER_KEYS,
   storage as timerStorage,
 } from '@/lib/timer/presets-storage';
+import { folderName, type SavedBackup } from './backup-text';
 import type { BackupDevice, FileFolder, OpenSink, OpenSource } from './ports';
 
 const COPY_CHUNK = 1024 * 1024;
@@ -172,15 +173,17 @@ export async function pickBackupFile(): Promise<PickedFile | undefined> {
 /** Android's share sheet often has no "save to this phone"; the iOS one does. */
 export const canSaveToFolder = Platform.OS === 'android';
 
-/** Asks for a folder and copies the backup into it. Resolves false when none
- * was chosen; throws when the copy failed. */
-export async function saveToFolder(fileName: string): Promise<boolean> {
+/** Asks for a folder and copies the backup into it. Undefined when none was
+ * chosen; throws when the copy failed. */
+export async function saveToFolder(
+  fileName: string
+): Promise<SavedBackup | undefined> {
   let folder: Directory;
   try {
     folder = await Directory.pickDirectoryAsync();
   } catch {
     // The only way to leave the folder picker without a folder.
-    return false;
+    return undefined;
   }
   const target = folder.createFile(fileName, 'application/zip');
   const source = openSource(new File(scratchDir(), fileName));
@@ -204,5 +207,5 @@ export async function saveToFolder(fileName: string): Promise<boolean> {
   } finally {
     source.close();
   }
-  return true;
+  return { folder: folderName(folder.uri) };
 }

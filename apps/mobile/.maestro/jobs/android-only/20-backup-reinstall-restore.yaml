@@ -29,8 +29,10 @@ appId: art.dorkroom.mobile
 - tapOn: 'Use this folder'
 - tapOn: 'Allow'
 - extendedWaitUntil:
-    visible: 'Backup saved\.'
+    visible: 'Backup saved in .*'
     timeout: 15000
+- assertNotVisible: 'Backup ready, .*'
+- takeScreenshot: trip-2b-saved
 - launchApp:
     clearState: true
 - runFlow: ../../wait-for-app.yaml
