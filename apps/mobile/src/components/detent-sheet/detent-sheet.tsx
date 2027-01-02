@@ -209,12 +209,12 @@ function DetentSheetBody({
 
   const scrollRef = useRef<ScrollView>(null);
   const contentRef = useRef<View>(null);
-  const keep = useKeepFieldVisible(scrollRef, contentRef, (keyboardHeight) =>
+  const keep = useKeepFieldVisible(scrollRef, contentRef, (raisedTo) =>
     scrollViewportHeight({
       restHeight: targetLarge.value ? heights.large : heights.medium,
       windowHeight,
       topInset: insets.top,
-      keyboardHeight,
+      keyboardHeight: raisedTo,
       insetBottom: insets.bottom,
       fixedTop: heights.fixedTop,
     })

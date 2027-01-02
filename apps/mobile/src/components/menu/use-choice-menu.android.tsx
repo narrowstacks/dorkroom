@@ -1,12 +1,12 @@
-import { type ReactNode, useState } from 'react';
-import type { Choice } from './choice';
+import { useState } from 'react';
+import type { Choice, ChoiceMenu } from './choice';
 import { MenuSheet } from './menu-sheet';
 
 /** See `use-choice-menu.tsx`. */
 export function useChoiceMenu(
   title: string,
   choices: readonly Choice[]
-): { menu: ReactNode; present: () => void } {
+): ChoiceMenu {
   const [visible, setVisible] = useState(false);
   return {
     menu: (

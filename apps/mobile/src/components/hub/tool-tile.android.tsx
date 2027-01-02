@@ -13,7 +13,7 @@ import {
 } from './tool-tile-text';
 
 /**
- * See `tool-tile.tsx`. Android has no `Link.Menu`: a long press opens the
+ * See `tool-tile.tsx`. Android has no context menu on links: a long press opens the
  * favorites action in a sheet, and TalkBack gets it as a custom action.
  */
 export function ToolTile({

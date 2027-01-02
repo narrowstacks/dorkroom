@@ -191,9 +191,9 @@ export function DetentPanel({
 
   const scrollRef = useRef<ScrollView>(null);
   const contentRef = useRef<View>(null);
-  const keep_ = useKeepFieldVisible(scrollRef, contentRef, (keyboardHeight) => {
+  const keep_ = useKeepFieldVisible(scrollRef, contentRef, (raisedTo) => {
     const rest = expandedRef.current ? expandedHeight : collapsedHeight;
-    const bottom = panelBottom(keyboardHeight, bottomOffset);
+    const bottom = panelBottom(raisedTo, bottomOffset);
     const room = panelRoom(windowHeight, topLimit, bottom, keep);
     const ceiling = panelCeiling(windowHeight, topLimit, bottom);
     return (

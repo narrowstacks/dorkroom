@@ -1,4 +1,3 @@
-import type { ComponentProps } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { AppSymbol } from '@/components/app-symbol';
 import type { AppSymbolName } from '@/theme/symbols';

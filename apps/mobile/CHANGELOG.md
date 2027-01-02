@@ -1,6 +1,6 @@
-# Changelog — Dorkroom Mobile (iOS)
+# Changelog Dorkroom Mobile
 
-All notable changes to the `@dorkroom/mobile` iOS app are documented here.
+All notable changes to the `@dorkroom/mobile` app (iOS and Android) are documented here.
 Web app changes live in the [root CHANGELOG](../../CHANGELOG.md).
 
 This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.DD`.
@@ -8,6 +8,12 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 ## [Unreleased]
 
 ### Added
+
+- **Dorkroom on Android.** The calculators, recipes, Film Log, Process Timer screens and settings now lay out for Android, with Material icons, a tab bar that always shows its labels, and the running timer above it on every tab.
+
+- **Menus and long presses on Android.** The More menu, adding a favorite and every action on a logged frame open as a sheet from the bottom. Back closes the sheet and leaves you on the same screen.
+
+- **A roll's map on Android, drawn on your phone.** Frames with a location show to scale with the same list underneath, and nothing is fetched or sent to draw it. "Open in Maps" hands one place to your map app, and only when you tap it.
 
 - **Process Timer alerts on Android, with the phone locked.** A running timer keeps telling you when a stage is done and when to agitate, with sound and vibration, while the phone is locked or Dorkroom is in the background. A notification shows the current stage counting down and what comes next, with Pause, Resume and Skip. The run comes back if Android closes the app, and its alerts are set again after a restart. Dorkroom asks to send notifications the first time you start a timer; if they are off, the timer screen says so and has a button to turn them on.
 

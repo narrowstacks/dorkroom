@@ -7,7 +7,7 @@ import { FrameRowContent } from './frame-row-content';
 import type { FrameRowProps } from './frame-row-props';
 
 /**
- * See `frame-row.tsx`. Android has no `Link.Menu`: a long press opens the
+ * See `frame-row.tsx`. Android has no context menu on links: a long press opens the
  * frame's actions in a sheet, and TalkBack gets them as custom actions.
  */
 export function FrameRow({

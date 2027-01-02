@@ -1,6 +1,5 @@
-import type { ReactNode } from 'react';
 import { ActionSheetIOS } from 'react-native';
-import type { Choice } from './choice';
+import type { Choice, ChoiceMenu } from './choice';
 
 /**
  * A short "which one?" menu: the system action sheet on iOS, a `MenuSheet` on
@@ -9,7 +8,7 @@ import type { Choice } from './choice';
 export function useChoiceMenu(
   _title: string,
   choices: readonly Choice[]
-): { menu: ReactNode; present: () => void } {
+): ChoiceMenu {
   const present = () =>
     ActionSheetIOS.showActionSheetWithOptions(
       {

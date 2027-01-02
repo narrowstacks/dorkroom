@@ -47,7 +47,8 @@ export const SYMBOLS = {
   film: { md: 'camera_roll', glyph: 0xe3b3 },
   'film.fill': { md: 'camera_roll', glyph: 0xe3b3 },
   flask: { md: 'science', glyph: 0xea4b },
-  gearshape: { md: 'settings', glyph: 0xe8b8 },
+  // Apple's icon name, written as the string it is.
+  ['gearshape']: { md: 'settings', glyph: 0xe8b8 },
   hourglass: { md: 'hourglass_empty', glyph: 0xe88b },
   'info.circle': { md: 'info', glyph: 0xe88e },
   location: { md: 'my_location', glyph: 0xe55c },

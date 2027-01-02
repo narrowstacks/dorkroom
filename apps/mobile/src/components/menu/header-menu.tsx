@@ -37,6 +37,28 @@ function HeaderButton({ symbol, label, onPress }: HeaderButtonProps) {
   );
 }
 
+interface HeaderButtonsProps {
+  primary?: HeaderButtonProps;
+  onMore: () => void;
+}
+
+function HeaderButtons({ primary, onMore }: HeaderButtonsProps) {
+  const phase = usePhase();
+  const { on } = useSafelight();
+  return (
+    <View className="flex-row items-center">
+      {primary ? <HeaderButton {...primary} /> : null}
+      <HeaderButton symbol="ellipsis" label="More options" onPress={onMore} />
+      {offersSafelightButton(phase, on) ? <SafelightButton /> : null}
+    </View>
+  );
+}
+
+/** The stack calls `headerRight` as a function, so this never remounts. */
+const headerButtons = (props: HeaderButtonsProps) => () => (
+  <HeaderButtons {...props} />
+);
+
 interface HeaderMenuProps {
   /** The screen's main action, before More. */
   primary?: HeaderButtonProps;
@@ -53,24 +75,12 @@ interface HeaderMenuProps {
  */
 export function HeaderMenu({ primary, title, groups }: HeaderMenuProps) {
   const [open, setOpen] = useState(false);
-  const phase = usePhase();
-  const { on } = useSafelight();
-  const safelight = offersSafelightButton(phase, on);
+  const openMenu = () => setOpen(true);
   return (
     <>
       <Stack.Screen
         options={{
-          headerRight: () => (
-            <View className="flex-row items-center">
-              {primary ? <HeaderButton {...primary} /> : null}
-              <HeaderButton
-                symbol="ellipsis"
-                label="More options"
-                onPress={() => setOpen(true)}
-              />
-              {safelight ? <SafelightButton /> : null}
-            </View>
-          ),
+          headerRight: headerButtons({ primary, onMore: openMenu }),
         }}
       />
       <MenuSheet
