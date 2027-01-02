@@ -20,7 +20,7 @@ import {
   nextFrameNumber,
 } from '@/lib/film-log-options';
 import { photoUri } from '@/lib/film-log-photos';
-import { addShot } from '@/lib/film-log-storage';
+import { addShot, isFilmLogReadOnly } from '@/lib/film-log-storage';
 import { isCommitDisabled } from '@/lib/frame-location-format';
 import { cameraDisplayName } from '@/lib/gear-display';
 import {
@@ -192,7 +192,9 @@ function LogFrameSheetBody({
         ) : null}
         {rollGone ? (
           <Text className="text-xs text-rose-400">
-            Error: this roll no longer exists.
+            {isFilmLogReadOnly()
+              ? 'Error: a newer version of Dorkroom saved this film log. Update the app to log frames.'
+              : 'Error: this roll no longer exists.'}
           </Text>
         ) : null}
       </View>

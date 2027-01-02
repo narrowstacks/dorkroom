@@ -38,7 +38,7 @@ import {
   savePhoto,
   shouldGrayscale,
 } from '@/lib/film-log-photos';
-import { addShot, updateShot } from '@/lib/film-log-storage';
+import { addShot, isFilmLogReadOnly, updateShot } from '@/lib/film-log-storage';
 import { isCommitDisabled } from '@/lib/frame-location-format';
 import {
   clearFrameLocationHandoff,
@@ -269,6 +269,13 @@ export function ShotFormScreen() {
       }),
       ...frameLensFields(form.lensId, cameraLenses, existing),
     };
+    // A read-only film log drops the write, so keep the old photo the stored
+    // shot still references and let unmount clean up this session's files.
+    if (isFilmLogReadOnly()) {
+      Keyboard.dismiss();
+      router.back();
+      return;
+    }
     if (existing) {
       // Clean up the old photo file if the photo was replaced.
       if (existing.photo && existing.photo.fileName !== form.photo?.fileName) {
