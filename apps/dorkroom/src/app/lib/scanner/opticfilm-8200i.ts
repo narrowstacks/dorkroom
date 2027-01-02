@@ -700,11 +700,19 @@ async function scanFrame(
   buffer = undefined;
   report('cleaning', 0);
   try {
-    const { image, repaired, skipped } = await removeDust(colour, infrared, {
-      signal,
-      onProgress: (fraction) => report('cleaning', fraction),
-    });
-    return { ...image, dust: { repaired, skipped } };
+    const { image, repaired, skipped, tooDusty } = await removeDust(
+      colour,
+      infrared,
+      { signal, onProgress: (fraction) => report('cleaning', fraction) }
+    );
+    return {
+      ...image,
+      dust: {
+        repaired,
+        skipped,
+        ...(tooDusty && { problem: 'too-dusty' as const }),
+      },
+    };
   } catch (cause) {
     return uncleaned('cleaning', cause);
   }

@@ -22,9 +22,12 @@ export interface DustRemovalResult {
   /** Where the infrared picture sits: the spot at (x, y) in colour is at
    *  (x + shift.x, y + shift.y) in infrared. */
   shift: Shift;
-  /** The film itself blocks infrared (silver black-and-white, Kodachrome), or
-   *  too much would be painted over, so the picture was left alone. */
+  /** The film itself blocks infrared (silver black-and-white, Kodachrome), so
+   *  the picture was left alone. */
   skipped: boolean;
+  /** So much looks like dust that repairs would hide the picture, so it was
+   *  left alone. */
+  tooDusty: boolean;
 }
 
 // Sizes on film, in millimetres.
@@ -33,31 +36,62 @@ const BACKGROUND_CELL = 0.45;
 /** Dark areas at least this long both ways are the holder, not dust. */
 const HOLDER_SIZE = 0.6;
 const HOLDER_MARGIN = 0.25;
+/** A shadow along the frame's edge at least this long is the holder. Hairs that
+ *  hang over the edge cross it in far less. */
+const HOLDER_EDGE = 0.3;
 /** Specks are wider than this, so averaging over it only drops noise. */
 const SPECK_RADIUS = 0.013;
 const MASK_MARGIN = 0.022;
+/** How far around a spot the two passes may disagree. */
+const MISFIT_REACH = 0.045;
 const KERNEL_RADIUS = 0.045;
 const RAY_LENGTH = 0.6;
 const GRAIN_REACH = 0.3;
 
 /** Infrared under this share of the film's own level may be the holder. */
 const HOLDER_LEVEL = 0.45;
+/** At the edge of the frame only the holder's soft shadow may show. These are
+ *  shares of the film's own level: one that proves it, and where it ends. */
+const SHADOW_LEVEL = 0.85;
+const SHADOW_END = 0.94;
 /** Every colour over this is the bare lamp, seen through a sprocket hole. */
 const BARE_LIGHT = 0.9 * 65_535;
 
 // Infrared dips below the background, in natural-log units.
-const MIN_SEED_DIP = 0.015;
+const MIN_SEED_DIP = 0.02;
 const MIN_EDGE_DIP = 0.008;
 const SEED_SIGMAS = 5.5;
 const EDGE_SIGMAS = 2.5;
 const MIN_SIGMA = 0.002;
+/** An infrared dip this deep is dust without asking the picture. */
+const PLAIN_DIP = 0.1;
+/** Log red between the thinnest and the densest film. An infrared dip that so
+ *  much leak could make is never plain. */
+const FILM_RANGE = 2.5;
+/** Least match between a shallow dip and the picture, as Student's t. */
+const MIN_MATCH = 3;
+/** Least evidence of both together: depth in sigmas and match, as the root of
+ *  their squares. In 252 simulated clean frames with the noise of a real scan
+ *  chance never got this far. */
+const MIN_EVIDENCE = 7;
+/** Colour dips 2 to 5 times as deep as infrared. Past this, a shallow infrared
+ *  dip only happens to lie on an edge of the picture. */
+const MAX_GAIN = 10;
 
 /** More of the frame than this is not dust, before and after the margin. A
  *  very dusty negative measured 7% before it. */
 const MAX_DEFECT = 0.12;
 const MAX_COVERED = 0.25;
 /** Infrared density per red density. C-41 dyes gave 0.035; silver gives ~1. */
-const MAX_LEAK = 0.2;
+const MAX_LEAK = 0.12;
+/** Least share of the film in a tone that has a say in how steep the leak is. */
+const LEAK_SHARE = 0.02;
+/** The leak may be this much steeper between two tones than on the whole.
+ *  Dust darkens infrared about ten times as steeply as dyes do. */
+const LEAK_BEND = 1.5;
+const MIN_LEAK_LIMIT = 0.05;
+/** Taken where a frame is too even to measure its leak. */
+const LEAST_LEAK = 0.03;
 
 /** Blocks the leak is measured on, in millimetres. */
 const LEAK_BLOCK = 0.12;
@@ -74,12 +108,15 @@ type Span = readonly [number, number];
  *  second. */
 class Slicer {
   private since = performance.now();
+  /** Some steps cover their span twice; the reported share only grows. */
+  private reached = 0;
 
   constructor(private readonly options: DustRemovalOptions) {}
 
   async pause(fraction: number): Promise<void> {
     if (performance.now() - this.since < 30) return;
-    this.options.onProgress?.(fraction);
+    this.reached = Math.max(this.reached, fraction);
+    this.options.onProgress?.(this.reached);
     await nextTask();
     this.options.signal?.throwIfAborted();
     this.since = performance.now();
@@ -243,6 +280,52 @@ async function keepLarge(
   return out;
 }
 
+/**
+ * Marks the holder where only its rim shows along a side of the frame, too
+ * narrow for {@link keepLarge}: dark line by line, from the edge inwards.
+ */
+function markRim(
+  light: Plane,
+  mask: Mask,
+  width: number,
+  height: number,
+  film: number,
+  shortest: number,
+  deepest: number
+): void {
+  const proof = film + Math.log(SHADOW_LEVEL);
+  const end = film + Math.log(SHADOW_END);
+  /** Walks one side. `at` gives the pixel `depth` in from its `k`th. */
+  const walk = (
+    length: number,
+    depths: number,
+    at: (k: number, depth: number) => number
+  ) => {
+    for (let k = 0; k < length; k++) {
+      const start = k;
+      let dark = 0;
+      for (; k < length && light[at(k, 0)] < end; k++) {
+        if (light[at(k, 0)] < proof) dark++;
+      }
+      if (dark < shortest) continue;
+      for (let j = start; j < k; j++) {
+        for (let depth = 0; depth < depths; depth++) {
+          const i = at(j, depth);
+          if (light[i] >= end) break;
+          mask[i] = 1;
+        }
+      }
+    }
+  };
+  const across = Math.min(deepest, width);
+  const down = Math.min(deepest, height);
+  const last = width * (height - 1);
+  walk(height, across, (y, depth) => y * width + depth);
+  walk(height, across, (y, depth) => (y + 1) * width - 1 - depth);
+  walk(width, down, (x, depth) => depth * width + x);
+  walk(width, down, (x, depth) => last - depth * width + x);
+}
+
 /** Where a parabola through three even samples peaks, from the middle one. */
 function peakOffset(before: number, at: number, after: number): number {
   const bend = before - 2 * at + after;
@@ -382,6 +465,7 @@ async function fitLeak(
   });
   const table = new Float32Array(LEAK_BINS).fill(Number.NaN);
   const enough = Math.max(6, count / 2000);
+  let fullest = 0;
   let weight = 0;
   let sumX = 0;
   let sumY = 0;
@@ -391,25 +475,43 @@ async function fitLeak(
     const n = values.length;
     if (n < enough) continue;
     table[x] = quantile(Float32Array.from(values).sort(), 0.5);
+    if (n > bins[fullest].length) fullest = x;
+    if (n < count * LEAK_SHARE) continue;
     weight += n;
     sumX += x * n;
     sumY += table[x] * n;
     xx += x * x * n;
     xy += x * table[x] * n;
   }
-  if (weight === 0) return { table: table.fill(0), slope: 0 };
-  xx -= sumX ** 2 / weight;
-  xy -= (sumX * sumY) / weight;
+  if (Number.isNaN(table[fullest])) return { table: table.fill(0), slope: 0 };
+  xx -= sumX ** 2 / (weight || 1);
+  xy -= (sumX * sumY) / (weight || 1);
   const rise = xx > 0.5 ? xy / xx : 0;
-  // Bins with too little film carry on from their neighbour.
-  const onward = clamp(rise, 0, (MAX_LEAK * LEAK_SPAN) / LEAK_BINS);
-  for (let k = 1; k < LEAK_BINS; k++) {
-    if (Number.isNaN(table[k])) table[k] = table[k - 1] + onward;
+  const perBin = LEAK_SPAN / LEAK_BINS;
+  // Large dust fills whole blocks, and may be all there is of the densest
+  // tones. Walking out from the commonest tone no faster than dyes can go
+  // keeps it from passing for leakage. Tones with too little film carry on.
+  const onward = clamp(rise, 0, MAX_LEAK * perBin);
+  const limit = Math.max(MIN_LEAK_LIMIT * perBin, onward * LEAK_BEND);
+  for (const way of [1, -1]) {
+    let known = fullest;
+    for (let k = fullest + way; k >= 0 && k < LEAK_BINS; k += way) {
+      const gap = Math.abs(k - known);
+      if (Number.isNaN(table[k])) continue;
+      table[k] =
+        table[known] +
+        clamp(table[k] - table[known], -limit * gap, limit * gap);
+      for (let j = known + way; j !== k; j += way) {
+        const share = Math.abs(j - known) / gap;
+        table[j] = table[known] + (table[k] - table[known]) * share;
+      }
+      known = k;
+    }
+    for (let k = known + way; k >= 0 && k < LEAK_BINS; k += way) {
+      table[k] = table[k - way] + way * onward;
+    }
   }
-  for (let k = LEAK_BINS - 2; k >= 0; k--) {
-    if (Number.isNaN(table[k])) table[k] = table[k + 1] - onward;
-  }
-  return { table, slope: (rise * LEAK_BINS) / LEAK_SPAN };
+  return { table, slope: rise / perBin };
 }
 
 function leakAt(table: Plane, red: number): number {
@@ -514,45 +616,160 @@ function readGrid(
   return top + (low - top) * (gy - y0);
 }
 
-/** Marks dips that pass the seed limit, and the shallower dip around them. */
-async function findDefects(
-  dips: Plane,
-  outside: Mask,
-  width: number,
-  height: number,
-  grid: Grid,
-  slicer: Slicer,
-  span: Span
-): Promise<{ mask: Mask; count: number }> {
-  const mask = new Uint8Array(dips.length);
-  const queue: number[] = [];
-  let count = 0;
-  const sigmaAt = (i: number) =>
-    readGrid(grid, grid.sigma, i % width, Math.floor(i / width));
-  const visit = (i: number) => {
-    if (mask[i] || outside[i] || dips[i] > -MIN_EDGE_DIP) return;
-    if (dips[i] > -EDGE_SIGMAS * sigmaAt(i)) return;
-    mask[i] = 1;
-    queue.push(i);
-  };
-  await slicer.rows(height, span, (y) => {
-    for (let i = y * width; i < (y + 1) * width; i++) {
-      if (dips[i] > -MIN_SEED_DIP || mask[i] || outside[i]) continue;
-      if (dips[i] > -SEED_SIGMAS * sigmaAt(i)) continue;
-      visit(i);
-      while (queue.length > 0) {
-        const at = queue.pop();
-        if (at === undefined) break;
-        count++;
-        const x = at % width;
-        if (x > 0) visit(at - 1);
-        if (x < width - 1) visit(at + 1);
-        if (at >= width) visit(at - width);
-        if (at < mask.length - width) visit(at + width);
+/** Finds the dips that are dust, and tells them from noise and picture. */
+class DefectFinder {
+  readonly mask: Mask;
+  /** Pixels marked. */
+  count = 0;
+  /** Spots turned down. They stay marked to the end, so none is asked twice. */
+  private readonly refused: number[][] = [];
+  /** The defect being followed. */
+  private spot: number[] = [];
+
+  constructor(
+    private readonly rgb: Uint16Array,
+    /** Log red, a little smoothed. */
+    private readonly red: Plane,
+    private readonly dips: Plane,
+    private readonly outside: Mask,
+    private readonly width: number,
+    private readonly grid: Grid,
+    /** Infrared density per red density. */
+    private readonly slope: number,
+    private readonly reach: number,
+    /** Pixels to a grain, one way. */
+    private readonly grainSize: number
+  ) {
+    this.mask = new Uint8Array(dips.length);
+  }
+
+  async run(slicer: Slicer, span: Span): Promise<void> {
+    const { dips, width } = this;
+    await slicer.rows(dips.length / width, span, (y) => {
+      for (let i = y * width; i < (y + 1) * width; i++) {
+        if (dips[i] <= -MIN_SEED_DIP && this.isSeed(i)) this.follow(i);
+      }
+    });
+    for (const spot of this.refused) for (const i of spot) this.mask[i] = 0;
+  }
+
+  private sigmaAt(i: number): number {
+    const { grid, width } = this;
+    return readGrid(grid, grid.sigma, i % width, Math.floor(i / width));
+  }
+
+  private isSeed(i: number): boolean {
+    const dip = -this.dips[i];
+    if (this.mask[i] || this.outside[i]) return false;
+    const noise = SEED_SIGMAS * this.sigmaAt(i);
+    return dip >= noise && dip >= noise + this.misfit(i);
+  }
+
+  /**
+   * How far off the leak may be here. The passes never match to the pixel, so
+   * just outside a darker part of the picture some of its leak is left over.
+   * Dust is itself the darkest thing around, so this asks nothing more of it.
+   */
+  private misfit(i: number): number {
+    const { red, reach, width } = this;
+    let low = red[i];
+    const x = i % width;
+    const left = Math.min(reach, x);
+    const right = Math.min(reach, width - 1 - x);
+    for (let dy = -reach; dy <= reach; dy++) {
+      const row = i + dy * width;
+      if (row < 0 || row >= red.length) continue;
+      for (let j = row - left; j <= row + right; j++) {
+        if (red[j] < low) low = red[j];
       }
     }
-  });
-  return { mask, count };
+    return (red[i] - low) * this.slope;
+  }
+
+  /** Marks a seed and the shallower dip around it. */
+  private follow(seed: number): void {
+    const { mask, width } = this;
+    this.spot = [];
+    this.visit(seed);
+    for (let k = 0; k < this.spot.length; k++) {
+      const at = this.spot[k];
+      const x = at % width;
+      if (x > 0) this.visit(at - 1);
+      if (x < width - 1) this.visit(at + 1);
+      if (at >= width) this.visit(at - width);
+      if (at < mask.length - width) this.visit(at + width);
+    }
+    if (this.showsInColour()) this.count += this.spot.length;
+    else this.refused.push(this.spot);
+  }
+
+  private visit(i: number): void {
+    const { mask, dips } = this;
+    if (mask[i] || this.outside[i] || dips[i] > -MIN_EDGE_DIP) return;
+    if (dips[i] > -EDGE_SIGMAS * this.sigmaAt(i)) return;
+    mask[i] = 1;
+    this.spot.push(i);
+  }
+
+  /**
+   * Whether the picture is darker where the spot is darker in infrared. Real
+   * dust dims both, while chance and misfit do so in infrared alone. A spot
+   * that cannot be told from grain needs no repair either.
+   */
+  private showsInColour(): boolean {
+    const { spot, mask, dips, rgb, width, outside, reach } = this;
+    const log = logTable();
+    let deepest = 0;
+    let left = width;
+    let right = 0;
+    let top = dips.length;
+    let bottom = 0;
+    for (const i of spot) {
+      const x = i % width;
+      deepest = Math.min(deepest, dips[i]);
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      top = Math.min(top, i - x);
+      bottom = Math.max(bottom, i - x);
+    }
+    if (deepest < -Math.max(PLAIN_DIP, FILM_RANGE * this.slope)) return true;
+    left = Math.max(0, left - reach);
+    right = Math.min(width - 1, right + reach);
+    top = Math.max(0, top - reach * width);
+    bottom = Math.min(dips.length - width, bottom + reach * width);
+    let n = 0;
+    let sumX = 0;
+    let sumY = 0;
+    let xx = 0;
+    let xy = 0;
+    let yy = 0;
+    for (let row = top; row <= bottom; row += width) {
+      for (let i = row + left; i <= row + right; i++) {
+        if (outside[i]) continue;
+        // Around the spot infrared holds only noise, which blurs the match.
+        const dip = mask[i] ? dips[i] : 0;
+        const light = (log[rgb[i * 3]] + log[rgb[i * 3 + 1]]) / 2;
+        n++;
+        sumX += dip;
+        sumY += light;
+        xx += dip * dip;
+        xy += dip * light;
+        yy += light * light;
+      }
+    }
+    xx -= sumX ** 2 / n;
+    xy -= (sumX * sumY) / n;
+    yy -= sumY ** 2 / n;
+    const match = xy / Math.sqrt(xx * yy || 1);
+    // Student's t of the match. Finer scans have no more grain, only more
+    // pixels to each.
+    const sample = n / this.grainSize ** 2;
+    const t =
+      match *
+      Math.sqrt(Math.max(0, sample - 2) / Math.max(1e-6, 1 - match ** 2));
+    const evidence = Math.hypot(deepest / this.sigmaAt(spot[0]), t);
+    return t > MIN_MATCH && evidence > MIN_EVIDENCE && xy < MAX_GAIN * xx;
+  }
 }
 
 /** Solves `a * x = b` for a symmetric positive matrix, in place. */
@@ -686,6 +903,9 @@ async function fitKernel(
 
 /** How far the fitted dip is trusted, as a share of the dip. */
 const DIP_ERROR = 0.35;
+/** How far fill and brightened picture may be apart, squared, in units of
+ *  their joint variance, before the picture is believed. */
+const FILL_DOUBT = 2;
 /** Directions looked at when filling, over half a turn. */
 const DIRECTIONS = 8;
 
@@ -697,6 +917,8 @@ class Filler {
   readonly grain = [0, 0, 0];
   /** How far the two sides disagree along the directions used, squared. */
   spread = 0;
+  /** How near the closest clean film comes to what shows through, squared. */
+  nearest = 0;
 
   private readonly log = logTable();
   private readonly ends = new Float64Array(DIRECTIONS * 2 * 4);
@@ -758,15 +980,27 @@ class Filler {
     ends[to + 3] = distance;
   }
 
+  private compare(end: number, seen: readonly number[]): void {
+    let apart = 0;
+    for (let c = 0; c < 3; c++) {
+      apart += (this.ends[end + c] - seen[c]) ** 2 / 3;
+    }
+    this.nearest = Math.min(this.nearest, apart);
+  }
+
   /**
    * Joins the clean film on either side of the defect. Directions whose two
    * ends agree count most, so an edge that runs under a hair is carried
-   * across it instead of blurred.
+   * across it instead of blurred. So do directions that lead to what still
+   * shows through the dust, `seen`, or a thin stroke of a letter would be
+   * filled from the paper on both sides of it. `error` is how far off `seen`
+   * may be.
    */
-  read(x: number, y: number): boolean {
+  read(x: number, y: number, seen: readonly number[], error: number): boolean {
     const { ends, fill } = this;
     let total = 0;
     let disagree = 0;
+    this.nearest = Infinity;
     fill[0] = fill[1] = fill[2] = 0;
     for (let k = 0; k < DIRECTIONS; k++) {
       const a = k * 8;
@@ -776,6 +1010,8 @@ class Filler {
       const near = ends[a + 3];
       const far = ends[b + 3];
       if (near === 0 && far === 0) continue;
+      if (near > 0) this.compare(a, seen);
+      if (far > 0) this.compare(b, seen);
       let weight: number;
       let share: number;
       let differ = 0.1;
@@ -787,8 +1023,17 @@ class Filler {
         for (let c = 0; c < 3; c++) {
           differ += (ends[a + c] - ends[b + c]) ** 2 / 3;
         }
-        weight = 1 / ((near + far) ** 2 * (0.002 + differ));
         share = near / (near + far);
+        let apart = 0;
+        for (let c = 0; c < 3; c++) {
+          const joined = ends[a + c] * (1 - share) + ends[b + c] * share;
+          apart += (joined - seen[c]) ** 2 / 3;
+        }
+        weight =
+          1 /
+          ((near + far) ** 2 *
+            (0.002 + differ) *
+            (1 + apart / (error ** 2 + 0.003)) ** 2);
       }
       for (let c = 0; c < 3; c++) {
         fill[c] += weight * (ends[a + c] * (1 - share) + ends[b + c] * share);
@@ -864,9 +1109,18 @@ export async function removeDust(
   const log = logTable();
   const pixels = width * height;
   const px = (mm: number) => Math.max(1, Math.round((mm * dpi) / 25.4));
-  const unchanged = (shift: Shift, skipped: boolean): DustRemovalResult => {
+  const unchanged = (
+    shift: Shift,
+    why?: 'skipped' | 'tooDusty'
+  ): DustRemovalResult => {
     options.onProgress?.(1);
-    return { image, repaired: 0, shift, skipped };
+    return {
+      image,
+      repaired: 0,
+      shift,
+      skipped: why === 'skipped',
+      tooDusty: why === 'tooDusty',
+    };
   };
 
   // Log light of infrared (its three rows averaged) and of red.
@@ -888,7 +1142,8 @@ export async function removeDust(
     brightest--;
     seen += counts[brightest];
   }
-  const dark = Math.log(Math.max(1, brightest * 256 * HOLDER_LEVEL));
+  const level = Math.log(Math.max(1, brightest * 256));
+  const dark = level + Math.log(HOLDER_LEVEL);
 
   // The holder, and the bare lamp in sprocket holes, are not picture.
   const holder = new Uint8Array(pixels);
@@ -922,6 +1177,7 @@ export async function removeDust(
     [0.09, 0.11]
   );
   for (let i = 0; i < pixels; i++) edges[i] |= holes[i];
+  markRim(light, edges, width, height, level, px(HOLDER_EDGE), px(HOLDER_SIZE));
   const outside = await grow(
     edges,
     width,
@@ -933,7 +1189,7 @@ export async function removeDust(
   let film = 0;
   for (let i = 0; i < pixels; i++) film += 1 - outside[i];
   await slicer.pause(0.14);
-  if (film === 0) return unchanged({ x: 0, y: 0 }, false);
+  if (film === 0) return unchanged({ x: 0, y: 0 });
 
   // Line the passes up on their fine detail.
   const smooth = px(0.05);
@@ -999,7 +1255,7 @@ export async function removeDust(
   const measure = (plane: Plane, span: Span) =>
     measureGrid(plane, outside, width, height, cell, slicer, span);
   const first = await fit(null, [0.42, 0.43]);
-  if (first.slope > MAX_LEAK) return unchanged(shift, true);
+  if (first.slope > MAX_LEAK) return unchanged(shift, 'skipped');
   const dips = redMean;
   const flatten = (table: Plane, span: Span) =>
     slicer.rows(height, span, (y) => {
@@ -1027,17 +1283,21 @@ export async function removeDust(
     [0.53, 0.56]
   );
   const calmGrid = await measure(calm, [0.56, 0.57]);
-  const { mask: defects, count } = await findDefects(
+  const finder = new DefectFinder(
+    rgb,
+    red,
     calm,
     outside,
     width,
-    height,
     calmGrid,
-    slicer,
-    [0.57, 0.6]
+    Math.max(second.slope, LEAST_LEAK),
+    px(MISFIT_REACH),
+    px(SPECK_RADIUS)
   );
-  if (count === 0) return unchanged(shift, false);
-  if (count > film * MAX_DEFECT) return unchanged(shift, true);
+  await finder.run(slicer, [0.57, 0.6]);
+  const { mask: defects, count } = finder;
+  if (count === 0) return unchanged(shift);
+  if (count > film * MAX_DEFECT) return unchanged(shift, 'tooDusty');
   const mask = await grow(
     defects,
     width,
@@ -1048,7 +1308,7 @@ export async function removeDust(
   );
   let covered = 0;
   for (let i = 0; i < pixels; i++) if (mask[i] && !outside[i]) covered++;
-  if (covered > film * MAX_COVERED) return unchanged(shift, true);
+  if (covered > film * MAX_COVERED) return unchanged(shift, 'tooDusty');
 
   const radius = Math.max(1, (KERNEL_RADIUS * dpi) / 25.4);
   const kernel = await fitKernel(
@@ -1078,6 +1338,8 @@ export async function removeDust(
   const reach = Math.ceil(radius);
   const { taps, weights } = kernel;
   const loss = [0, 0, 0];
+  /** The picture with the loss made good, log units. */
+  const seen = [0, 0, 0];
   let changed = 0;
   await slicer.rows(height, [0.75, 1], (y) => {
     for (let x = 0; x < width; x++) {
@@ -1104,8 +1366,20 @@ export async function removeDust(
       const error =
         Math.min(deepest, (loss[0] + loss[1] + loss[2]) / 3) * DIP_ERROR;
       let share = 0;
-      if (error < -0.015 && filler.read(x, y)) {
-        share = error ** 2 / (error ** 2 + filler.spread + 0.0005);
+      for (let c = 0; c < 3; c++) seen[c] = log[rgb[i * 3 + c]] - loss[c];
+      if (error < -0.015 && filler.read(x, y, seen, error)) {
+        const unsure = error ** 2 + filler.spread + 0.0005;
+        let apart = 0;
+        for (let c = 0; c < 3; c++) {
+          apart += (seen[c] - filler.fill[c]) ** 2 / 3;
+        }
+        // The film still shows something here that the fill misses. Keep it if
+        // there is more like it close by. Alone, it is what is left of dust.
+        const detail = Math.max(
+          0,
+          apart - filler.nearest - FILL_DOUBT * unsure
+        );
+        share = error ** 2 / (unsure + detail);
         filler.readGrain(x, y);
       }
       const grain = Math.sqrt(1 - (1 - share) ** 2);
@@ -1113,7 +1387,7 @@ export async function removeDust(
       for (let c = 0; c < 3; c++) {
         const o = i * 3 + c;
         const value = Math.exp(
-          (log[rgb[o]] - loss[c]) * (1 - share) +
+          seen[c] * (1 - share) +
             filler.fill[c] * share +
             filler.grain[c] * grain
         );
@@ -1129,5 +1403,6 @@ export async function removeDust(
     repaired: changed / pixels,
     shift,
     skipped: false,
+    tooDusty: false,
   };
 }
