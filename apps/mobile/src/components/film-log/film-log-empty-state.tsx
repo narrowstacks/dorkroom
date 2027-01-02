@@ -1,10 +1,11 @@
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { Text, View } from 'react-native';
+import { AppSymbol } from '@/components/app-symbol';
 import { Button } from '@/components/button';
+import type { AppSymbolName } from '@/theme/symbols';
 import { useDimInk, usePhaseHue } from '@/theme/use-phase-accent';
 
 // The tab bar's own symbols, so the track reads as the tabs it points at.
-const TRACK: { label: string; symbol: SymbolViewProps['name'] }[] = [
+const TRACK: { label: string; symbol: AppSymbolName }[] = [
   { label: 'Shoot', symbol: 'camera' },
   { label: 'Develop', symbol: 'flask' },
   { label: 'Print', symbol: 'photo.on.rectangle' },
@@ -26,9 +27,9 @@ function LifecycleTrack() {
         return (
           <View key={step.label} className="flex-row items-center gap-2">
             {index > 0 ? (
-              <SymbolView name="chevron.right" size={11} tintColor={dim} />
+              <AppSymbol name="chevron.right" size={11} tintColor={dim} />
             ) : null}
-            <SymbolView name={step.symbol} size={16} tintColor={ink} />
+            <AppSymbol name={step.symbol} size={16} tintColor={ink} />
             <Text className="text-sm font-medium" style={{ color: ink }}>
               {step.label}
             </Text>
@@ -57,13 +58,7 @@ export function FirstRollEmptyState({
   const hue = usePhaseHue();
   return (
     <View className="items-center gap-5 px-4 pt-10">
-      <SymbolView
-        name="film"
-        size={44}
-        tintColor={hue}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      />
+      <AppSymbol name="film" size={44} tintColor={hue} />
       <View className="items-center gap-2">
         <Text
           accessibilityRole="header"

@@ -1,12 +1,13 @@
-import { type SFSymbol, SymbolView } from 'expo-symbols';
 import { ActivityIndicator, Pressable, Text } from 'react-native';
+import { AppSymbol } from '@/components/app-symbol';
+import type { AppSymbolName } from '@/theme/symbols';
 import { useCommitStyle, useSelectedInk } from '@/theme/use-phase-accent';
 import { CHROME_TEXT_SCALE } from './editor-layout';
 
 export interface EditorButtonProps {
   /** Spoken by VoiceOver, and shown when `showLabel`. */
   label: string;
-  icon: SFSymbol;
+  icon: AppSymbolName;
   onPress: () => void;
   /** Rose fill, for the one action the screen is about. */
   primary?: boolean;
@@ -66,7 +67,7 @@ export function EditorButton({
       {busy ? (
         <ActivityIndicator color={ink} size="small" />
       ) : (
-        <SymbolView
+        <AppSymbol
           name={icon}
           size={18}
           tintColor={inactive && !primary ? 'rgba(255,255,255,0.35)' : ink}

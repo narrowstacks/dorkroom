@@ -1,5 +1,6 @@
 import { SAFELIGHT } from '@/theme/safelight';
 import { stackHeaderOptions } from '@/theme/stack-header-options';
+import { systemBarOptions } from '@/theme/system-bars';
 
 type HeaderOptions = typeof stackHeaderOptions;
 
@@ -13,7 +14,7 @@ type HeaderOptions = typeof stackHeaderOptions;
  * because `NativeTabs` is not a react-native-screens status bar container.
  */
 export function statusBarOptions(safelightOn: boolean) {
-  return { statusBarStyle: 'light', statusBarHidden: safelightOn } as const;
+  return systemBarOptions(safelightOn);
 }
 
 /**

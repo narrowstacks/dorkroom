@@ -39,6 +39,7 @@ import type {
   ShotLocationFields,
   ShotPhoto,
 } from '@/schemas/film-log.schema';
+import { SINGLE_LINE_INPUT } from '@/theme/single-line-input';
 import { readoutText } from '@/theme/tokens';
 import { useDimInk, usePhaseHue } from '@/theme/use-phase-accent';
 
@@ -361,7 +362,7 @@ function LogFrameSheetBody({
             }
             // `text-base` also sets a line height, which draws a one-line
             // input's text below the label's baseline on iOS; 0 unsets it.
-            style={{ lineHeight: 0 }}
+            style={SINGLE_LINE_INPUT}
             className="min-h-11 flex-1 text-base text-white"
           />
         </Pressable>

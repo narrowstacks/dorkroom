@@ -1,8 +1,8 @@
-# CLAUDE.md - `@dorkroom/mobile` (iOS app)
+# CLAUDE.md - `@dorkroom/mobile` (iOS and Android app)
 
-The native iOS app (Expo / React Native, New Architecture). It reuses
+The native app (Expo / React Native, New Architecture). It reuses
 `@dorkroom/logic` and `@dorkroom/api` and renders them with a dark Liquid Glass
-UI. Read the root `/CLAUDE.md` first; its rules (no `any`, published entry
+UI on iOS and the same design without glass on Android. Read the root `/CLAUDE.md` first; its rules (no `any`, published entry
 points only, CalVer, toolchain) apply here. `apps/mobile/README.md` has the
 build, credentials and code-sharing reference.
 
@@ -18,7 +18,8 @@ skill (`.claude/skills/ios-build/`). Read it before testing on a device.
   here and in the detail files are pinned to specific versions (expo-router 57,
   react-native-screens 4.26.2, expo-widgets 57.0.27); re-check them on an
   upgrade.
-- The app is iOS-only, dark-only, and targets iOS 26 (`deploymentTarget` in
+- The app is dark-only. Android code lives in `.android.ts(x)` files beside the
+  iOS ones; change both (`android.md`). iOS targets iOS 26 (`deploymentTarget` in
   both `expo-build-properties` and `app.json` `ios.deploymentTarget`, which
   expo-widgets reads for the extension; a test keeps them equal, so the Swift
   needs no availability guards).
@@ -35,6 +36,7 @@ start; the traps are recorded there, not here.
 
 | File | Read it when |
 | --- | --- |
+| `android.md` | touching anything that has an `.android` twin, or a symbol, modal, text field, menu, keyboard inset or system wording |
 | `routes-and-links.md` | adding or renaming a tool or screen, or touching navigation, deep links, quick actions, link params or `resolveLegacyPath` |
 | `tabs-and-headers.md` | touching the tab bar, stack headers, large titles, `Stack.Toolbar`, `Link.Menu`, Back gestures or keyboard insets |
 | `screens.md` | building or changing a screen: `Readout`, scrub rows, stage screens and their gestures, sheets, the favorites row, display strings |
@@ -56,7 +58,8 @@ These hold everywhere, because breaking one loses user data or goes unnoticed:
 - Coordinates never go in route params, logs, widgets or Spotlight
   (`location-and-sharing.md`).
 - Use the semantic colour classes and theme hooks, never raw `bg-white/..` or hex
-  alpha, and wrap a `Modal`'s content in `SafelightRoot` (`safelight.md`).
+  alpha, and wrap a `Modal`'s content in `ModalRoot` or `SafelightRoot` (`safelight.md`,
+  `android.md`).
 - Nothing comes before a screen's scroll view, or the large title stops
   collapsing (`tabs-and-headers.md`).
 

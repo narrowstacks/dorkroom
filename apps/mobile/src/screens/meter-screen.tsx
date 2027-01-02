@@ -1,6 +1,5 @@
 import { METER_MAX_SHUTTER_SPEED, useLightMeterSolver } from '@dorkroom/logic';
 import { LinearGradient } from 'expo-linear-gradient';
-import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   type LayoutChangeEvent,
@@ -14,6 +13,7 @@ import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { CameraPhotoOutput } from 'react-native-vision-camera';
 import { Camera, usePhotoOutput } from 'react-native-vision-camera';
+import { AppSymbol } from '@/components/app-symbol';
 import { BlurPanel } from '@/components/meter/blur-panel';
 import { CustomIsoSheet } from '@/components/meter/custom-iso-sheet';
 import { GlassPill } from '@/components/meter/glass-pill';
@@ -132,7 +132,7 @@ function MeterTopControls({
           hitSlop={8}
         >
           <GlassPill style={styles.settingsButton}>
-            <SymbolView name="gearshape" size={18} tintColor="#ffffff" />
+            <AppSymbol name="gearshape" size={18} tintColor="#ffffff" />
           </GlassPill>
         </Pressable>
         {nextStep && pillMaxWidth !== null ? (
@@ -162,7 +162,7 @@ function MeterTopControls({
             }
           >
             <GlassPill style={styles.isoPill}>
-              <SymbolView
+              <AppSymbol
                 name={isoLocked ? 'lock.fill' : 'lock.open.fill'}
                 size={15}
                 tintColor={isoLocked ? '#facc15' : '#ffffff'}
@@ -482,6 +482,9 @@ export function MeterScreen() {
           ref={meter.cameraRef}
           style={StyleSheet.absoluteFill}
           device={access.device}
+          // Android only: the default draws on its own surface, which the
+          // Safelight overlay cannot turn red.
+          implementationMode="compatible"
           isActive={meter.isActive}
           onPreviewStarted={meter.onPreviewStarted}
           outputs={[photoOutput]}

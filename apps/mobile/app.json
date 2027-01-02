@@ -45,6 +45,7 @@
       }
     },
     "android": {
+      "backgroundColor": "#070708",
       "package": "art.dorkroom.mobile",
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon/android-foreground.png",

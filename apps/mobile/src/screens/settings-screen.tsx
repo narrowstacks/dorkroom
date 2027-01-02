@@ -8,6 +8,7 @@ import { ToggleRow } from '@/components/toggle-row';
 import { ToolListRow } from '@/components/tool-list-row';
 import { useMeasurementUnit } from '@/hooks/use-measurement-unit';
 import { useSaveMeterPhotosToLibrary } from '@/lib/photo-settings';
+import { SAFELIGHT_FOOTER } from '@/lib/platform-copy';
 import { LIBRARY_NAME } from '@/lib/save-to-library';
 import { useCuesInSilentMode } from '@/lib/timer/timer-settings';
 import {
@@ -71,10 +72,7 @@ export function SettingsScreen() {
           ) : null}
         </LabeledGroup>
 
-        <LabeledGroup
-          title="Safelight"
-          footer="Turns the app deep red on black and hides the status bar. The keyboard, photo picker, system alerts and sheets stay bright, and camera and photo previews show as bright red images. Not tested as safe for photographic paper. Red light is not safe for film or color paper."
-        >
+        <LabeledGroup title="Safelight" footer={SAFELIGHT_FOOTER}>
           <ToggleRow
             key="safelight"
             grouped

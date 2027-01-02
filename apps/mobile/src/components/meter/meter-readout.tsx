@@ -1,5 +1,4 @@
 import * as Haptics from 'expo-haptics';
-import { SymbolView } from 'expo-symbols';
 import { useEffect, useRef, useState } from 'react';
 // PanResponder is intentional here: the scrubber deliberately avoids a react-native-gesture-handler dependency, commits the value live on each stop crossing (one re-render per stop, gated by the haptic tick — the smooth glide rides an Animated.Value the overlay wheel binds to, not React state). Migrating to Gesture.Pan() would be an invasive, behavior-changing rewrite of the gesture/animation pipeline for no functional gain. The type-only Animated import is erased at runtime, so there's no UI-thread animation that reanimated would improve.
 /* eslint-disable react-doctor/rn-prefer-reanimated, react-doctor/rn-no-panresponder -- intentional PanResponder + JS Animated pipeline; see note above */
@@ -10,6 +9,7 @@ import {
   View,
   type ViewStyle,
 } from 'react-native';
+import { AppSymbol } from '@/components/app-symbol';
 import { ScalingText } from '@/components/scaling-text';
 /* eslint-enable react-doctor/rn-prefer-reanimated, react-doctor/rn-no-panresponder */
 import { readoutText as MONO } from '@/theme/tokens';
@@ -191,7 +191,7 @@ function StatBody({
           stay scrubbable, so they get the ↔ hint instead. */}
       {hardLocked ? (
         <View style={styles.affordanceCenter}>
-          <SymbolView
+          <AppSymbol
             name="lock.fill"
             size={15}
             tintColor="rgba(255,255,255,0.9)"

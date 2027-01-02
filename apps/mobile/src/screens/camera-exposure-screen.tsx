@@ -167,6 +167,7 @@ function CameraExposureScreenBody({
           className="text-sm text-ink-60"
           // Each segment speaks this label itself (see accessibilityLabel).
           accessibilityElementsHidden
+          importantForAccessibility="no"
         >
           {SOLVE_FOR_LABEL}
         </Text>

@@ -1,5 +1,6 @@
 import type { Ref } from 'react';
 import { Text, TextInput, View } from 'react-native';
+import { SINGLE_LINE_INPUT } from '@/theme/single-line-input';
 import { useDimInk } from '@/theme/use-phase-accent';
 
 interface LabeledTextFieldProps {
@@ -55,12 +56,11 @@ export function LabeledTextField({
         textAlignVertical={multiline ? 'top' : undefined}
         // Grows to a few lines, then scrolls inside itself: the caret line is always
         // in the box, which the sheet keeps above the keyboard.
-        // One line: `text-base` sets a line height, and iOS draws the text below
-        // the middle of the line it makes.
+        // One line: see `SINGLE_LINE_INPUT`.
         style={
           multiline
             ? { minHeight: 88, maxHeight: 132 }
-            : { minHeight: 48, lineHeight: 0 }
+            : { minHeight: 48, ...SINGLE_LINE_INPUT }
         }
         className="rounded-xl border-hw border-line bg-surface px-4 py-3 text-base text-white"
       />

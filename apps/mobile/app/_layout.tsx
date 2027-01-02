@@ -25,6 +25,7 @@ import {
   useSafelight,
 } from '@/components/safelight/safelight-provider';
 import { SpotlightEffects } from '@/components/spotlight-effects';
+import { AppWindow } from '@/components/window/app-window';
 import { clearLegacyPins } from '@/lib/legacy-pins';
 import { calculatorStorage } from '@/lib/mmkv-storage';
 import { queryClient } from '@/providers/query-client';
@@ -71,23 +72,25 @@ export default function RootLayout() {
       <GestureHandlerRootView style={{ flex: 1 }}>
         <SafelightRoot>
           <SafeAreaProvider>
-            <PersistQueryClientProvider
-              client={queryClient}
-              persistOptions={queryPersistOptions}
-            >
-              {/* Persisted calculators (mat, lens, camera exposure, border) read
+            <AppWindow>
+              <PersistQueryClientProvider
+                client={queryClient}
+                persistOptions={queryPersistOptions}
+              >
+                {/* Persisted calculators (mat, lens, camera exposure, border) read
               and write MMKV through this, not the window.localStorage alias. */}
-              <PersistenceStorageProvider value={calculatorStorage}>
-                <ThemeProvider value={DarkTheme}>
-                  <RootStack />
-                  <TimerRunEffects />
-                  {/* Keeps rolls and recent recipes in the on-device Spotlight index. */}
-                  <SpotlightEffects />
-                  {/* Asks before the system photo picker opens under safelight mode. */}
-                  <PhotoPickerGateHost />
-                </ThemeProvider>
-              </PersistenceStorageProvider>
-            </PersistQueryClientProvider>
+                <PersistenceStorageProvider value={calculatorStorage}>
+                  <ThemeProvider value={DarkTheme}>
+                    <RootStack />
+                    <TimerRunEffects />
+                    {/* Keeps rolls and recent recipes in the on-device Spotlight index. */}
+                    <SpotlightEffects />
+                    {/* Asks before the system photo picker opens under safelight mode. */}
+                    <PhotoPickerGateHost />
+                  </ThemeProvider>
+                </PersistenceStorageProvider>
+              </PersistQueryClientProvider>
+            </AppWindow>
           </SafeAreaProvider>
         </SafelightRoot>
       </GestureHandlerRootView>
