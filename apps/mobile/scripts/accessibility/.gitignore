@@ -1,0 +1,5 @@
+android/.gradle/
+android/build/
+ios/build/
+xcuserdata/
+project.xcworkspace/

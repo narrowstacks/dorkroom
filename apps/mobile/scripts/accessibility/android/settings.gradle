@@ -1,0 +1,17 @@
+// The accessibility audit's own build: one small test APK that CI installs
+// beside Dorkroom. It is not part of the app; see `docs/agents/mobile/accessibility-audit.md`.
+pluginManagement {
+  repositories {
+    google()
+    mavenCentral()
+    gradlePluginPortal()
+  }
+}
+dependencyResolutionManagement {
+  repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
+  repositories {
+    google()
+    mavenCentral()
+  }
+}
+rootProject.name = 'accessibility-audit'

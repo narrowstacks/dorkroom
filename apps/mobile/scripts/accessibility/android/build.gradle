@@ -1,0 +1,33 @@
+plugins {
+  // The same version React Native builds the app with.
+  id 'com.android.application' version '8.12.0'
+}
+
+android {
+  namespace 'art.dorkroom.accessibilityaudit'
+  compileSdk 36
+  buildToolsVersion '36.0.0'
+  defaultConfig {
+    applicationId 'art.dorkroom.accessibilityaudit'
+    minSdk 34
+    targetSdk 36
+    versionCode 1
+    versionName '1'
+  }
+  compileOptions {
+    sourceCompatibility JavaVersion.VERSION_17
+    targetCompatibility JavaVersion.VERSION_17
+  }
+  packaging {
+    resources {
+      excludes += ['META-INF/{LICENSE,NOTICE,DEPENDENCIES}*', 'META-INF/{AL2.0,LGPL2.1}']
+    }
+  }
+}
+
+dependencies {
+  // The checks behind Google's Accessibility Scanner (Apache 2.0).
+  implementation 'com.google.android.apps.common.testing.accessibility.framework:accessibility-test-framework:4.1.1'
+  // Its results are Guava collections, which its own metadata hides.
+  implementation 'com.google.guava:guava:31.0.1-android'
+}

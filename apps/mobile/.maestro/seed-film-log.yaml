@@ -1,0 +1,55 @@
+# Saves one camera, one roll and one frame, so the screens that need saved data
+# can be opened. Used by scripts/accessibility, not by the screen captures.
+appId: art.dorkroom.mobile
+---
+- stopApp
+- openLink: dorkroom:///shoot/film-log/gear
+- tapOn:
+    text: 'Open'
+    optional: true
+- extendedWaitUntil:
+    visible: '\+ Add camera'
+    timeout: 30000
+- tapOn: '\+ Add camera'
+- tapOn: 'e\.g\. Bessa R.*'
+- inputText: 'Test camera'
+- pressKey: Enter
+# The sheet's title is the first "Add camera", its button the second.
+- tapOn:
+    text: 'Add camera'
+    index: 1
+- assertVisible: 'Edit Test camera'
+- stopApp
+- openLink: dorkroom:///shoot/film-log/roll-form
+- tapOn:
+    text: 'Open'
+    optional: true
+- extendedWaitUntil:
+    visible: 'e\.g\. Trip to Portland'
+    timeout: 30000
+- tapOn: 'e\.g\. Trip to Portland'
+- inputText: 'Audit roll'
+- pressKey: Enter
+- scrollUntilVisible:
+    element: 'Start roll'
+- tapOn: 'Start roll'
+- assertNotVisible: 'Start roll'
+- stopApp
+- openLink: dorkroom:///shoot/film-log/shot
+- tapOn:
+    text: 'Open'
+    optional: true
+- extendedWaitUntil:
+    visible: 'Frame number'
+    timeout: 30000
+- scrollUntilVisible:
+    element: 'Add frame'
+- tapOn: 'Add frame'
+- stopApp
+- openLink: dorkroom:///shoot/film-log
+- tapOn:
+    text: 'Open'
+    optional: true
+- extendedWaitUntil:
+    visible: '.*Audit roll.*'
+    timeout: 30000
