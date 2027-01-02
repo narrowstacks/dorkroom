@@ -986,7 +986,7 @@ interface MakerRecipes {
   filmOf: ReadonlyMap<Combination, FilmEntry>;
   /** What was typed and has recipes, to carry into the links. */
   iso: number | null;
-  dilution: string | null;
+  dilution: TypedDilution | null;
 }
 
 /**
@@ -1005,7 +1005,7 @@ function makerRecipes(
     recipes: recipesOf(catalog, { film, developer }),
   }));
   let { iso } = wish;
-  let dilution = wish.dilution?.dilution ?? null;
+  let { dilution } = wish;
   /** Keep the matching recipes, if there are any. */
   const narrow = (matches: (c: Combination) => boolean): boolean => {
     const kept = films
@@ -1016,12 +1016,13 @@ function makerRecipes(
     return true;
   };
   if (!narrow((c) => c.shootingIso === iso)) iso = null;
+  const wanted = dilution;
   if (
-    dilution === null ||
+    wanted === null ||
     !narrow((c) =>
-      sameDilution(
+      isTypedDilution(
         getKnownCombinationDilution(c, developer.developer),
-        dilution
+        wanted
       )
     )
   ) {
@@ -1058,6 +1059,10 @@ function filmChoices(
       const speeds = [...new Set(recipes.map((c) => c.shootingIso))].sort(
         (a, b) => a - b
       );
+      // As the recipe writes it, since it may have a name and no ratio.
+      const mix =
+        dilution &&
+        getKnownCombinationDilution(recipes[0], developer.developer);
       return {
         title: film.name,
         detail: `ISO ${film.film.isoSpeed} · recipes at EI ${speeds.join(', ')}`,
@@ -1068,8 +1073,7 @@ function filmChoices(
             film: film.film.slug,
             developer: developer.developer.slug,
             iso: iso === null ? undefined : String(iso),
-            dilution:
-              dilution && isRecipeUrlDilution(dilution) ? dilution : undefined,
+            dilution: mix && isRecipeUrlDilution(mix) ? mix : undefined,
           },
         },
       };

@@ -174,6 +174,37 @@ describe('a film maker named with a developer', () => {
     expect(group('foma xtol 1+9', 'recipes')?.total).toBe(3);
   });
 
+  it('narrows to a dilution that has a name and no ratio', () => {
+    const data = {
+      films: DATA.films,
+      developers: [
+        {
+          ...developer('hc-110', 'Kodak', 'HC-110', MIXES),
+          dilutions: [
+            { id: '1', name: 'Dilution B', dilution: '' },
+            { id: '2', name: 'Dilution H', dilution: '1:63' },
+          ],
+        },
+      ],
+      combinations: [
+        row('f100-b', 'fomapan-100', 'hc-110', 100, 5),
+        row('f400-h', 'fomapan-400', 'hc-110', 400, 9, '2'),
+      ],
+    };
+    const films = (query: string) =>
+      searchHome(query, data)
+        .groups.filter((g) => g.key === 'films')
+        .flatMap((g) => g.items.map((item) => item.target.search));
+    expect(films('foma hc-110 dilution b')).toEqual([
+      { film: 'fomapan-100', developer: 'hc-110' },
+    ]);
+    expect(films('foma hc-110 dilution h')).toContainEqual({
+      film: 'fomapan-400',
+      developer: 'hc-110',
+      dilution: '1:63',
+    });
+  });
+
   it("answers for a maker's only film in the developer, marked as a guess", () => {
     const { answer } = search('arista ilfosol');
     expect(answer?.title).toBe('Arista Edu Ultra 100 in Ilford ILFOSOL 3');
