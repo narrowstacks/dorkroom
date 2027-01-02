@@ -8,9 +8,10 @@ import type { Combination, Developer, Film } from '@dorkroom/api';
 import { isRecipeUrlDilution } from '../../constants/development-recipes';
 import { RECIPROCITY_FILM_TYPES } from '../../constants/reciprocity';
 import { reciprocityCalculatorLink } from '../../schemas/reciprocity-calculator.schema';
-import { getCombinationDilution } from '../combination-dilution';
-import { parseDilution } from '../dilution-parser';
+import { getKnownCombinationDilution } from '../combination-dilution';
 import { calculatePushPull } from '../exposure-calculations';
+import { buildFilmSlugIndex, getAllSlugsForFilm } from '../film-alias-resolver';
+import { buildFilmRecipeIndex, getFilmRecipeCount } from '../film-recipes';
 import { calculateReciprocity } from '../reciprocity-calculations';
 import {
   formatTemperature,
@@ -30,7 +31,12 @@ import {
   sourceFact,
   trimNumber,
 } from './format';
-import { tokenize, type TypedTemperature } from './query';
+import {
+  isTypedDilution,
+  tokenize,
+  type TypedDilution,
+  type TypedTemperature,
+} from './query';
 import type {
   DevelopmentLinkSearch,
   HomeAnswer,
@@ -38,13 +44,17 @@ import type {
   HomeSearchData,
 } from './types';
 
-/** What matching reads of a film or developer. */
-interface Named {
+/** The words of a film or developer that matching reads. */
+export interface NameWords {
   /** Words of its own name and aliases, without the maker's. */
   own: string[];
   /** Each name's neighbouring words run together ("tmax400", "hp5plus"). */
   joined: string[];
   brand: string[];
+}
+
+/** What matching reads of a film or developer. */
+interface Named extends NameWords {
   recipes: number;
   /**
    * How many developers (for a film) or films (for a developer) it has
@@ -57,6 +67,8 @@ interface Named {
 export interface FilmEntry extends Named {
   film: Film;
   name: string;
+  /** Recipes published under this film, without its rebrand family's. */
+  ownRecipes: number;
   /** Reciprocity exponent from the film data, or null when it has none. */
   factor: number | null;
 }
@@ -70,6 +82,8 @@ export interface Catalog {
   films: FilmEntry[];
   developers: DeveloperEntry[];
   combinations: readonly Combination[];
+  /** Each film's recipes, rebrand family included, by canonical slug. */
+  filmRecipes: ReadonlyMap<string, readonly Combination[]>;
   filmBySlug: ReadonlyMap<string, FilmEntry>;
   developerBySlug: ReadonlyMap<string, DeveloperEntry>;
   /** Films and developers have loaded, so any name in a query is known. */
@@ -94,6 +108,25 @@ function joinedWords(names: readonly string[], skip: ReadonlySet<string>) {
   });
 }
 
+export function filmNames(film: Film): NameWords {
+  const brand = tokenize(film.brand);
+  const brandWords = new Set(brand);
+  const names = [film.name, ...film.aliases.map((a) => a.name)];
+  return {
+    own: tokenize(names.join(' ')).filter((t) => !brandWords.has(t)),
+    joined: joinedWords(names, brandWords),
+    brand,
+  };
+}
+
+export function developerNames(developer: Developer): NameWords {
+  return {
+    own: tokenize(developer.name),
+    joined: joinedWords([developer.name], new Set()),
+    brand: tokenize(developer.manufacturer),
+  };
+}
+
 function filmFactor(film: Film): number | null {
   const factor = Number.parseFloat(film.reciprocityFailure ?? '');
   return Number.isFinite(factor) && factor > 0 ? factor : null;
@@ -112,42 +145,42 @@ export function getCatalog(data: HomeSearchData): Catalog {
     return memo.catalog;
   }
   const combinations = data.combinations ?? [];
-  const filmRecipes = new Map<string, number>();
+  const filmIndex = buildFilmRecipeIndex(combinations, [...(data.films ?? [])]);
+  const ownRecipes = new Map<string, number>();
   const developerRecipes = new Map<string, number>();
-  const filmPartners = new Map<string, Set<string>>();
   const developerPartners = new Map<string, Set<string>>();
-  const addTo = (map: Map<string, Set<string>>, key: string, value: string) =>
-    map.set(key, (map.get(key) ?? new Set()).add(value));
   for (const c of combinations) {
-    filmRecipes.set(c.filmSlug, (filmRecipes.get(c.filmSlug) ?? 0) + 1);
+    ownRecipes.set(c.filmSlug, (ownRecipes.get(c.filmSlug) ?? 0) + 1);
     developerRecipes.set(
       c.developerSlug,
       (developerRecipes.get(c.developerSlug) ?? 0) + 1
     );
-    addTo(filmPartners, c.filmSlug, c.developerSlug);
-    addTo(developerPartners, c.developerSlug, c.filmSlug);
+    developerPartners.set(
+      c.developerSlug,
+      (developerPartners.get(c.developerSlug) ?? new Set()).add(c.filmSlug)
+    );
   }
 
+  const slugIndex = buildFilmSlugIndex(data.films ?? []);
   const filmBySlug = new Map<string, FilmEntry>();
   const films = (data.films ?? []).map((film) => {
-    const brand = tokenize(film.brand);
-    const brandWords = new Set(brand);
-    const names = [film.name, ...film.aliases.map((a) => a.name)];
-    const slugs = [film.slug, ...film.aliases.map((a) => a.slug)];
     const entry: FilmEntry = {
       film,
       name: `${film.brand} ${film.name}`,
-      own: tokenize(names.join(' ')).filter((t) => !brandWords.has(t)),
-      joined: joinedWords(names, brandWords),
-      brand,
-      recipes: slugs.reduce((n, slug) => n + (filmRecipes.get(slug) ?? 0), 0),
+      ...filmNames(film),
+      recipes: getFilmRecipeCount(filmIndex, film.slug),
+      ownRecipes: getAllSlugsForFilm(film, slugIndex).reduce(
+        (n, slug) => n + (ownRecipes.get(slug) ?? 0),
+        0
+      ),
       partners: new Set(
-        slugs.flatMap((slug) => [...(filmPartners.get(slug) ?? [])])
+        filmIndex.recipesBySlug.get(film.slug)?.map((c) => c.developerSlug)
       ).size,
       factor: filmFactor(film),
     };
-    filmBySlug.set(film.slug, entry);
-    for (const alias of film.aliases) filmBySlug.set(alias.slug, entry);
+    for (const slug of getAllSlugsForFilm(film, slugIndex)) {
+      filmBySlug.set(slug, entry);
+    }
     return entry;
   });
 
@@ -156,9 +189,7 @@ export function getCatalog(data: HomeSearchData): Catalog {
     const entry: DeveloperEntry = {
       developer,
       name: developerName(developer),
-      own: tokenize(developer.name),
-      joined: joinedWords([developer.name], new Set()),
-      brand: tokenize(developer.manufacturer),
+      ...developerNames(developer),
       recipes: developerRecipes.get(developer.slug) ?? 0,
       partners: developerPartners.get(developer.slug)?.size ?? 0,
     };
@@ -170,6 +201,7 @@ export function getCatalog(data: HomeSearchData): Catalog {
     films,
     developers,
     combinations,
+    filmRecipes: filmIndex.recipesBySlug,
     filmBySlug,
     developerBySlug,
     namesLoaded: Boolean(data.films && data.developers),
@@ -199,16 +231,26 @@ const hasLetter = (token: string) => /[a-z]/.test(token);
  */
 const GENERIC_WORDS = new Set(['plus', 'pro', 'professional', 'classic']);
 
+/** How query tokens met a film or developer's words. */
+export interface NameMatch {
+  /** Points from words of its own name; a number counts less than a word. */
+  own: number;
+  /** Points from its maker's words. */
+  brand: number;
+  /** Indexes of the query tokens this entry used. */
+  used: number[];
+}
+
 /**
- * Score an entry against query tokens: words of its own name count most,
- * its maker's words less, and a bare number ("400") or a generic word
- * ("plus") never identifies one. A word typed whole ("tmax400") or split
- * ("t max") still matches. Empty tokens are spent and skipped.
+ * Match query tokens against a name, or null when they do not identify it. Its
+ * own words count most, its maker's words less, and a bare number ("400") or a
+ * generic word ("plus") never identifies one. A word typed whole ("tmax400") or
+ * split ("t max") still matches. Empty tokens are spent and skipped.
  */
-function score<E extends Named>(
-  entry: E,
+export function matchesNames(
+  entry: NameWords,
   tokens: readonly string[]
-): Scored<E> {
+): NameMatch | null {
   let own = 0;
   let brand = 0;
   const used = new Set<number>();
@@ -253,8 +295,21 @@ function score<E extends Named>(
   const named = [...used].some(
     (index) => hasLetter(tokens[index]) && !GENERIC_WORDS.has(tokens[index])
   );
-  return named
-    ? { entry, score: own * 3 + brand, own, used: [...used] }
+  return named ? { own, brand, used: [...used] } : null;
+}
+
+function score<E extends Named>(
+  entry: E,
+  tokens: readonly string[]
+): Scored<E> {
+  const match = matchesNames(entry, tokens);
+  return match
+    ? {
+        entry,
+        score: match.own * 3 + match.brand,
+        own: match.own,
+        used: match.used,
+      }
     : { entry, score: 0, own: 0, used: [] };
 }
 
@@ -340,20 +395,257 @@ export function catalogTokens(text: string): string[] {
     .flatMap((t) => ALIASES.get(t) ?? [t]);
 }
 
+/** A film maker named with a developer, but no film: "arista xtol". */
+export interface MakerMatch {
+  /** The maker as the catalog spells it, or several joined ("Agfa and AgfaPhoto"). */
+  name: string;
+  /** The maker's films with a recipe in the developer, most widely used first. */
+  films: FilmEntry[];
+}
+
 export interface CatalogMatch {
   film: Scored<FilmEntry> | null;
   developer: Scored<DeveloperEntry> | null;
+  /** The film is a guess: the words name none, or fit several equally. */
+  filmAssumed?: boolean;
+  /** Set, with `film` null, when the query names a film maker and no film. */
+  maker?: MakerMatch;
+  /** The query's tokens, blank where a word is part of the developer's name. */
+  filmTokens: readonly string[];
 }
 
+/** Blank the tokens a match used, so later matches index the same tokens. */
+function withoutUsed(tokens: readonly string[], used: readonly number[]) {
+  const spent = new Set(used);
+  return tokens.map((t, i) => (spent.has(i) ? '' : t));
+}
+
+/** Every word of one of the film's names is in the query, maker aside. */
+function namesFilmWhole(entry: FilmEntry, tokens: readonly string[]) {
+  const typed = new Set(tokens);
+  const maker = new Set(entry.brand);
+  return [entry.film.name, ...entry.film.aliases.map((a) => a.name)].some(
+    (name) =>
+      tokenize(name)
+        .filter((word) => !maker.has(word))
+        .every((word) => typed.has(word))
+  );
+}
+
+/** Films the tokens match on their own names, best first. */
+function filmsNamed(
+  catalog: Catalog,
+  tokens: readonly string[]
+): Scored<FilmEntry>[] {
+  // Published rows settle a tie, not shared ones, so a rebrand's family cannot
+  // pull it ahead of the film the words name ("premium 400 dixactol ultra").
+  return catalog.films
+    .map((entry) => score(entry, tokens))
+    .filter((s) => s.own > 0)
+    .sort(
+      (a, b) => b.score - a.score || b.entry.ownRecipes - a.entry.ownRecipes
+    );
+}
+
+/** A maker's word, whole or its start ("foma", "lomo" for Lomography). */
+const isBrandWord = (brand: readonly string[], token: string) =>
+  brand.some(
+    (word) => word === token || (token.length >= 3 && word.startsWith(token))
+  );
+
+/**
+ * Whether a token names a film maker. The start of a maker's name does not
+ * count when it also starts a word of another maker's film: "ultra" is Arista
+ * Edu Ultra, not Ultrafine.
+ */
+function isMakerWord(catalog: Catalog, token: string): boolean {
+  if (!hasLetter(token) || GENERIC_WORDS.has(token)) return false;
+  const makes = ({ brand }: FilmEntry) => isBrandWord(brand, token);
+  return (
+    catalog.films.some(({ brand }) => brand.includes(token)) ||
+    (catalog.films.some(makes) &&
+      !catalog.films.some(
+        (film) => !makes(film) && film.own.some((w) => w.startsWith(token))
+      ))
+  );
+}
+
+/**
+ * Indexes of the tokens that spell a developer's name from its start, two words
+ * or more ("dixactol ultra", "luxol ultra" for Luxol Ultra Fine Grain). As in
+ * `matchesNames`, a word may be split ("t max developer"). The last word may still be
+ * being typed.
+ */
+function developerNameRun(
+  catalog: Catalog,
+  tokens: readonly string[]
+): number[] {
+  const ranked = rank(catalog.developers, tokens);
+  for (const { entry, score: points } of ranked) {
+    if (points < ranked[0].score) break;
+    const words = entry.own.filter((word) => !isStopWord(word));
+    for (let start = 0; start < tokens.length - 1; start++) {
+      let spelled = 0;
+      let end = start;
+      while (spelled < words.length && end < tokens.length) {
+        const token = tokens[end];
+        const word = words[spelled];
+        const typing =
+          spelled > 0 &&
+          end === tokens.length - 1 &&
+          token.length >= 2 &&
+          word.startsWith(token);
+        if (token === word || typing) {
+          spelled += 1;
+          end += 1;
+        } else if (token && token + (tokens[end + 1] ?? '') === word) {
+          spelled += 1;
+          end += 2;
+        } else {
+          break;
+        }
+      }
+      if (spelled >= 2) {
+        return Array.from({ length: end - start }, (_, i) => start + i);
+      }
+    }
+  }
+  return [];
+}
+
+/**
+ * The tokens a film may be named by. Words that spell a developer's name are
+ * blanked when they are all that suggests a film, so "dixactol ultra" does not
+ * match films called Ultra. A film named by any other word keeps them.
+ */
+function tokensForFilm(
+  catalog: Catalog,
+  tokens: readonly string[]
+): readonly string[] {
+  const top = filmsNamed(catalog, tokens).at(0);
+  if (!top) return tokens;
+  const run = developerNameRun(catalog, tokens);
+  const inRun = new Set(run);
+  const namedElsewhere = top.used.some(
+    (index) =>
+      hasLetter(tokens[index]) &&
+      !inRun.has(index) &&
+      !isMakerWord(catalog, tokens[index])
+  );
+  return namedElsewhere ? tokens : withoutUsed(tokens, run);
+}
+
+/**
+ * Read a query naming a film maker and a developer, but no film ("foma xtol",
+ * "harman id-11"), or null when it is not one. A word that is the developer's
+ * own maker ("kodak xtol", "ilford id-11") is part of the developer's name and
+ * scopes nothing. A maker with one film in the developer is read as that film,
+ * marked as assumed; otherwise `maker` holds the films to choose from.
+ */
+function matchMaker(
+  catalog: Catalog,
+  tokens: readonly string[],
+  filmTokens: readonly string[]
+): CatalogMatch | null {
+  const makerWords = filmTokens.flatMap((token, index) =>
+    token && isMakerWord(catalog, token) ? [index] : []
+  );
+  if (makerWords.length === 0) return null;
+  const film = filmsNamed(catalog, filmTokens).at(0);
+  const isMaker = new Set(makerWords);
+  if (film?.used.some((index) => !isMaker.has(index))) return null;
+
+  const developers = rank(
+    catalog.developers,
+    withoutUsed(tokens, makerWords)
+  ).filter((s) => s.own > 0);
+  const makesDeveloper = ({ entry }: Scored<DeveloperEntry>) =>
+    makerWords.some((index) => isBrandWord(entry.brand, tokens[index]));
+  const developer =
+    developers.find(
+      (s) => s.score === developers[0].score && makesDeveloper(s)
+    ) ?? developers.at(0);
+  if (!developer) return null;
+  const { entry } = developer;
+
+  const developerWords = new Set(entry.own);
+  const filmMakers = makerWords
+    .map((index) => tokens[index])
+    .filter(
+      (token) => !isBrandWord(entry.brand, token) && !developerWords.has(token)
+    );
+  const match = { developer: score(entry, tokens), filmTokens };
+  if (filmMakers.length === 0) return { film: null, ...match };
+  // "arista developer" names no developer in particular.
+  if (developer.used.every((index) => tokens[index] === 'developer')) {
+    return null;
+  }
+
+  // An alias can carry another maker's name (Agfa APX 100 is AgfaPhoto's).
+  const made = catalog.films.filter((f) =>
+    filmMakers.some((t) => isBrandWord(f.brand, t) || f.own.includes(t))
+  );
+  const films = made
+    .filter((f) => recipesOf(catalog, { film: f, developer: entry }).length > 0)
+    .toSorted((a, b) => b.partners - a.partners || b.recipes - a.recipes);
+  if (films.length === 1) {
+    return { film: score(films[0], filmTokens), filmAssumed: true, ...match };
+  }
+  const brands = new Set(
+    made
+      .filter((f) => filmMakers.some((t) => isBrandWord(f.brand, t)))
+      .map((f) => f.film.brand)
+  );
+  return {
+    film: null,
+    maker: { name: [...brands].join(' and '), films },
+    ...match,
+  };
+}
+
+/** What a query names: a film, a developer, or a film maker with a developer. */
 export function matchCatalog(
   catalog: Catalog,
   tokens: readonly string[]
 ): CatalogMatch {
-  const film = best(catalog.films, tokens);
-  const used = new Set(film?.used);
-  // Blank what the film used, so both matches index the same tokens.
-  const rest = tokens.map((t, i) => (used.has(i) ? '' : t));
-  return { film, developer: best(catalog.developers, rest) };
+  const filmTokens = tokensForFilm(catalog, tokens);
+  return (
+    matchMaker(catalog, tokens, filmTokens) ??
+    matchPair(catalog, tokens, filmTokens)
+  );
+}
+
+function matchPair(
+  catalog: Catalog,
+  tokens: readonly string[],
+  filmTokens: readonly string[]
+): CatalogMatch {
+  const pairOf = (film: Scored<FilmEntry> | null): CatalogMatch => ({
+    film,
+    developer: best(catalog.developers, withoutUsed(tokens, film?.used ?? [])),
+    filmTokens,
+  });
+  const films = filmsNamed(catalog, filmTokens);
+  const top = pairOf(films[0] ?? null);
+  const developer = top.developer?.entry;
+  if (!top.film || !developer || top.film.entry.recipes > 0) return top;
+  const tied = films.filter((s) => s.score === films[0].score);
+  if (tied.some((s) => namesFilmWhole(s.entry, tokens))) return top;
+  // Words that fit several films equally ("arista 400"): a film with no recipes
+  // gives way to one that also accounts for every word. No tied film has rows
+  // of its own here, so only a rebrand family can ever move the answer.
+  const readings = tied.filter((s) => {
+    const { developer: other } = pairOf(s);
+    const spent = new Set([...s.used, ...(other?.used ?? [])]);
+    return (
+      other?.entry === developer && tokens.every((t, i) => !t || spent.has(i))
+    );
+  });
+  const film =
+    readings.find(
+      (s) => recipesOf(catalog, { film: s.entry, developer }).length > 0
+    ) ?? readings.find((s) => s.entry.recipes > 0);
+  return film ? { ...pairOf(film), filmAssumed: true } : top;
 }
 
 /* ------------------------------------------------------------------ *
@@ -362,50 +654,44 @@ export function matchCatalog(
 
 type RecipeAnswer = Extract<HomeAnswer, { kind: 'recipe' | 'no_recipe' }>;
 
-/** Same mix, however it is written: "1+31" matches "1:31", "stock" matches "Stock". */
-function sameDilution(a: string, b: string): boolean {
-  const x = parseDilution(a);
-  const y = parseDilution(b);
-  if (!x || !y) return a.trim().toLowerCase() === b.trim().toLowerCase();
-  return (
-    x.type === y.type &&
-    x.concentrateParts * y.totalParts === y.concentrateParts * x.totalParts
-  );
-}
-
+/** `filmSlug` is the film asked about, which on a shared recipe is not the row's. */
 function recipeLink(
   combination: Combination,
-  dilution: string
+  dilution: string | null,
+  filmSlug = combination.filmSlug
 ): DevelopmentLinkSearch {
   return {
-    film: combination.filmSlug,
+    film: filmSlug,
     developer: combination.developerSlug,
     iso: String(combination.shootingIso),
-    dilution: isRecipeUrlDilution(dilution) ? dilution : undefined,
+    dilution: dilution && isRecipeUrlDilution(dilution) ? dilution : undefined,
     recipe: combination.uuid,
   };
 }
 
 /**
- * The recipes for a film, a developer, or both (a film's aliases count as
- * the film). With neither given, none.
+ * The recipes for a film, a developer, or both (a film's aliases and rebrand
+ * family count as the film). With neither given, none.
  */
 export function recipesOf(
   catalog: Catalog,
   { film, developer }: { film?: FilmEntry; developer?: DeveloperEntry }
 ): Combination[] {
   if (!film && !developer) return [];
-  return catalog.combinations.filter(
-    (c) =>
-      (!film || catalog.filmBySlug.get(c.filmSlug) === film) &&
-      (!developer || c.developerSlug === developer.developer.slug)
+  const recipes = film
+    ? (catalog.filmRecipes.get(film.film.slug) ?? [])
+    : catalog.combinations;
+  return recipes.filter(
+    (c) => !developer || c.developerSlug === developer.developer.slug
   );
 }
 
-export interface RecipeWish {
+interface RecipeWish {
   iso: number | null;
-  dilution: { dilution: string; label: string } | null;
+  dilution: TypedDilution | null;
   temperature: TypedTemperature | null;
+  /** The film is a guess, so the answer says how it read the query. */
+  filmAssumed?: boolean;
 }
 
 /**
@@ -430,13 +716,14 @@ export function recipeAnswer(
   unit: TemperatureUnit = 'celsius'
 ): RecipeAnswer {
   const title = `${film.name} in ${developer.name}`;
+  const readAs = wish.filmAssumed ? [{ text: film.name, assumed: true }] : [];
   const all = recipesOf(catalog, { film, developer });
   if (all.length === 0) {
     return {
       kind: 'no_recipe',
       title,
       badge: 'No recipe',
-      readAs: [],
+      readAs,
       figure: null,
       facts: [],
       notes: [
@@ -451,23 +738,23 @@ export function recipeAnswer(
   }
 
   const dilutionOf = (c: Combination) =>
-    getCombinationDilution(c, developer.developer);
+    getKnownCombinationDilution(c, developer.developer);
   const iso = wish.iso ?? film.film.isoSpeed;
   let candidates = all.filter((c) => c.shootingIso === iso);
   const isoMissing = candidates.length === 0;
   if (isoMissing) candidates = all;
   let dilutionMissing = false;
   if (wish.dilution) {
-    const wanted = wish.dilution.dilution;
+    const wanted = wish.dilution;
     const matching = candidates.filter((c) =>
-      sameDilution(dilutionOf(c), wanted)
+      isTypedDilution(dilutionOf(c), wanted)
     );
     dilutionMissing = matching.length === 0;
     if (!dilutionMissing) candidates = matching;
   }
   const temperature = wish.temperature?.celsius ?? STANDARD_TEMP_C;
   const dilutionRank = (c: Combination) => {
-    const d = dilutionOf(c).toLowerCase();
+    const d = dilutionOf(c)?.toLowerCase();
     return d === 'stock' ? 0 : d === '1+1' ? 1 : 2;
   };
   const recipe = candidates.toSorted(
@@ -509,7 +796,7 @@ export function recipeAnswer(
   }
   if (wish.dilution && dilutionMissing) {
     notes.push(
-      `No recipe at ${wish.dilution.label} for this pair. Showing ${dilution}.`
+      `No recipe at ${wish.dilution.label} for this pair. Showing ${dilution ?? 'one whose dilution is not known'}.`
     );
   }
   const others = all.filter((c) => c !== recipe);
@@ -521,7 +808,7 @@ export function recipeAnswer(
     kind: 'recipe',
     title,
     badge: recipeSourceLabel(recipe.tags),
-    readAs: [],
+    readAs,
     notice: notices.length ? notices.join(' ') : undefined,
     figure: {
       value: formatClock(recipe.timeMinutes),
@@ -529,7 +816,7 @@ export function recipeAnswer(
       caption: `at ${temperatureIn(unit, recipe.temperatureC, recipe.temperatureF)} (${temperatureIn(OTHER_UNIT[unit], recipe.temperatureC, recipe.temperatureF)})`,
     },
     facts: [
-      fact('Dilution', dilution),
+      fact('Dilution', dilution ?? 'Not known'),
       fact(
         'Rated at',
         `EI ${recipe.shootingIso}`,
@@ -553,7 +840,44 @@ export function recipeAnswer(
         : `${plural(others.length, 'other recipe')} for this pair, at EI ${otherSpeeds.join(', ')}`,
     link: {
       label: 'Open recipe',
-      target: { to: '/development', search: recipeLink(recipe, dilution) },
+      target: {
+        to: '/development',
+        search: recipeLink(recipe, dilution, film.film.slug),
+      },
+    },
+  };
+}
+
+/**
+ * The answer for a maker with no recipe in a developer ("harman id-11"): that
+ * it has none, and that the recipes listed are other makers'.
+ */
+export function makerAnswer(
+  catalog: Catalog,
+  maker: MakerMatch,
+  developer: DeveloperEntry
+): RecipeAnswer | null {
+  if (maker.films.length > 0) return null;
+  const others = recipesOf(catalog, { developer }).length > 0;
+  return {
+    kind: 'no_recipe',
+    title: `${maker.name} films in ${developer.name}`,
+    badge: 'No recipe',
+    readAs: [],
+    figure: null,
+    facts: [],
+    notes: [
+      `No recipe for ${maker.name} films in this developer yet.${others ? " The recipes listed are for other makers' films." : ''}`,
+    ],
+    footnote: null,
+    link: {
+      label: others
+        ? `Browse ${developer.developer.name} recipes`
+        : 'Open Development',
+      target: {
+        to: '/development',
+        search: others ? { developer: developer.developer.slug } : {},
+      },
     },
   };
 }
@@ -649,27 +973,147 @@ const FILM_TYPES = new Map([
   ['slide', 'Slide'],
 ]);
 
+/** How many of a maker's films the choice lists. */
+const MAX_FILM_CHOICES = 6;
+
+type CatalogGroup = Exclude<HomeResultGroup, { key: 'tools' }>;
+
+/** A maker's recipes in a developer, each under the maker's film it is for. */
+interface MakerRecipes {
+  films: { film: FilmEntry; recipes: Combination[] }[];
+  /** Every recipe once, though a rebrand family shares it. */
+  recipes: Combination[];
+  filmOf: ReadonlyMap<Combination, FilmEntry>;
+  /** What was typed and has recipes, to carry into the links. */
+  iso: number | null;
+  dilution: string | null;
+}
+
+/**
+ * The recipes of a maker's films in a developer, narrowed to the EI and the
+ * dilution typed when any recipe has them.
+ */
+function makerRecipes(
+  catalog: Catalog,
+  maker: MakerMatch,
+  developer: DeveloperEntry,
+  wish: Pick<RecipeWish, 'iso' | 'dilution'>
+): MakerRecipes {
+  const filmOf = new Map<Combination, FilmEntry>();
+  let films = maker.films.map((film) => ({
+    film,
+    recipes: recipesOf(catalog, { film, developer }),
+  }));
+  let { iso } = wish;
+  let dilution = wish.dilution?.dilution ?? null;
+  /** Keep the matching recipes, if there are any. */
+  const narrow = (matches: (c: Combination) => boolean): boolean => {
+    const kept = films
+      .map(({ film, recipes }) => ({ film, recipes: recipes.filter(matches) }))
+      .filter(({ recipes }) => recipes.length > 0);
+    if (kept.length === 0) return false;
+    films = kept;
+    return true;
+  };
+  if (!narrow((c) => c.shootingIso === iso)) iso = null;
+  if (
+    dilution === null ||
+    !narrow((c) =>
+      sameDilution(
+        getKnownCombinationDilution(c, developer.developer),
+        dilution
+      )
+    )
+  ) {
+    dilution = null;
+  }
+  for (const { film, recipes } of films) {
+    for (const c of recipes) {
+      // A shared recipe goes under the film it was published for, else the
+      // family's base film, else the most widely used.
+      const published = catalog.filmBySlug.get(c.filmSlug)?.film;
+      if (
+        !filmOf.has(c) ||
+        film.film === published ||
+        (film.film.slug === published?.baseFilmSlug &&
+          filmOf.get(c)?.film !== published)
+      ) {
+        filmOf.set(c, film);
+      }
+    }
+  }
+  return { films, recipes: [...filmOf.keys()], filmOf, iso, dilution };
+}
+
+/** The films to choose from when a maker has several in the developer named. */
+function filmChoices(
+  { films, iso, dilution }: MakerRecipes,
+  developer: DeveloperEntry
+): CatalogGroup {
+  return {
+    key: 'films',
+    label: `Choose a film for ${developer.name}`,
+    total: films.length,
+    items: films.slice(0, MAX_FILM_CHOICES).map(({ film, recipes }) => {
+      const speeds = [...new Set(recipes.map((c) => c.shootingIso))].sort(
+        (a, b) => a - b
+      );
+      return {
+        title: film.name,
+        detail: `ISO ${film.film.isoSpeed} · recipes at EI ${speeds.join(', ')}`,
+        meta: plural(recipes.length, 'recipe'),
+        target: {
+          to: '/development',
+          search: {
+            film: film.film.slug,
+            developer: developer.developer.slug,
+            iso: iso === null ? undefined : String(iso),
+            dilution:
+              dilution && isRecipeUrlDilution(dilution) ? dilution : undefined,
+          },
+        },
+      };
+    }),
+  };
+}
+
+/** What the recipes group is called: whose recipes it lists. */
+function recipesLabel(match: CatalogMatch, answered: boolean): string {
+  if (answered) return 'Other recipes for this pair';
+  return match.maker?.films.length === 0
+    ? "Recipes for other makers' films"
+    : 'Development recipes';
+}
+
 /**
  * The grouped matches for a query. With `answered` (the uuid of the recipe
  * the answer shows), the recipes group lists the pair's other recipes, the
- * ones the answer's footnote counts.
+ * ones the answer's footnote counts. When the query names a maker with several
+ * films in the developer, they come first as a choice, in place of the films
+ * the words match, and the recipes are those films' own.
  */
 export function catalogGroups(
   catalog: Catalog,
   tokens: readonly string[],
   match: CatalogMatch,
-  iso: number | null,
+  wish: Pick<RecipeWish, 'iso' | 'dilution'>,
   unit: TemperatureUnit = 'celsius',
   answered?: string
 ): HomeResultGroup[] {
   const groups: HomeResultGroup[] = [];
   const film = match.film?.entry;
   const developer = match.developer?.entry;
+  const { iso } = wish;
+  const scoped =
+    match.maker && match.maker.films.length > 0 && developer
+      ? makerRecipes(catalog, match.maker, developer, wish)
+      : null;
+  if (scoped && developer) groups.push(filmChoices(scoped, developer));
 
-  let recipes = recipesOf(catalog, { film, developer });
+  let recipes = scoped?.recipes ?? recipesOf(catalog, { film, developer });
   if (answered) {
     recipes = recipes.filter((c) => c.uuid !== answered);
-  } else if (iso !== null) {
+  } else if (!scoped && iso !== null) {
     const atIso = recipes.filter((c) => c.shootingIso === iso);
     if (atIso.length) recipes = atIso;
   }
@@ -682,23 +1126,27 @@ export function catalogGroups(
   if (recipes.length) {
     groups.push({
       key: 'recipes',
-      label: answered ? 'Other recipes for this pair' : 'Development recipes',
+      label: recipesLabel(match, answered !== undefined),
       total: recipes.length,
       items: recipes.slice(0, 4).map((c) => {
-        const f = catalog.filmBySlug.get(c.filmSlug);
+        const asked = film ?? scoped?.filmOf.get(c);
+        const f = asked ?? catalog.filmBySlug.get(c.filmSlug);
         const d = catalog.developerBySlug.get(c.developerSlug);
-        const dilution = getCombinationDilution(c, d?.developer);
+        const dilution = getKnownCombinationDilution(c, d?.developer);
         return {
-          title: `${f?.name ?? c.filmSlug} in ${d?.name ?? c.developerSlug} ${dilution}`,
+          title: `${f?.name ?? c.filmSlug} in ${d?.name ?? c.developerSlug} ${dilution ?? '(dilution not known)'}`,
           detail: `EI ${c.shootingIso} · ${temperatureIn(unit, c.temperatureC, c.temperatureF)} · ${recipeSourceLabel(c.tags)}`,
           meta: formatClock(c.timeMinutes),
-          target: { to: '/development', search: recipeLink(c, dilution) },
+          target: {
+            to: '/development',
+            search: recipeLink(c, dilution, asked?.film.slug),
+          },
         };
       }),
     });
   }
 
-  const films = rank(catalog.films, tokens);
+  const films = scoped ? [] : rank(catalog.films, match.filmTokens);
   if (films.length) {
     groups.push({
       key: 'films',

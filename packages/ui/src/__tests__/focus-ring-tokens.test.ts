@@ -3,7 +3,7 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-// packages/ui/CLAUDE.md mandates exactly one focus indicator:
+// docs/agents/ui-design.md mandates exactly one focus indicator:
 //   focus-visible:outline-none focus-visible:ring-2
 //   focus-visible:ring-[color:var(--color-focus-ring)]
 // or, where an outline (not a ring) is the chosen indicator:

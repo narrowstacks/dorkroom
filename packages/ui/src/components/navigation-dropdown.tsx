@@ -109,7 +109,7 @@ export function NavigationDropdown({
       {isOpen && (
         // dropdown
         <div
-          className="absolute left-0 top-full z-50 mt-2 min-w-56 rounded-2xl border p-2 shadow-xl backdrop-blur-md"
+          className="opaque-surface absolute left-0 top-full z-50 mt-2 min-w-56 rounded-2xl border p-2 shadow-xl backdrop-blur-md"
           style={{
             borderColor: 'var(--color-border-primary)',
             backgroundColor: 'rgba(var(--color-background-rgb), 0.95)',
@@ -132,7 +132,7 @@ export function NavigationDropdown({
             const itemContent = (
               <>
                 <span
-                  className="flex size-8 items-center justify-center rounded-xl"
+                  className="nav-icon-tile flex size-8 items-center justify-center rounded-xl"
                   style={{
                     backgroundColor: isItemActive
                       ? 'rgba(var(--color-background-rgb), 0.2)'

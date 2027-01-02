@@ -2,6 +2,7 @@ import {
   convertDisplayToMl,
   convertMlToDisplay,
   flozToMl,
+  formatMixAmount,
   formatVolume,
   getDefaultVolumeMl,
   getVolumePrecision,
@@ -165,6 +166,44 @@ describe('volume-conversion', () => {
       // When displayed back, should show ~17.0 fl oz
       const displayValue = convertMlToDisplay(internalMl, 'floz');
       expect(displayValue).toBeCloseTo(17, 1);
+    });
+  });
+
+  describe('formatMixAmount', () => {
+    it.each([
+      [500 / 301, '1.7 ml'],
+      [500 / 101, '5 ml'],
+      [15.625, '15.6 ml'],
+      [484.375, '484 ml'],
+      [250, '250 ml'],
+      [0.5, '0.5 ml'],
+      [0.083, '0.08 ml'],
+    ])('reads %f ml as %s', (ml, expected) => {
+      expect(formatMixAmount(ml, 'ml')).toEqual({
+        amount: expected,
+        inMl: null,
+      });
+    });
+
+    it.each([
+      [500 / 301, '0.056 fl oz', '1.7 ml'],
+      [500 / 101, '0.167 fl oz', '5 ml'],
+      [250, '8.5 fl oz', '250 ml'],
+    ])('reads %f ml as %s, with ml beside it', (ml, amount, inMl) => {
+      expect(formatMixAmount(ml, 'floz')).toEqual({ amount, inMl });
+    });
+
+    it('stays within a few percent of the exact developer amount for every ratio up to 1+300', () => {
+      for (const total of [237, 300, 500, 1000]) {
+        for (let water = 1; water <= 300; water++) {
+          const exact = total / (water + 1);
+          const { amount, inMl } = formatMixAmount(exact, 'floz');
+          const shownFloz = flozToMl(Number.parseFloat(amount));
+          const shownMl = Number.parseFloat(inMl ?? '');
+          expect(Math.abs(shownFloz - exact) / exact).toBeLessThan(0.03);
+          expect(Math.abs(shownMl - exact) / exact).toBeLessThan(0.05);
+        }
+      }
     });
   });
 });

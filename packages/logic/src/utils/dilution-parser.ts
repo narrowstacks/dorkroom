@@ -121,6 +121,21 @@ export function parseDilution(dilution: string): DilutionParsed | null {
 }
 
 /**
+ * Same mix, however it is written: "1+31" matches "1:31", "stock" matches "Stock".
+ * Null is a dilution that is not known, which matches no mix.
+ */
+export function sameDilution(a: string | null, b: string | null): boolean {
+  if (a === null || b === null) return a === b;
+  const x = parseDilution(a);
+  const y = parseDilution(b);
+  if (!x || !y) return a.trim().toLowerCase() === b.trim().toLowerCase();
+  return (
+    x.type === y.type &&
+    x.concentrateParts * y.totalParts === y.concentrateParts * x.totalParts
+  );
+}
+
+/**
  * Calculate the volumes of concentrate and water needed for a given total volume.
  *
  * @param totalMl - Desired total volume in milliliters
@@ -154,17 +169,22 @@ export function calculateVolumes(
  * Format a parsed dilution as a human-readable description.
  *
  * @param parsed - Parsed dilution object
+ * @param developerPart - What is diluted: a powder developer is mixed to stock
+ *   first, so its ratio counts parts of stock
  * @returns Description string like "1 part concentrate + 3 parts water"
  */
-export function formatDilutionDescription(parsed: DilutionParsed): string {
+export function formatDilutionDescription(
+  parsed: DilutionParsed,
+  developerPart: 'concentrate' | 'stock' = 'concentrate'
+): string {
   if (parsed.type === 'stock') {
     return 'Use developer stock (undiluted)';
   }
 
   const concentrateLabel =
     parsed.concentrateParts === 1
-      ? '1 part concentrate'
-      : `${parsed.concentrateParts} parts concentrate`;
+      ? `1 part ${developerPart}`
+      : `${parsed.concentrateParts} parts ${developerPart}`;
 
   const waterLabel =
     parsed.waterParts === 1

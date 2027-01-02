@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  type RefObject,
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { useBodyScrollLock } from '../hooks/use-body-scroll-lock';
 import { useEscapeKey } from '../hooks/use-escape-key';
 import { useModalLayer } from '../hooks/use-modal-layer';
@@ -35,6 +41,13 @@ interface DrawerProps {
   modal?: boolean;
   /** Id of the element that names the dialog. Used only with `modal`. */
   ariaLabelledBy?: string;
+  /**
+   * Where focus goes on open. Used only with `modal`. A bottom drawer then opens
+   * all but in place instead of sliding up from below the screen.
+   */
+  initialFocus?: RefObject<HTMLElement | null>;
+  /** Where focus goes on close, in place of the opener. Used only with `modal`. */
+  returnFocus?: RefObject<HTMLElement | null>;
 }
 
 export function Drawer({
@@ -48,6 +61,8 @@ export function Drawer({
   className,
   modal = false,
   ariaLabelledBy,
+  initialFocus,
+  returnFocus,
 }: DrawerProps) {
   // Consolidated transition state so updates flow through a single setter.
   const [transition, setTransition] = useState({
@@ -78,7 +93,9 @@ export function Drawer({
     return () => clearTimeout(timer);
   }, []);
 
-  useEffect(() => {
+  // A layout effect, so the content mounts and `initialFocus` lands in the same
+  // task as the tap: iOS only raises the keyboard for focus inside that task.
+  useLayoutEffect(() => {
     // eslint-disable-next-line react-doctor/no-adjust-state-on-prop-change, react-doctor/no-derived-state -- the transition state is not derivable from isOpen: it is a timed animation sequence (rAF-delayed slide-in, 300ms slide-out before unmounting)
     return isOpen ? runOpenTransition() : runCloseTransition();
   }, [isOpen, runOpenTransition, runCloseTransition]);
@@ -94,11 +111,17 @@ export function Drawer({
   const backdropRef = useRef<HTMLDivElement>(null);
   const panelRef = useModalLayer<HTMLDivElement>(
     modal && isOpen && showContent,
-    { keepInteractive: [backdropRef] }
+    { keepInteractive: [backdropRef], initialFocus, returnFocus }
   );
 
+  // Focus lands before the slide-in starts. On a panel still below the screen,
+  // iOS scrolls the page down to the field for its keyboard, and the panel then
+  // slides up to somewhere above the visible area. So the panel starts a nudge
+  // below its place, with the field already where it will stay.
+  const closedBottom =
+    modal && isOpen && initialFocus ? 'translate-y-6' : 'translate-y-full';
   const transformClasses = {
-    bottom: animateOpen ? 'translate-y-0' : 'translate-y-full',
+    bottom: animateOpen ? 'translate-y-0' : closedBottom,
     top: animateOpen ? 'translate-y-0' : '-translate-y-full',
     left: animateOpen ? 'translate-x-0' : '-translate-x-full',
     right: animateOpen ? 'translate-x-0' : 'translate-x-full',
@@ -116,7 +139,7 @@ export function Drawer({
       <div
         ref={backdropRef}
         className={cn(
-          'absolute inset-0 transition-opacity duration-300 h-full',
+          'modal-scrim absolute inset-0 transition-opacity duration-300 h-full',
           enableBackgroundBlur && 'backdrop-blur-sm',
           enableBackgroundOverlay &&
             'bg-[color:var(--color-visualization-overlay)]',
@@ -140,7 +163,7 @@ export function Drawer({
         tabIndex={modal ? -1 : undefined}
         inert={(modal && !isOpen) || undefined}
         className={cn(
-          'absolute border transition-transform duration-300 ease-out overflow-hidden',
+          'dialog-frame absolute border transition-transform duration-300 ease-out overflow-hidden',
           anchor === 'bottom' || anchor === 'top'
             ? `${sizeClasses[size]} rounded-t-xl`
             : 'w-80 h-full',

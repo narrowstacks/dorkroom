@@ -1199,10 +1199,11 @@ const MIDTONE_EXPOSURE = exposureFor(PRINT_MIDTONE_DENSITY);
  * black 0. (NegPy scales by `1 - 10^-Dmax`, which leaves paper white at about
  * 0.87; scaling by paper white instead lets highlights reach white on screen.)
  */
+const PAPER_WHITE = 10 ** -PRINT_DMIN;
+const PAPER_BLACK = 10 ** -PRINT_DMAX;
+
 function reflectance(density: number): number {
-  const white = 10 ** -PRINT_DMIN;
-  const black = 10 ** -PRINT_DMAX;
-  return (10 ** -density - black) / (white - black);
+  return (10 ** -density - PAPER_BLACK) / (PAPER_WHITE - PAPER_BLACK);
 }
 
 // Coefficients ---------------------------------------------------------------
@@ -1295,18 +1296,28 @@ export function neutralOffset(sample: Rgb, coeffs: InversionCoefficients): Rgb {
 
 // Reference pixel pass -------------------------------------------------------
 
+/** Print density of one channel's film density: the print curve after levels. */
+function printDensity(
+  d: number,
+  coeffs: InversionCoefficients,
+  c: 0 | 1 | 2
+): number {
+  return printCurve(
+    coeffs.grade * (coeffs.pivot - (stretched(d, coeffs, c) + coeffs.offset[c]))
+  );
+}
+
 /**
  * Invert one linear-light pixel. Returns sRGB-encoded output in 0..1, before
  * dither. The WebGL and Skia shaders mirror this step for step.
  */
 export function invertPixel(linear: Rgb, coeffs: InversionCoefficients): Rgb {
   const d = densityOf(linear, coeffs.base, coeffs.filmType);
-  const print = (c: 0 | 1 | 2) =>
-    printCurve(
-      coeffs.grade *
-        (coeffs.pivot - (stretched(d[c], coeffs, c) + coeffs.offset[c]))
-    );
-  const density: Rgb = [print(0), print(1), print(2)];
+  const density: Rgb = [
+    printDensity(d[0], coeffs, 0),
+    printDensity(d[1], coeffs, 1),
+    printDensity(d[2], coeffs, 2),
+  ];
   // Saturation about the pixel's mean print density above paper white.
   const mean = meanOf(density) - PRINT_DMIN;
   const out = (c: 0 | 1 | 2) => {
@@ -1317,11 +1328,195 @@ export function invertPixel(linear: Rgb, coeffs: InversionCoefficients): Rgb {
   return [out(0), out(1), out(2)];
 }
 
+// Whole-image pass -----------------------------------------------------------
+
 /**
- * Invert a whole RGBA image on the CPU with the reference pass. For tests,
- * golden images, and small previews; the apps use the shaders.
+ * An ordered dither: `size` by `size` offsets, row-major, added to the
+ * sRGB-encoded output (0..1) before it is quantized to 8 bits.
+ */
+export interface DitherMatrix {
+  size: number;
+  offsets: ArrayLike<number>;
+}
+
+/** The 8-bit code value of a saturated print density, with a dither offset. */
+function outputByte(saturated: number, dither: number): number {
+  const srgb = linearToSrgb(Math.max(0, Math.min(1, reflectance(saturated))));
+  return Math.round(Math.max(0, Math.min(1, srgb + dither)) * 255);
+}
+
+/**
+ * Where each output code value starts, as a print density: entry `v - 1` is
+ * the largest density whose code value is at least `v` (-Infinity when none
+ * is, Infinity when every density is). {@link outputByte} only falls as
+ * density rises, so a pixel's code value is the count of entries at or above
+ * its density, and that count is exact because each entry is bisected down to
+ * adjacent doubles with `outputByte` itself.
+ */
+function outputCutoffs(dither: number): Float64Array {
+  const cutoffs = new Float64Array(255);
+  // Densities beyond these print as paper white and maximum black.
+  const lightest = PRINT_DMIN - 1;
+  const darkest = PRINT_DMAX + 1;
+  const top = outputByte(lightest, dither);
+  const bottom = outputByte(darkest, dither);
+  for (let v = 1; v <= 255; v++) {
+    if (top < v) cutoffs[v - 1] = -Infinity;
+    else if (bottom >= v) cutoffs[v - 1] = Infinity;
+    else {
+      let lo = lightest;
+      let hi = darkest;
+      for (;;) {
+        const mid = (lo + hi) / 2;
+        if (mid === lo || mid === hi) break;
+        if (outputByte(mid, dither) >= v) lo = mid;
+        else hi = mid;
+      }
+      cutoffs[v - 1] = lo;
+    }
+  }
+  return cutoffs;
+}
+
+/** Cutoffs depend only on the dither offset, so they are built once each. */
+const cutoffCache = new Map<number, Float64Array>();
+
+function cutoffsFor(dither: number): Float64Array {
+  let cutoffs = cutoffCache.get(dither);
+  if (!cutoffs) {
+    cutoffs = outputCutoffs(dither);
+    cutoffCache.set(dither, cutoffs);
+  }
+  return cutoffs;
+}
+
+/** {@link outputByte} by binary search over {@link outputCutoffs}. */
+function codeValue(saturated: number, cutoffs: Float64Array): number {
+  let lo = 0;
+  let hi = 255;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (saturated <= cutoffs[mid - 1]) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo;
+}
+
+/** Print density of every 8-bit code value of one channel of a C-41 negative. */
+function printTable(coeffs: InversionCoefficients, c: 0 | 1 | 2): Float64Array {
+  const table = new Float64Array(256);
+  for (let byte = 0; byte < 256; byte++) {
+    const d = -Math.log10(
+      Math.max(SRGB_TO_LINEAR_LUT[byte] / coeffs.base[c], MIN_TRANSMITTANCE)
+    );
+    table[byte] = printDensity(d, coeffs, c);
+  }
+  return table;
+}
+
+/**
+ * Invert a whole RGBA image into `out`, byte for byte what {@link invertPixel}
+ * gives each pixel (plus `dither`, then quantized), but about ten times faster
+ * for C-41. A C-41 channel's print density depends on that channel's 8-bit
+ * value alone, so it comes from a 256-entry table per channel; the output code
+ * value comes from {@link outputCutoffs} instead of two powers per channel.
+ * B&W density depends on all three channels, so it is still computed per
+ * pixel, once rather than once per channel.
+ *
+ * `out` may be the source's own buffer: each pixel is read before it is
+ * written.
+ */
+export function invertImageInto(
+  image: RgbaImage,
+  coeffs: InversionCoefficients,
+  out: Uint8ClampedArray,
+  dither?: DitherMatrix
+): void {
+  const { width, height, data } = image;
+  const size = dither?.size ?? 1;
+  const cutoffs: Float64Array[] = [];
+  for (let k = 0; k < size * size; k++) {
+    cutoffs.push(cutoffsFor(dither ? dither.offsets[k] : 0));
+  }
+  const saturation = coeffs.saturation;
+  const byteOf = (v: number) => Math.max(0, Math.min(255, Math.round(v)));
+
+  const c41 = coeffs.filmType !== 'bw';
+  const tables = c41
+    ? [printTable(coeffs, 0), printTable(coeffs, 1), printTable(coeffs, 2)]
+    : [];
+  // B&W channels usually share their levels, so one print curve serves all.
+  const sameChannels =
+    !c41 &&
+    [1, 2].every(
+      (c) =>
+        coeffs.densityLow[c] === coeffs.densityLow[0] &&
+        coeffs.densityHigh[c] === coeffs.densityHigh[0] &&
+        coeffs.offset[c] === coeffs.offset[0]
+    );
+  const baseLuma = coeffs.base[1];
+
+  for (let row = 0; row < height; row++) {
+    const ditherRow = (row % size) * size;
+    for (let column = 0; column < width; column++) {
+      const i = (row * width + column) * 4;
+      const r = byteOf(data[i]);
+      const g = byteOf(data[i + 1]);
+      const b = byteOf(data[i + 2]);
+      let p0: number;
+      let p1: number;
+      let p2: number;
+      if (c41) {
+        p0 = tables[0][r];
+        p1 = tables[1][g];
+        p2 = tables[2][b];
+      } else {
+        const y =
+          LUMA[0] * SRGB_TO_LINEAR_LUT[r] +
+          LUMA[1] * SRGB_TO_LINEAR_LUT[g] +
+          LUMA[2] * SRGB_TO_LINEAR_LUT[b];
+        const d = -Math.log10(Math.max(y / baseLuma, MIN_TRANSMITTANCE));
+        p0 = printDensity(d, coeffs, 0);
+        p1 = sameChannels ? p0 : printDensity(d, coeffs, 1);
+        p2 = sameChannels ? p0 : printDensity(d, coeffs, 2);
+      }
+      const mean = (p0 + p1 + p2) / 3 - PRINT_DMIN;
+      const at = cutoffs[ditherRow + (column % size)];
+      out[i] = codeValue(
+        PRINT_DMIN + mean + saturation * (p0 - PRINT_DMIN - mean),
+        at
+      );
+      out[i + 1] = codeValue(
+        PRINT_DMIN + mean + saturation * (p1 - PRINT_DMIN - mean),
+        at
+      );
+      out[i + 2] = codeValue(
+        PRINT_DMIN + mean + saturation * (p2 - PRINT_DMIN - mean),
+        at
+      );
+      out[i + 3] = 255;
+    }
+  }
+}
+
+/**
+ * Invert a whole RGBA image on the CPU. For tests, golden images, the CPU
+ * fallback and small previews; the apps otherwise use the shaders.
  */
 export function invertImage(
+  image: RgbaImage,
+  coeffs: InversionCoefficients
+): Uint8ClampedArray {
+  const out = new Uint8ClampedArray(image.width * image.height * 4);
+  invertImageInto(image, coeffs, out);
+  return out;
+}
+
+/**
+ * {@link invertImage} the slow way, {@link invertPixel} per pixel. The
+ * reference the fast pass is tested against.
+ */
+export function invertImageReference(
   image: RgbaImage,
   coeffs: InversionCoefficients
 ): Uint8ClampedArray {

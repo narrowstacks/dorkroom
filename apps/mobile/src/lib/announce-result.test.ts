@@ -1,103 +1,25 @@
+import { parseDilution } from '@dorkroom/logic';
 import { describe, expect, it } from 'vitest';
 import {
   borderAnnouncement,
   cameraExposureAnnouncement,
+  comparisonAnnouncement,
   exposureAnnouncement,
+  homeAnswerAnnouncement,
   lensAnnouncement,
   matAnnouncement,
-  normalizeAnnouncement,
+  mixAnnouncement,
   reciprocityAnnouncement,
   resizeAnnouncement,
-  resolveAnnouncement,
-  speakExposureTime,
   speakFocalLength,
   speakLength,
+  timerAnnouncement,
 } from './announce-result';
-
-describe('normalizeAnnouncement', () => {
-  it('treats empty, blank and missing text as nothing to say', () => {
-    expect(normalizeAnnouncement(null)).toBeNull();
-    expect(normalizeAnnouncement(undefined)).toBeNull();
-    expect(normalizeAnnouncement('')).toBeNull();
-    expect(normalizeAnnouncement('   ')).toBeNull();
-  });
-
-  it('trims real text', () => {
-    expect(normalizeAnnouncement('  New time 5 seconds ')).toBe(
-      'New time 5 seconds'
-    );
-  });
-});
-
-describe('resolveAnnouncement', () => {
-  it('speaks a changed result and remembers it', () => {
-    expect(resolveAnnouncement('a', 'b')).toEqual({
-      speak: 'b',
-      settled: 'b',
-    });
-  });
-
-  it('stays silent when the text did not change', () => {
-    expect(resolveAnnouncement('a', 'a')).toEqual({
-      speak: null,
-      settled: 'a',
-    });
-  });
-
-  it('stays silent for invalid input and remembers the gap', () => {
-    expect(resolveAnnouncement('a', null)).toEqual({
-      speak: null,
-      settled: null,
-    });
-    expect(resolveAnnouncement('a', '')).toEqual({
-      speak: null,
-      settled: null,
-    });
-  });
-
-  it('announces again when a result returns after an invalid state', () => {
-    const gap = resolveAnnouncement('a', null);
-    expect(resolveAnnouncement(gap.settled, 'a').speak).toBe('a');
-  });
-
-  it('speaks the first valid result after starting invalid', () => {
-    expect(resolveAnnouncement(null, 'a').speak).toBe('a');
-  });
-});
-
-describe('speakExposureTime', () => {
-  it('spells out seconds and minutes', () => {
-    expect(speakExposureTime('14.2s')).toBe('14.2 seconds');
-    expect(speakExposureTime('1s')).toBe('1 second');
-    expect(speakExposureTime('2m 5s')).toBe('2 minutes 5 seconds');
-    expect(speakExposureTime('1m')).toBe('1 minute');
-    expect(speakExposureTime('1m 30.5s')).toBe('1 minute 30.5 seconds');
-  });
-});
 
 describe('speakFocalLength', () => {
   it('spells out millimeters', () => {
     expect(speakFocalLength('75mm')).toBe('75 millimeters');
     expect(speakFocalLength('12.5mm')).toBe('12.5 millimeters');
-  });
-});
-
-describe('resolveAnnouncement focus', () => {
-  it('is silent while unfocused and re-baselines to the current text', () => {
-    expect(resolveAnnouncement('a', 'b', false)).toEqual({
-      speak: null,
-      settled: 'b',
-    });
-  });
-
-  it('does not replay a change made while hidden once focus returns', () => {
-    const hidden = resolveAnnouncement('a', 'b', false);
-    expect(resolveAnnouncement(hidden.settled, 'b', true).speak).toBeNull();
-  });
-
-  it('speaks a change made after focus returns', () => {
-    const hidden = resolveAnnouncement('a', 'b', false);
-    expect(resolveAnnouncement(hidden.settled, 'c', true).speak).toBe('c');
   });
 });
 
@@ -125,6 +47,10 @@ describe('speakLength', () => {
   it('reads centimeters', () => {
     expect(speakLength('17.8cm')).toBe('17.8 centimeters');
     expect(speakLength('1cm')).toBe('1 centimeter');
+  });
+
+  it('reads a negative length', () => {
+    expect(speakLength('-0.5"')).toBe('minus 0.5 inches');
   });
 
   it('leaves anything else alone', () => {
@@ -171,15 +97,92 @@ describe('phrases', () => {
   });
 
   it('camera exposure', () => {
-    expect(cameraExposureAnnouncement(12)).toBe('Exposure value 12');
+    expect(cameraExposureAnnouncement(12, 'f/8 · 1/60 · ISO 100')).toBe(
+      'Exposure value 12, f/8, 1/60, ISO 100'
+    );
+  });
+
+  it('camera exposure comparison', () => {
+    expect(comparisonAnnouncement(-2, 'B is darker than A')).toBe(
+      '2 stops difference, B is darker than A'
+    );
+    expect(comparisonAnnouncement(1, 'A is darker than B')).toBe(
+      '1 stop difference, A is darker than B'
+    );
+    expect(comparisonAnnouncement(0, 'Same exposure')).toBe('Same exposure');
+    expect(comparisonAnnouncement(Number.NaN, 'Same exposure')).toBeNull();
   });
 
   it('border', () => {
-    expect(borderAnnouncement('7"', '9"', '8×10')).toBe(
-      'Border layout, image 7 inches by 9 inches on 8 by 10 paper'
+    const result = {
+      printWidth: 7,
+      printHeight: 9,
+      leftBladeReading: 7.5,
+      rightBladeReading: 7.5,
+      topBladeReading: 9.5,
+      bottomBladeReading: 9.5,
+    };
+    const inches = (n: number) => `${n}"`;
+    expect(borderAnnouncement(result, inches, '8×10')).toBe(
+      'Image 7 inches by 9 inches on 8 by 10 paper. Blades left 7.5 inches, right 7.5 inches, top 9.5 inches, bottom 9.5 inches'
     );
-    expect(borderAnnouncement('17.8cm', '22.9cm', '8×10')).toBe(
-      'Border layout, image 17.8 centimeters by 22.9 centimeters on 8 by 10 paper'
+    expect(borderAnnouncement(result, (n) => `${n}cm`, '8×10')).toMatch(
+      /^Image 7 centimeters by 9 centimeters on 8 by 10 paper/
     );
+    expect(
+      borderAnnouncement({ ...result, printWidth: 0 }, inches, '8×10')
+    ).toBeNull();
+  });
+
+  it('volume mixer', () => {
+    const dilution = parseDilution('1+4');
+    expect(mixAnnouncement(500, dilution, 'ml')).toMatch(
+      /^Developer 100(\.0)? milliliters, water 400(\.0)? milliliters$/
+    );
+    expect(mixAnnouncement(500, dilution, 'floz')).toMatch(
+      /^Developer 3\.4\d? fluid ounces, water 13\.5\d? fluid ounces$/
+    );
+    expect(mixAnnouncement(0, dilution, 'ml')).toBeNull();
+    expect(mixAnnouncement(500, null, 'ml')).toBeNull();
+  });
+
+  it('home answer', () => {
+    expect(
+      homeAnswerAnnouncement({
+        title: 'HP5 in DD-X',
+        figure: { value: '9:00', unit: 'min', caption: 'at 20 degrees' },
+      })
+    ).toBe('HP5 in DD-X, 9:00 min, at 20 degrees');
+    expect(
+      homeAnswerAnnouncement({
+        title: 'No recipe',
+        notice: 'Nothing at EI 800.',
+        figure: null,
+      })
+    ).toBe('Nothing at EI 800. No recipe');
+  });
+});
+
+describe('timerAnnouncement', () => {
+  const running = { status: 'running', stageName: 'Developer' } as const;
+
+  it('speaks the stage and when to agitate', () => {
+    expect(timerAnnouncement({ ...running, agitating: true })).toBe(
+      'Developer, agitate now'
+    );
+    expect(timerAnnouncement({ ...running, agitating: false })).toBe(
+      'Developer, no agitation now'
+    );
+    expect(timerAnnouncement({ ...running, agitating: null })).toBe(
+      'Developer'
+    );
+  });
+
+  it('speaks the end, and nothing while idle or paused', () => {
+    const at = (status: 'idle' | 'paused' | 'completed') =>
+      timerAnnouncement({ status, stageName: 'Developer', agitating: true });
+    expect(at('completed')).toBe('Process complete');
+    expect(at('idle')).toBeNull();
+    expect(at('paused')).toBeNull();
   });
 });

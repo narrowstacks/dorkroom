@@ -109,6 +109,7 @@ const FONT_ITALIC_URL =
   'https://fonts.gstatic.com/s/montserrat/v31/JTUFjIg1_i6t8kCHKm459Wx7xQYXK0vOoz6jq6R9aX8.ttf';
 
 interface FilmInfo {
+  slug: string;
   brand: string;
   name: string;
   iso_speed?: number;
@@ -221,12 +222,21 @@ export function clearFontCache(): void {
   fontCache.clear();
 }
 
+/**
+ * The upstream `slug` filter also matches aliases, in no set order, so the film
+ * whose own slug it is comes first. Between films that only have it as an alias,
+ * the one whose own slug sorts first wins, as in `buildFilmSlugIndex`.
+ */
 async function lookupFilm(slug: string): Promise<FilmInfo | null> {
-  const data = await fetchCatalogue<{ data: FilmInfo[] }>('films', {
-    slug,
-    limit: '1',
-  });
-  return data?.data?.[0] ?? null;
+  const data = await fetchCatalogue<{ data: FilmInfo[] }>('films', { slug });
+  const films = data?.data ?? [];
+  return (
+    films.find((film) => film.slug === slug) ??
+    films.reduce<FilmInfo | null>(
+      (first, film) => (first && first.slug < film.slug ? first : film),
+      null
+    )
+  );
 }
 
 async function lookupDeveloper(slug: string): Promise<DeveloperInfo | null> {

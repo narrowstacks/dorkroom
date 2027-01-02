@@ -1,70 +1,22 @@
-/**
- * Pure decision logic and phrasing for announcing calculator results to
- * VoiceOver. The hook in `hooks/use-announce-result.ts` is a thin wrapper
- * around these, so the debounce and dedupe rules can be unit-tested without
- * React Native.
- */
-
-/** Quiet period before a changed result is spoken, so typing a number does not spam. */
-export const ANNOUNCE_DEBOUNCE_MS = 700;
-
-/**
- * Window after a screen mounts in which result changes are restored state
- * (persisted inputs hydrate in an effect after the first render), not edits.
- * Too short for a person to have changed an input.
- */
-export const ANNOUNCE_SETTLE_MS = 400;
-
-/** Trims a candidate phrase; empty or missing text means "nothing to say". */
-export function normalizeAnnouncement(
-  text: string | null | undefined
-): string | null {
-  const trimmed = text?.trim();
-  return trimmed ? trimmed : null;
-}
-
-export interface AnnounceDecision {
-  /** The phrase to speak now, or null to stay silent. */
-  speak: string | null;
-  /** The value to remember as "last settled", for the next decision. */
-  settled: string | null;
-}
+import {
+  type BorderCalculation,
+  calculateVolumes,
+  type DilutionParsed,
+  formatVolume,
+  type HomeAnswer,
+  type VolumeUnit,
+} from '@dorkroom/logic';
+import type { TimerStatus } from '@/lib/timer/types';
+import { spokenDuration } from './spoken-time';
 
 /**
- * Decides what to do once the debounce has elapsed. Speaks only when the
- * settled text is real and differs from what was last settled. An invalid
- * state (null) is remembered, so recovering to the same result as before the
- * invalid state is announced again: the user lost it and should hear it return.
- *
- * While the screen is not focused (tabs stay mounted behind the visible one)
- * nothing is spoken and the current text becomes the baseline, so a change
- * made elsewhere, such as flipping units in Settings, is not announced on top
- * of the visible screen and not replayed when the user comes back.
+ * What the screen reader says when a calculator's result changes. When it is
+ * said is decided in `result-announcer.ts`. Each returns null while there is no
+ * valid result.
  */
-export function resolveAnnouncement(
-  lastSettled: string | null,
-  next: string | null | undefined,
-  focused = true
-): AnnounceDecision {
-  const settled = normalizeAnnouncement(next);
-  if (!focused || settled === null || settled === lastSettled) {
-    return { speak: null, settled };
-  }
-  return { speak: settled, settled };
-}
 
 const plural = (n: string, unit: string) =>
   `${n} ${unit}${Number(n) === 1 ? '' : 's'}`;
-
-/**
- * Turns a formatted exposure time ("14.2s", "2m 5s", "1m") into words that
- * VoiceOver reads cleanly ("14.2 seconds", "2 minutes 5 seconds").
- */
-export function speakExposureTime(formatted: string): string {
-  return formatted
-    .replace(/(\d+(?:\.\d+)?)m\b/g, (_, n: string) => plural(n, 'minute'))
-    .replace(/(\d+(?:\.\d+)?)s\b/g, (_, n: string) => plural(n, 'second'));
-}
 
 /** "75mm" becomes "75 millimeters". */
 export function speakFocalLength(formatted: string): string {
@@ -81,14 +33,14 @@ export function exposureAnnouncement(
   format: (seconds: number) => string
 ): string | null {
   if (!isFiniteNumber(seconds)) return null;
-  return `New time ${speakExposureTime(format(seconds))}`;
+  return `New time ${spokenDuration(format(seconds))}`;
 }
 
 /** Resize: the hook's newTime is a one-decimal seconds string, or empty. */
 export function resizeAnnouncement(newTimeSeconds: string): string | null {
   const seconds = Number.parseFloat(newTimeSeconds);
   if (!Number.isFinite(seconds)) return null;
-  return `New time ${speakExposureTime(`${seconds}s`)}`;
+  return `New time ${spokenDuration(`${seconds}s`)}`;
 }
 
 /** Reciprocity: "Adjusted exposure 2 minutes 5 seconds". Null unless finite. */
@@ -97,7 +49,7 @@ export function reciprocityAnnouncement(
   format: (seconds: number) => string
 ): string | null {
   if (!isFiniteNumber(seconds)) return null;
-  return `Adjusted exposure ${speakExposureTime(format(seconds))}`;
+  return `Adjusted exposure ${spokenDuration(format(seconds))}`;
 }
 
 /** Lens: "Equivalent focal length 75 millimeters on Full frame". Null unless finite. */
@@ -138,6 +90,8 @@ const MEASURE =
  * unchanged.
  */
 export function speakLength(formatted: string): string {
+  if (formatted.startsWith('-'))
+    return `minus ${speakLength(formatted.slice(1))}`;
   const match = MEASURE.exec(formatted.trim());
   if (!match) return formatted;
   const [, whole, mixedNumer, mixedDenom, bareNumer, bareDenom, unit] = match;
@@ -167,19 +121,106 @@ export function matAnnouncement(
   return `Window opening ${speakLength(formattedWidth)} by ${speakLength(formattedHeight)}`;
 }
 
+type BorderResult = Pick<
+  BorderCalculation,
+  | 'printWidth'
+  | 'printHeight'
+  | 'leftBladeReading'
+  | 'rightBladeReading'
+  | 'topBladeReading'
+  | 'bottomBladeReading'
+>;
+
 /**
- * Border: "Border layout, image 7 inches by 9 inches on 8 by 10 paper". Takes
- * the displayed lengths (`7"`, `17.8cm`) and the paper's trade size (`8×10`).
+ * Border: "Image 7 inches by 9 inches on 8 by 10 paper. Blades left 7.5 inches,
+ * ...". The blade readings are what gets set on the easel, and the only part an
+ * offset changes. `format` gives the displayed length (`7"`, `17.8cm`) and
+ * `paperLabel` is the paper's trade size (`8×10`).
  */
 export function borderAnnouncement(
-  printWidth: string,
-  printHeight: string,
+  result: BorderResult,
+  format: (inches: number) => string,
   paperLabel: string
-): string {
-  return `Border layout, image ${speakLength(printWidth)} by ${speakLength(printHeight)} on ${paperLabel.replace('×', ' by ')} paper`;
+): string | null {
+  if (!(result.printWidth > 0 && result.printHeight > 0)) return null;
+  const say = (inches: number) => speakLength(format(inches));
+  return [
+    `Image ${say(result.printWidth)} by ${say(result.printHeight)} on ${paperLabel.replace('×', ' by ')} paper`,
+    `Blades left ${say(result.leftBladeReading)}, right ${say(result.rightBladeReading)}, top ${say(result.topBladeReading)}, bottom ${say(result.bottomBladeReading)}`,
+  ].join('. ');
 }
 
-/** Camera exposure: "Exposure value 12". */
-export function cameraExposureAnnouncement(ev: number | string): string {
-  return `Exposure value ${ev}`;
+/**
+ * Camera exposure: "Exposure value 12, f/8, 1/60, ISO 100". The settings are
+ * part of the answer: a lighting preset solves one of them.
+ */
+export function cameraExposureAnnouncement(
+  ev: number | string,
+  settings: string
+): string {
+  return `Exposure value ${ev}, ${settings.replaceAll(' · ', ', ')}`;
+}
+
+/** Camera exposure, A against B: "2 stops difference, A is darker than B". */
+export function comparisonAnnouncement(
+  stopsDifference: number,
+  description: string
+): string | null {
+  if (!Number.isFinite(stopsDifference)) return null;
+  if (stopsDifference === 0) return description;
+  return `${plural(String(Math.abs(stopsDifference)), 'stop')} difference, ${description}`;
+}
+
+const VOLUME_WORDS = new Map<VolumeUnit, string>([
+  ['ml', 'milliliters'],
+  ['floz', 'fluid ounces'],
+]);
+
+/** Volume mixer: "Developer 5.8 milliliters, water 284.2 milliliters". */
+export function mixAnnouncement(
+  totalMl: number,
+  dilution: DilutionParsed | null,
+  unit: VolumeUnit
+): string | null {
+  if (!dilution || !Number.isFinite(totalMl) || totalMl <= 0) return null;
+  const { concentrate, water } = calculateVolumes(totalMl, dilution);
+  const say = (ml: number) =>
+    `${formatVolume(ml, unit, { includeUnit: false })} ${VOLUME_WORDS.get(unit) ?? unit}`;
+  return `Developer ${say(concentrate)}, water ${say(water)}`;
+}
+
+/** Home search: the answer card's notice, title and figure. */
+export function homeAnswerAnnouncement(
+  answer: Pick<HomeAnswer, 'notice' | 'title' | 'figure'>
+): string {
+  const { notice, title, figure } = answer;
+  const value = figure
+    ? [figure.value, figure.unit].filter(Boolean).join(' ')
+    : null;
+  const answerText = [title, value, figure?.caption].filter(Boolean).join(', ');
+  // A notice is one or more whole sentences.
+  return notice ? `${notice} ${answerText}` : answerText;
+}
+
+interface TimerMoment {
+  status: TimerStatus;
+  /** Null when there are no stages. */
+  stageName: string | null;
+  /** Null when the stage has no agitation schedule. */
+  agitating: boolean | null;
+}
+
+/**
+ * Process timer: speaks the moments, never the countdown. Each phrase stays the
+ * same for as long as its moment lasts, so the ticks between are silent.
+ */
+export function timerAnnouncement({
+  status,
+  stageName,
+  agitating,
+}: TimerMoment): string | null {
+  if (status === 'completed') return 'Process complete';
+  if (status !== 'running' || stageName === null) return null;
+  if (agitating === null) return stageName;
+  return `${stageName}, ${agitating ? 'agitate now' : 'no agitation now'}`;
 }

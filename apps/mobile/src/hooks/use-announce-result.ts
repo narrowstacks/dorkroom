@@ -1,52 +1,39 @@
 import { useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
-import {
-  ANNOUNCE_DEBOUNCE_MS,
-  ANNOUNCE_SETTLE_MS,
-  normalizeAnnouncement,
-  resolveAnnouncement,
-} from '@/lib/announce-result';
+import { createResultAnnouncer } from '@/lib/result-announcer';
+
+interface AnnounceResultOptions {
+  /** See `ResultReport.changeKey`. */
+  changeKey?: string;
+  /** Quiet period before speaking. Read once, on mount. */
+  delayMs?: number;
+}
+
+// Announced the same way on iOS and Android. An `accessibilityLiveRegion` on
+// the result would be native to Android, but it speaks on every change, with no
+// debounce, no first-render baseline and no way to hold back an invalid result.
+// Never put one on a result that uses this hook: TalkBack would read it twice.
+// `queue` (iOS only) waits for VoiceOver to finish the control that was changed.
+const speak = (phrase: string) =>
+  AccessibilityInfo.announceForAccessibilityWithOptions(phrase, {
+    queue: true,
+  });
 
 /**
- * Tells VoiceOver about a calculator result once it settles. Debounced so
- * typing a number is announced once, not per keystroke; the first render only
- * records a baseline (opening a screen is not a change); and the same text is
- * never spoken twice in a row. Pass null or an empty string while the inputs
- * are invalid and nothing is spoken.
- *
- * Persisted calculators restore saved inputs in an effect after the first
- * render, so changes within ANNOUNCE_SETTLE_MS of mounting re-baseline
- * silently: opening a screen with saved values is not a change either.
- *
- * Tabs stay mounted once visited, so a hidden screen whose text changes (a
- * unit flipped in Settings) stays silent and re-baselines instead of talking
- * over the visible screen.
+ * Tells VoiceOver or TalkBack about a calculator result once it settles. Pass
+ * null while the inputs are invalid and nothing is spoken. The rules (debounce,
+ * silent on open and on hidden screens) are in `createResultAnnouncer`.
  */
 export function useAnnounceResult(
-  text: string | null | undefined,
-  delayMs = ANNOUNCE_DEBOUNCE_MS
+  text: string | null,
+  { changeKey, delayMs }: AnnounceResultOptions = {}
 ): void {
   const focused = useIsFocused();
-  // Mutable holder, created once from the first render's text (the baseline).
-  const [memory] = useState(() => ({
-    settled: normalizeAnnouncement(text),
-    mountedAt: Date.now(),
-  }));
-
+  const [announcer] = useState(() => createResultAnnouncer(speak, delayMs));
+  // Before the report below, so the first report is always the baseline.
+  useEffect(() => announcer.start(), [announcer]);
   useEffect(() => {
-    const settling = Date.now() - memory.mountedAt < ANNOUNCE_SETTLE_MS;
-    if (!focused || settling) {
-      memory.settled = resolveAnnouncement(memory.settled, text, false).settled;
-      return;
-    }
-    const handle = setTimeout(() => {
-      const decision = resolveAnnouncement(memory.settled, text, true);
-      memory.settled = decision.settled;
-      if (decision.speak) {
-        AccessibilityInfo.announceForAccessibility(decision.speak);
-      }
-    }, delayMs);
-    return () => clearTimeout(handle);
-  }, [focused, memory, text, delayMs]);
+    announcer.report({ text, changeKey, focused });
+  }, [announcer, text, changeKey, focused]);
 }

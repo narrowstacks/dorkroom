@@ -52,6 +52,34 @@ describe('SearchableSelect ARIA wiring', () => {
     expect(input).toHaveAttribute('aria-activedescendant', options[1].id);
   });
 
+  it.each(['{Enter}', '{Tab}'])(
+    'marks the first match while typing, and %s takes it (#699)',
+    async (key) => {
+      const user = userEvent.setup();
+      const { input, onValueChange } = setup('');
+      await user.click(input);
+      await user.keyboard('ga');
+      expect(input).toHaveAttribute(
+        'aria-activedescendant',
+        screen.getByRole('option').id
+      );
+      await user.keyboard(key);
+      expect(onValueChange).toHaveBeenCalledExactlyOnceWith('c');
+      expect(screen.queryByRole('listbox')).toBeNull();
+    }
+  );
+
+  it('Tab chooses nothing without typing, or with no match', async () => {
+    const user = userEvent.setup();
+    const { input, onValueChange } = setup('b');
+    await user.click(input);
+    await user.tab();
+    await user.click(input);
+    await user.keyboard('zzz');
+    await user.tab();
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
   it('moves aria-activedescendant with the arrow keys and wraps', async () => {
     const user = userEvent.setup();
     const { input } = setup('b');

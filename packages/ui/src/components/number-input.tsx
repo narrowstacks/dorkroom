@@ -5,6 +5,8 @@ import { colorMixOr } from '../lib/color';
 import { cssVars } from '../lib/dom';
 
 interface NumberInputProps {
+  /** Lets a `<label htmlFor>` point at the input. */
+  id?: string;
   value: string;
   onChangeText: (value: string) => void;
   placeholder?: string;
@@ -20,6 +22,7 @@ interface NumberInputProps {
 }
 
 export function NumberInput({
+  id,
   value,
   onChangeText,
   placeholder,
@@ -35,6 +38,7 @@ export function NumberInput({
 
   return (
     <input
+      id={id}
       type="number"
       aria-label={inputTitle ?? placeholder ?? 'Number input'}
       value={value}
@@ -45,6 +49,7 @@ export function NumberInput({
       min={min}
       max={max}
       className={cn(
+        'number-input',
         'w-20 rounded-lg border px-3 py-2 focus-visible:outline-none',
         className
       )}
