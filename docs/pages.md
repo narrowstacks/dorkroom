@@ -383,9 +383,12 @@ writer and the hand-off to the inverter.
 - Connect over WebUSB (Chrome or Edge on a computer). Without WebUSB the page
   names the browsers to use and still offers the demo. A closed picker, a
   scanner held by another program, an unplugged scanner and a failed
-  calibration each get their own message.
+  calibration each get their own message. Any failed scan closes the connection,
+  because the carriage may have stopped part way.
 - Resolutions named by use, with pixel size, file size and largest sharp print
   for a 36 x 24 mm frame
+- "Remove dust and scratches" (off by default) asks a real scanner for a second,
+  infrared pass; the result says how much was repaired or why it was skipped
 - Progress by phase, and Cancel. The scanner always finishes sending its
   carriage home, which the page explains while it waits.
 - Result: rotate, "Invert this negative", "Save 16-bit TIFF" (uncompressed,

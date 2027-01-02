@@ -51,7 +51,7 @@ function fakeScanner() {
       name: 'Plustek OpticFilm 8200i',
       vendorId: 0x07_b3,
       productId: 0x13_0d,
-      resolutions: [600, 900, 1800, 3600],
+      resolutions: [600, 900, 1200, 1800, 3600],
     },
     scan: (request) =>
       new Promise((resolve, reject) => {
@@ -255,9 +255,46 @@ describe('ScanPage', () => {
       await screen.findByRole('button', { name: 'Connect scanner' })
     ).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent(
-      /unplugged or switched off/
+      /switch the scanner off and on, then connect again/
     );
     expect(close).toHaveBeenCalled();
+  });
+
+  it('closes the connection after a failed calibration too', async () => {
+    const { scans, close } = await startScan();
+    scans[0].fail(new ScannerFault('calibration', 'dark'));
+    await screen.findByRole('button', { name: 'Connect scanner' });
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      /nothing covers the light, switch the scanner off and on/
+    );
+    expect(close).toHaveBeenCalled();
+  });
+
+  it('removes dust only when asked, and says what it did', async () => {
+    const fake = fakeScanner();
+    await openPage({ connect: async () => fake.scanner });
+    press('Connect scanner');
+    const dust = await screen.findByRole('switch', {
+      name: 'Remove dust and scratches',
+    });
+    expect(dust).toHaveAttribute('aria-checked', 'false');
+    press('Scan');
+    expect(fake.scans[0].request.cleanDust).toBe(false);
+    fake.scans[0].finish(filmScan(600));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Scan another' })
+    );
+
+    fireEvent.click(screen.getByRole('switch'));
+    press('Scan');
+    const { request, finish } = fake.scans[1];
+    expect(request.cleanDust).toBe(true);
+    act(() => request.onProgress?.({ phase: 'infrared', fraction: 0.5 }));
+    expect(screen.getByText('Scanning again for dust')).toBeInTheDocument();
+    finish({ ...filmScan(600), dust: { repaired: 0.0123, skipped: false } });
+    expect(
+      await screen.findByText('Dust removal repaired 1.2% of the picture.')
+    ).toBeInTheDocument();
   });
 
   it('labels the demo as a recording and credits it', async () => {

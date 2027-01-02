@@ -2,7 +2,7 @@ import { getRouteAccent, getRouteIcon, LiveStatusAlert } from '@dorkroom/ui';
 import { CalculatorCard, CalculatorLayout } from '@dorkroom/ui/calculator';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { ConnectPanel } from './connect-panel';
-import { ResolutionCard, ScannerCard } from './ready-cards';
+import { DustCard, ResolutionCard, ScannerCard } from './ready-cards';
 import { ResultPanel } from './result-panel';
 import { PROBLEM_MESSAGES } from './scan-copy';
 import { BeforeYouConnect, ScanInfo } from './scan-info';
@@ -72,6 +72,12 @@ export default function ScanPage({
               disabled={job !== null}
               onChange={session.setDpi}
             />
+            {open.source === 'usb' && !job && (
+              <DustCard
+                value={state.cleanDust}
+                onChange={session.setCleanDust}
+              />
+            )}
             <ScannerCard
               name={open.scanner.model.name}
               isDemo={open.source === 'demo'}

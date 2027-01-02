@@ -12,7 +12,8 @@ import {
 export type ScannerSource = 'usb' | 'demo';
 
 /** Why the last step did not work, for the page to word. */
-export type ScanProblem = ScannerFailure | 'picker-closed' | 'failed';
+export type ScanProblem =
+  ScannerFailure | 'picker-closed' | 'rotate' | 'failed';
 
 export interface OpenScanner {
   scanner: FilmScanner;
@@ -37,6 +38,8 @@ export interface ScanSessionState {
   open: OpenScanner | null;
   /** Chosen resolution; one the open scanner offers. */
   dpi: number;
+  /** Ask a real scanner for the infrared pass that finds dust. */
+  cleanDust: boolean;
   job: ScanJob | null;
   /** The one full scan kept in memory. */
   result: ScanResult | null;
@@ -55,6 +58,7 @@ const INITIAL_STATE: ScanSessionState = {
   connecting: null,
   open: null,
   dpi: PREFERRED_DPI,
+  cleanDust: false,
   job: null,
   result: null,
   rotating: false,
@@ -138,10 +142,12 @@ export function createScanSession({ connect, demo }: ScanSessionDeps) {
 
     setDpi: (dpi: number) => set({ dpi }),
 
+    setCleanDust: (cleanDust: boolean) => set({ cleanDust }),
+
     async scan() {
       if (!state.open || state.job) return;
       const { scanner, source } = state.open;
-      const { dpi } = state;
+      const { dpi, cleanDust } = state;
       const controller = new AbortController();
       abort = controller;
       // The last scan goes before the next one starts: each can be 100 MB.
@@ -157,6 +163,8 @@ export function createScanSession({ connect, demo }: ScanSessionDeps) {
       try {
         const image = await scanner.scan({
           dpi,
+          // The demo's recording has no infrared pass to replay.
+          cleanDust: source === 'usb' && cleanDust,
           signal: controller.signal,
           onProgress: (progress) => {
             if (state.job) set({ job: { ...state.job, progress } });
@@ -180,9 +188,9 @@ export function createScanSession({ connect, demo }: ScanSessionDeps) {
         }
         const problem = cause instanceof ScannerFault ? cause.reason : 'failed';
         set({ job: null, problem });
-        // After anything but a failed calibration the scanner's state is
-        // unknown, so the next scan starts from a fresh connection.
-        if (problem !== 'calibration') await closeScanner();
+        // The carriage may have stopped part way, so the next scan starts from
+        // a scanner that was switched off and on and connected again.
+        await closeScanner();
       } finally {
         abort = null;
         window.removeEventListener('beforeunload', confirmLeaving);
@@ -214,7 +222,7 @@ export function createScanSession({ connect, demo }: ScanSessionDeps) {
           });
         }
       } catch {
-        set({ problem: 'failed' });
+        set({ problem: 'rotate' });
       } finally {
         set({ rotating: false });
       }

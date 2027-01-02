@@ -1,4 +1,4 @@
-import { cn } from '@dorkroom/ui';
+import { cn, ToggleSwitch } from '@dorkroom/ui';
 import { CalculatorCard } from '@dorkroom/ui/calculator';
 import { Unplug } from 'lucide-react';
 import { ActionButton } from '../negative-inverter/controls';
@@ -78,6 +78,28 @@ export function ResolutionCard({
           );
         })}
       </fieldset>
+    </CalculatorCard>
+  );
+}
+
+interface DustCardProps {
+  value: boolean;
+  onChange: (value: boolean) => void;
+}
+
+/** The infrared pass, for film it can see through. */
+export function DustCard({ value, onChange }: DustCardProps) {
+  return (
+    <CalculatorCard title="Dust">
+      <ToggleSwitch
+        label="Remove dust and scratches"
+        value={value}
+        onValueChange={onChange}
+      />
+      <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
+        Takes a second pass in infrared light. Works on colour film, not on
+        black and white silver film or Kodachrome.
+      </p>
     </CalculatorCard>
   );
 }

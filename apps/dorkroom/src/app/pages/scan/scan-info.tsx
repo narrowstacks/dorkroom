@@ -58,7 +58,7 @@ const NOTES = [
   },
   {
     title: 'What you get',
-    text: 'Every pixel the scanner sends, 16 bits per channel, with no sharpening, dust removal or colour changes. The infrared dust channel is not used yet.',
+    text: 'Every pixel the scanner sends, 16 bits per channel, with no sharpening or colour changes. Dust removal is a choice, and it is off until you turn it on.',
   },
   {
     title: 'Privacy',

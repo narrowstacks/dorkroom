@@ -6,7 +6,7 @@ import { scanTiff } from '../../lib/scan/scan-tiff';
 import { actionClassName } from '../negative-inverter/action-class';
 import { ActionButton } from '../negative-inverter/controls';
 import { downloadBlob } from '../negative-inverter/export-positive';
-import { formatFileSize } from './scan-copy';
+import { describeDust, formatFileSize } from './scan-copy';
 import type { ScanResult } from './scan-session';
 
 interface ResultPanelProps {
@@ -31,7 +31,7 @@ export function ResultPanel({
     canvasRef.current?.getContext('2d')?.putImageData(preview, 0, 0);
   }, [preview]);
 
-  const { width, height, dpi } = scan.image;
+  const { width, height, dpi, dust } = scan.image;
 
   const save = () => {
     const blob = scanTiff(scan);
@@ -63,6 +63,11 @@ export function ResultPanel({
           </ActionButton>
         </figcaption>
       </figure>
+      {dust && (
+        <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
+          {describeDust(dust)}
+        </p>
+      )}
       <div className="flex flex-col gap-2 sm:flex-row">
         <Link
           to="/negative-inverter"

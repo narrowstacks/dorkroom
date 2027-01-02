@@ -9,25 +9,17 @@ type ScanPanelProps =
   | { dpi: number; job: null; onScan: () => void }
   | { dpi: number; job: ScanJob; onCancel: () => void };
 
-const PHASES: readonly ScanPhase[] = [
-  'starting',
-  'calibrating',
-  'moving',
-  'scanning',
-  'returning',
-];
-
 /** How much of the bed the light bar has crossed. */
 function scannedShare({ phase, fraction }: ScanJob['progress']): number {
-  if (phase === 'scanning') return fraction ?? 0;
-  return phase === 'returning' ? 1 : 0;
+  if (phase === 'scanning' || phase === 'infrared') return fraction ?? 0;
+  return phase === 'returning' || phase === 'cleaning' ? 1 : 0;
 }
 
 /** Before the scan itself starts, the only way home is through it. */
 function cancelNote(phase: ScanPhase): string {
-  return phase === 'scanning' || phase === 'returning'
-    ? 'The carriage is going home. Leave the scanner on until it stops.'
-    : 'The scanner has to finish measuring its lamp first, about half a minute. Then the carriage goes home. Leave the scanner on.';
+  return phase === 'starting' || phase === 'calibrating' || phase === 'moving'
+    ? 'The scanner has to finish measuring its lamp first, about half a minute. Then the carriage goes home. Leave the scanner on.'
+    : 'The carriage is going home. Leave the scanner on until it stops.';
 }
 
 /** The bed before and during a scan, with the one button that applies. */
@@ -102,9 +94,7 @@ function JobStatus({
             className="text-sm"
             style={{ color: 'var(--color-text-secondary)' }}
           >
-            {cancelling
-              ? cancelNote(phase)
-              : `Step ${PHASES.indexOf(phase) + 1} of ${PHASES.length}. Leave the holder where it is.`}
+            {cancelling ? cancelNote(phase) : 'Leave the holder where it is.'}
           </p>
         </div>
         {percent !== null && !cancelling && (
