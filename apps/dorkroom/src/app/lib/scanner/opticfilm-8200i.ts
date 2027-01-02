@@ -1,0 +1,563 @@
+/**
+ * Runs the Plustek OpticFilm 8200i (USB 07b3:130d) through one scan.
+ *
+ * The order of steps and the numbers come from public recordings of the real
+ * scanner: https://github.com/jboneng/pyopticfilm_captures and the notes in
+ * https://github.com/jboneng/pyopticfilm, both GPL-3.0-or-later. Some other
+ * OpticFilm 8200i units answer as 07b3:1825 and hold another chip, so this
+ * driver must not open them.
+ *
+ * The tests replay those recordings. They prove the commands and the picture,
+ * not the motor or the timing of a real scanner.
+ */
+import {
+  darkOffsets,
+  finalGains,
+  frontEndGains,
+  lampOffsets,
+  type Rgb,
+  shadingMemory,
+  zeroOffsets,
+} from './calibration';
+import { alignAndHalve } from './develop-lines';
+import {
+  bytesToWords,
+  Gl845,
+  MEMORY,
+  type Register,
+  registers,
+  STATUS,
+  wordsToBytes,
+} from './gl845';
+import {
+  FAST_RAMP,
+  LONG_RAMP,
+  POWER_ON,
+  SET_UP,
+} from './opticfilm-8200i-tables';
+import {
+  type FilmScanner,
+  type ScanImage,
+  ScannerFault,
+  type ScannerModel,
+  type ScannerTransport,
+  type ScanPhase,
+  type ScanRequest,
+} from './types';
+
+export const OPTICFILM_8200I: ScannerModel = {
+  id: 'plustek-opticfilm-8200i',
+  name: 'Plustek OpticFilm 8200i',
+  vendorId: 0x07b3,
+  productId: 0x130d,
+  resolutions: [600, 900, 1800, 3600],
+};
+
+/** Sensor pixels per inch, and motor steps that give that many lines. */
+const SENSOR_DPI = 7200;
+const SENSOR_PIXELS = 10_368;
+const SHADING_LINES = 128;
+
+const FAST_FEED_TABLE = MEMORY + 0xc000;
+const SECOND_FEED_TABLE = MEMORY + 0x1_0000;
+const SHADING_TABLE = MEMORY + 0x1_4000;
+const SCAN_TABLES = [MEMORY, MEMORY + 0x4000, MEMORY + 0x8000];
+
+const LINE_PERIOD = 14_000;
+/** Step times while the motor picks up speed for the scan. */
+const SCAN_RAMP = [0x62a4, 0x09d5, 0x075d, 0x0638, 0x0584, 0x0506, 0x04a8];
+/** Steps from the calibration spot to the first image line, ramp included. */
+const FEED_TO_FILM = 0x334a;
+const LONG_FEED = 0x6e82;
+
+/** Lines the recordings ask for, sampled at twice the resolution. Staying at
+ *  these keeps the carriage inside travel that a real scanner has done. */
+const RECORDED_LINES = new Map([
+  [600, 1210],
+  [900, 1808],
+  [1440, 2902],
+  [1800, 3614],
+  [3600, 7226],
+]);
+
+const POLL_MS = 15;
+
+const WHOLE_SENSOR: Register[] = [...registers('30=00 31=14')];
+
+const MEMORY_LAYOUT: readonly (readonly Register[])[] = [
+  'd0=0a',
+  'd1=0a',
+  'd2=0a',
+  'e0=00 e1=68',
+  'e2=0b e3=00',
+  'e4=0b e5=01',
+  'e6=15 e7=99',
+  'e8=15 e9=9a',
+  'ea=20 eb=32',
+  'ec=20 ed=33',
+  'ee=2a ef=cb',
+  'f0=2a f1=cc',
+  'f2=35 f3=64',
+  'f4=35 f5=65',
+  'f6=3f f7=fd',
+  'f8=05',
+].map(registers);
+
+const bytes3 = (at: number, value: number): Register[] => [
+  [at, value >> 16],
+  [at + 1, (value >> 8) & 0xff],
+  [at + 2, value & 0xff],
+];
+const bytes2 = (at: number, value: number): Register[] => [
+  [at, value >> 8],
+  [at + 1, value & 0xff],
+];
+
+/** Chip memory that `width` pixels need, in the chip's units of a line
+ *  buffer. Slower lines (`slow` 1 and 2) need more. The divisors fit every
+ *  recorded width. */
+const lineBuffers = (width: number, slow: 0 | 1 | 2) =>
+  Math.ceil(width / [460, 335, 280][slow]);
+
+/** What changes with the resolution. */
+export function scanPlan(dpi: number, lines = RECORDED_LINES.get(dpi)) {
+  if (lines === undefined) {
+    throw new RangeError(`No recorded scan length for ${dpi} dpi.`);
+  }
+  const step = SENSOR_DPI / dpi;
+  const width = Math.round(SENSOR_PIXELS / step);
+  // The sensor joins 4 pixels up to 1800 dpi, 2 up to 3600 and none above.
+  const joined = dpi <= 1800 ? 4 : dpi <= 3600 ? 2 : 1;
+  const calibrationSlow = dpi <= 900 ? 0 : dpi <= 1800 ? 1 : 2;
+  const scanSlow = dpi <= 1800 ? 0 : dpi <= 3600 ? 1 : 2;
+  const stepTime = Math.floor(
+    (LINE_PERIOD * dpi * (scanSlow + 1)) / SENSOR_DPI
+  );
+  const fullSpeedAt = SCAN_RAMP.findIndex((time) => time <= stepTime);
+  const rampSteps = Math.max(
+    2,
+    fullSpeedAt < 0 ? SCAN_RAMP.length + 1 : fullSpeedAt + 1
+  );
+  return {
+    dpi,
+    width,
+    lines,
+    joined,
+    calibrationSlow,
+    scanSlow,
+    stepTime,
+    rampSteps,
+    windowStart: 198,
+    windowEnd: 198 + width * step,
+  } as const;
+}
+export type ScanPlan = ReturnType<typeof scanPlan>;
+
+const lineLength = (width: number, joined: number) =>
+  10_851 + Math.floor(width / joined);
+
+const ramp = (stepTime: number) =>
+  wordsToBytes(
+    Array.from({ length: 256 }, (_, i) =>
+      Math.max(stepTime, SCAN_RAMP[i] ?? stepTime)
+    )
+  );
+
+/** One run through the scanner. */
+export class ScanRun {
+  readonly #chip: Gl845;
+  readonly #plan: ScanPlan;
+  readonly #image: Uint8Array<ArrayBuffer>;
+
+  constructor(usb: ScannerTransport, plan: ScanPlan) {
+    // First, so that a computer short of memory fails before the motor moves.
+    this.#image = new Uint8Array(plan.lines * plan.width * 6);
+    this.#chip = new Gl845(usb);
+    this.#plan = plan;
+  }
+
+  /** Wakes the scanner up and makes sure the carriage is home. */
+  async start(): Promise<void> {
+    const chip = this.#chip;
+    await chip.readEndStatus();
+    await chip.write(POWER_ON);
+    await chip.writeGpio();
+    for (const line of ['0b=44', 'a2=0f', '0b=4c']) {
+      await chip.write(registers(line));
+    }
+    if (!(await this.#waitForHome())) {
+      throw new ScannerFault(
+        'calibration',
+        'The film carriage did not get back to its start position.'
+      );
+    }
+    await this.#set('03=9f');
+    await this.#set('03=8f');
+    await this.#resetFrontEnd();
+    await this.#blinkLamp();
+    await chip.writeGpio();
+    await chip.write(SET_UP);
+    await this.#resetFrontEnd();
+    await this.#set('03=af');
+    await this.#set('03=bf');
+    await chip.sleep(90);
+  }
+
+  /** Moves off the home sensor, then measures the sensor and the lamp. */
+  async calibrate(): Promise<void> {
+    const chip = this.#chip;
+    const { width, calibrationSlow } = this.#plan;
+    await this.#set('02=18 6a=46 3d=00 3e=00 3f=01');
+    await this.#writeFeedTables(FAST_RAMP);
+    await this.#set('0f=01');
+    await this.#waitForFeed();
+
+    const first = wordsToBytes([LINE_PERIOD, LINE_PERIOD]);
+    for (const table of SCAN_TABLES) {
+      await chip.writeMemory(table, first);
+    }
+    await this.#layOutMemory();
+    await this.#set('2e=80');
+    await this.#set('2f=80');
+
+    await this.#set(
+      '02=00 3d=00 3e=00 3f=01 38=36 39=b0 1c=20 10=00 11=00 12=00 13=00 14=00 15=00 2c=04 2d=b0 34=14',
+      WHOLE_SENSOR,
+      '32=02 33=14 04=62 01=02 05=40 1f=00 22=01 23=01 1e=10 21=01 69=01 0d=04 25=00 26=00 27=01',
+      bytes3(0x35, lineLength(512, this.#plan.joined)),
+      [[0x20, lineBuffers(512, 0)]]
+    );
+    await this.#setFrontEnd(2, [0, 0, 0]);
+    await this.#setFrontEnd(5, [0x80, 0x80, 0x80]);
+    await chip.sleep(100);
+    await this.#set('0d=05');
+    await this.#set('0d=05');
+    await this.#set('0d=07');
+    const low = await this.#measure(512, 1);
+    await this.#setFrontEnd(5, [0xff, 0xff, 0xff]);
+    await this.#clearPointers(3);
+    const high = await this.#measure(512, 1);
+    await this.#setFrontEnd(5, zeroOffsets(low, high));
+
+    await this.#layOutMemory();
+    await this.#set(
+      '01=02 04=62 05=40 3d=00 3e=00 3f=01 22=01 23=01 2c=04 2d=b0 02=00 1f=00 1e=10 21=01 69=01 34=14',
+      WHOLE_SENSOR,
+      '32=28 33=9e 25=00 26=00 27=01',
+      bytes3(0x35, lineLength(10_378, this.#plan.joined)),
+      [[0x20, lineBuffers(10_378, 0)]]
+    );
+    await this.#setFrontEnd(2, [0, 0, 0]);
+    await this.#clearPointers(2);
+    const gains = frontEndGains(await this.#measure(10_378, 1));
+    await this.#setFrontEnd(2, gains);
+
+    await chip.write([...WHOLE_SENSOR, ...registers('32=02 33=14')]);
+    await this.#setFrontEnd(5, [0x80, 0x80, 0x80]);
+    await this.#clearPointers(3);
+    const gainedLow = await this.#measure(512, 1);
+    await this.#setFrontEnd(5, [0xff, 0xff, 0xff]);
+    await this.#clearPointers(3);
+    const gainedHigh = await this.#measure(512, 1);
+    await this.#setFrontEnd(5, zeroOffsets(gainedLow, gainedHigh));
+
+    // Dark: the lamp is off while the sensor reads the same spot.
+    await this.#set('03=af');
+    await chip.sleep(310);
+    await this.#layOutMemory();
+    await this.#set(
+      '01=02 04=62 05=40 3d=00 3e=00 3f=01 22=01 23=01 02=00 34=14',
+      this.#windowRegisters(),
+      '1f=01',
+      [[0x1e, 0x10 | calibrationSlow]],
+      '69=01 0d=07 21=01 25=00 26=00 27=80',
+      bytes3(0x35, lineLength(width, this.#plan.joined)),
+      [[0x20, lineBuffers(width, 0)]]
+    );
+    await this.#setFrontEnd(5, darkOffsets(gainedLow, gainedHigh));
+    const dark = await this.#measure(width, SHADING_LINES);
+    await this.#writeShading(shadingMemory(width, dark));
+
+    await this.#set('03=bf');
+    await this.#setFrontEnd(5, lampOffsets(gainedLow, gainedHigh));
+    await this.#layOutMemory();
+    await this.#writeScanTables((LINE_PERIOD / 2) * (calibrationSlow + 1));
+    await this.#set(
+      '01=22 04=62 05=40 3d=00 3e=00 3f=01 22=01 23=01 34=14',
+      this.#windowRegisters(),
+      '02=10 1f=00',
+      [[0x1e, 0x10 | calibrationSlow]],
+      '69=01 0d=07 80=ff 1c=20 38=36 39=b0 10=00 11=00 12=00 13=00 14=00 15=00 21=02 24=02',
+      bytes3(0x35, lineLength(width, this.#plan.joined)),
+      [[0x20, lineBuffers(width, calibrationSlow)]],
+      '25=00 26=00 27=80'
+    );
+    const white = await this.#measure(width, SHADING_LINES, true);
+    await this.#writeShading(shadingMemory(width, dark, white));
+    await this.#setFrontEnd(2, finalGains(gains, width, white));
+  }
+
+  /** Carries the film from the calibration spot to the sensor. */
+  async moveToFilm(): Promise<void> {
+    const chip = this.#chip;
+    const { rampSteps, scanSlow } = this.#plan;
+    await this.#layOutMemory();
+    await chip.sleep(210);
+    await this.#set(
+      '80=ff 01=22 04=62 05=48',
+      bytes3(0x3d, LONG_FEED),
+      '22=01 23=01 1c=20 38=36 39=b0 34=14',
+      this.#windowRegisters(),
+      [[0x1e, 0x10 | scanSlow]],
+      '10=00 11=00 12=00 13=00 14=00 15=00',
+      [
+        [0x21, rampSteps],
+        [0x24, rampSteps],
+      ],
+      '02=18 6a=ff'
+    );
+    await this.#writeFeedTables(LONG_RAMP);
+    await this.#set('0f=01');
+    await chip.sleep(2610);
+    await this.#set('02=08');
+    await this.#set('3d=00 3e=00 3f=01');
+    await this.#waitForFeed();
+    await chip.sleep(380);
+    await this.#set('02=18');
+    await this.#set(
+      bytes3(0x3d, FEED_TO_FILM - rampSteps),
+      '02=18 38=36 39=b0 1c=20 10=00 11=00 12=00 13=00 14=00 15=00 6a=ff'
+    );
+    await this.#writeFeedTables(FAST_RAMP);
+    await this.#set('0f=01');
+    await this.#waitForFeed();
+    await chip.sleep(110);
+  }
+
+  /**
+   * Scans and sends the carriage back. Returns the scanner's own bytes: lines
+   * of 16-bit little-endian R, G, B, at twice the resolution down the film.
+   * Null when `signal` stopped the scan.
+   */
+  async scan(options: {
+    signal?: AbortSignal;
+    onFraction?: (fraction: number) => void;
+    inFlight?: number;
+  }): Promise<Uint8Array<ArrayBuffer> | null> {
+    const chip = this.#chip;
+    const { width, lines, scanSlow, stepTime } = this.#plan;
+    const raw = this.#image;
+    await this.#writeScanTables(stepTime);
+    await this.#set('03=3f');
+    await this.#set(
+      '02=30 3d=00 3e=00 3f=01 38=36 39=b0 1c=20 10=00 11=00 12=00 13=00 14=00 15=00 6a=ff 69=01 0d=07',
+      bytes3(0x35, lineLength(width, this.#plan.joined)),
+      [[0x20, lineBuffers(width, scanSlow)]],
+      bytes3(0x25, lines * 2),
+      '05=40'
+    );
+    await this.#set('01=23');
+    await this.#set('0f=01');
+    await this.#waitForData();
+    let complete = false;
+    let failure: unknown;
+    try {
+      complete = await chip.readImage(raw, {
+        signal: options.signal,
+        inFlight: options.inFlight,
+        onBytes: (received) => options.onFraction?.(received / raw.length),
+      });
+    } catch (cause) {
+      failure = cause;
+    }
+    // Whatever happened, stop the sensor so that the carriage goes home.
+    try {
+      if (!complete) await chip.cancelImage();
+      await this.#stopScan();
+    } catch (cause) {
+      throw failure ?? cause;
+    }
+    if (failure) throw failure;
+    return complete ? raw : null;
+  }
+
+  async #stopScan(): Promise<void> {
+    for (const line of ['03=3f', '03=2f', '01=22']) await this.#set(line);
+    await this.#chip.readEndStatus();
+    for (const value of [0x1f, 0x0f, 0x2f, 0x3f, 0x2f, 0x3f]) {
+      await this.#chip.write([[0x03, value]]);
+    }
+  }
+
+  /** Waits for the carriage. False when it does not arrive in time. */
+  waitForHome(): Promise<boolean> {
+    return this.#waitForHome();
+  }
+
+  async #set(...parts: (string | Register[])[]): Promise<void> {
+    await this.#chip.write(
+      parts.flatMap((part) => (Array.isArray(part) ? part : registers(part)))
+    );
+  }
+
+  #windowRegisters(): Register[] {
+    const { dpi, windowStart, windowEnd } = this.#plan;
+    return [
+      ...bytes2(0x30, windowStart),
+      ...bytes2(0x32, windowEnd),
+      ...bytes2(0x2c, dpi / 6),
+    ];
+  }
+
+  async #resetFrontEnd(): Promise<void> {
+    for (const [address, value] of [0xf8, 0x80, 0, 0, 0, 0, 0, 0].entries()) {
+      await this.#chip.writeFrontEnd(address, value);
+    }
+  }
+
+  async #setFrontEnd(first: 2 | 5, values: Rgb): Promise<void> {
+    for (const [i, value] of values.entries()) {
+      await this.#chip.writeFrontEnd(first + i, value);
+    }
+  }
+
+  async #blinkLamp(): Promise<void> {
+    for (const line of ['03=af', '03=bf', '03=af', '03=bf']) {
+      await this.#set(line);
+    }
+  }
+
+  async #layOutMemory(): Promise<void> {
+    for (const pairs of MEMORY_LAYOUT) await this.#chip.write(pairs);
+  }
+
+  async #clearPointers(times: number): Promise<void> {
+    for (let i = 0; i < times; i++) await this.#set('0d=07');
+  }
+
+  async #writeFeedTables(table: readonly number[]): Promise<void> {
+    const data = wordsToBytes(table);
+    await this.#chip.writeMemory(FAST_FEED_TABLE, data);
+    await this.#chip.writeMemory(SECOND_FEED_TABLE, data);
+  }
+
+  async #writeScanTables(stepTime: number): Promise<void> {
+    const data = ramp(stepTime);
+    for (const table of SCAN_TABLES) await this.#chip.writeMemory(table, data);
+  }
+
+  async #writeShading(words: Uint16Array): Promise<void> {
+    await this.#chip.writeMemory(SHADING_TABLE, wordsToBytes(words));
+  }
+
+  /** Starts the sensor, reads `lines` of `width` RGB pixels and stops it. */
+  async #measure(
+    width: number,
+    lines: number,
+    moving = false
+  ): Promise<Uint16Array<ArrayBuffer>> {
+    await this.#set(moving ? '01=23' : '01=03');
+    await this.#set('0f=01');
+    await this.#waitForData();
+    const data = await this.#chip.readMemory(width * lines * 6);
+    if (moving) await this.#chip.sleep(100);
+    await this.#set(moving ? '01=22' : '01=02');
+    await this.#waitUntil(
+      async () => ((await this.#chip.read(0x40)) & 0x01) === 0,
+      5_000,
+      'The scanner did not stop after a measurement.'
+    );
+    return bytesToWords(data);
+  }
+
+  #waitForData(): Promise<void> {
+    return this.#waitUntil(
+      async () => ((await this.#chip.read(0x41)) & STATUS.bufferEmpty) === 0,
+      20_000,
+      'The scanner sent no light readings.'
+    );
+  }
+
+  #waitForFeed(): Promise<void> {
+    return this.#waitUntil(
+      async () => {
+        const status = await this.#chip.read(0x41);
+        return (status & STATUS.feedDone) !== 0 && !(status & STATUS.motorOn);
+      },
+      20_000,
+      'The film carriage did not finish its move.'
+    );
+  }
+
+  async #waitForHome(): Promise<boolean> {
+    for (let waited = 0; waited < 60_000; waited += 100) {
+      const status = await this.#chip.read(0x41);
+      if (status & STATUS.atHome && !(status & STATUS.motorOn)) return true;
+      await this.#chip.sleep(100);
+    }
+    return false;
+  }
+
+  async #waitUntil(
+    done: () => Promise<boolean>,
+    limitMs: number,
+    problem: string
+  ): Promise<void> {
+    for (let waited = 0; waited < limitMs; waited += POLL_MS) {
+      if (await done()) return;
+      await this.#chip.sleep(POLL_MS);
+    }
+    throw new ScannerFault('no-answer', problem);
+  }
+}
+
+export function openOpticFilm8200i(usb: ScannerTransport): FilmScanner {
+  let busy = false;
+  return {
+    model: OPTICFILM_8200I,
+    async scan(request: ScanRequest): Promise<ScanImage> {
+      if (busy) throw new Error('This scanner is already scanning.');
+      busy = true;
+      try {
+        return await scanFrame(usb, request);
+      } finally {
+        busy = false;
+      }
+    },
+    close: () => usb.close(),
+  };
+}
+
+async function scanFrame(
+  usb: ScannerTransport,
+  { dpi, onProgress, signal }: ScanRequest
+): Promise<ScanImage> {
+  if (!OPTICFILM_8200I.resolutions.includes(dpi)) {
+    throw new RangeError(`This scanner has no ${dpi} dpi setting.`);
+  }
+  const plan = scanPlan(dpi);
+  const run = new ScanRun(usb, plan);
+  const report = (phase: ScanPhase, fraction: number | null = null) =>
+    onProgress?.({ phase, fraction });
+
+  report('starting');
+  signal?.throwIfAborted();
+  await run.start();
+  signal?.throwIfAborted();
+  report('calibrating');
+  // From here the carriage is off its home spot, and the recordings show only
+  // one way back: stopping a scan. So a stop waits until the scan has begun.
+  await run.calibrate();
+  report('moving');
+  await run.moveToFilm();
+  report('scanning', 0);
+  const raw = await run.scan({
+    signal,
+    onFraction: (fraction) => report('scanning', fraction),
+  });
+  report('returning');
+  await run.waitForHome();
+  signal?.throwIfAborted();
+  if (!raw) throw new DOMException('The scan was stopped.', 'AbortError');
+  return alignAndHalve(raw, plan);
+}

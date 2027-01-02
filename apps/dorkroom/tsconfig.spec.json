@@ -12,7 +12,8 @@
       "vitest/importMeta",
       "vite/client",
       "node",
-      "vitest"
+      "vitest",
+      "w3c-web-usb"
     ]
   },
   "include": [

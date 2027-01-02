@@ -8,7 +8,7 @@
  * `packages/logic`.
  */
 
-/** A finished scan: linear 16-bit samples, exactly as the scanner sent them. */
+/** A finished scan: linear 16-bit samples at the scanner's own levels. */
 export interface ScanImage {
   width: number;
   height: number;
@@ -20,11 +20,7 @@ export interface ScanImage {
 }
 
 export type ScanPhase =
-  | 'starting'
-  | 'calibrating'
-  | 'moving'
-  | 'scanning'
-  | 'returning';
+  'starting' | 'calibrating' | 'moving' | 'scanning' | 'returning';
 
 export interface ScanProgress {
   phase: ScanPhase;
@@ -76,10 +72,7 @@ export interface ScannerTransport {
     length: number
   ): Promise<Uint8Array<ArrayBuffer>>;
   /** Vendor request, host to device. */
-  controlOut(
-    setup: ControlSetup,
-    data: Uint8Array<ArrayBuffer>
-  ): Promise<void>;
+  controlOut(setup: ControlSetup, data: Uint8Array<ArrayBuffer>): Promise<void>;
   bulkIn(length: number): Promise<Uint8Array<ArrayBuffer>>;
   bulkOut(data: Uint8Array<ArrayBuffer>): Promise<void>;
   /** Waits between status reads. A recording returns at once. */
