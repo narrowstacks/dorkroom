@@ -1,4 +1,3 @@
-import * as MediaLibrary from 'expo-media-library';
 import {
   type RefObject,
   useCallback,
@@ -7,7 +6,9 @@ import {
   useRef,
   useState,
 } from 'react';
+import { Platform } from 'react-native';
 import type { CameraPhotoOutput } from 'react-native-vision-camera';
+import { uprightSize } from '@/components/negative-inverter/live-geometry';
 import { useMeterRoll } from '@/hooks/use-meter-roll';
 import {
   deletePhotoFile,
@@ -21,6 +22,7 @@ import {
   takeCapture,
 } from '@/lib/meter-capture-keeping';
 import { getSaveMeterPhotosToLibrary } from '@/lib/photo-settings';
+import { saveToLibrary } from '@/lib/save-to-library';
 import type { FilmRoll, ShotPhoto } from '@/schemas/film-log.schema';
 
 interface CaptureSettings {
@@ -82,7 +84,12 @@ export function useMeterCapture(
         // capturePhoto returns the in-memory Photo (with width/height);
         // saveToTemporaryFileAsync writes to a temp path (no file:// scheme).
         const captured = await photoOutput.capturePhoto({}, {});
-        const { width, height } = captured;
+        // On Android the size is the sensor's, lying on its side for a phone held
+        // upright; the saved JPEG turns itself through its orientation tag.
+        const { width, height } =
+          Platform.OS === 'android'
+            ? uprightSize(captured, captured.orientation)
+            : captured;
         const tempPath = await captured.saveToTemporaryFileAsync();
         captured.dispose();
         const sourceUri = tempPath.startsWith('file://')
@@ -96,15 +103,12 @@ export function useMeterCapture(
         });
         if (getSaveMeterPhotosToLibrary()) {
           try {
-            const perm = await MediaLibrary.requestPermissionsAsync(true);
-            // Asset.create, not the legacy createAssetAsync, which throws
-            // unconditionally since expo-media-library 57.
-            if (perm.granted)
-              await MediaLibrary.Asset.create(photoUri(photo.fileName));
+            const refused = await saveToLibrary(photoUri(photo.fileName));
+            if (refused && __DEV__) console.warn(refused);
           } catch (cause) {
             // Non-fatal: keep the in-app copy, but don't hide the failure.
             if (__DEV__)
-              console.warn('Saving meter photo to Photos failed', cause);
+              console.warn('Saving meter photo to the library failed', cause);
           }
         }
         // It lands only if the meter is still on the roll it was taken for, and

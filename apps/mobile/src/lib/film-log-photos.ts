@@ -5,6 +5,7 @@
 import { ImageFormat, Skia } from '@shopify/react-native-skia';
 import * as FileSystem from 'expo-file-system/legacy';
 import { generateId } from '@/lib/id';
+import { prepareSourcePhoto } from '@/lib/source-photo';
 import type { FilmProcess, ShotPhoto } from '@/schemas/film-log.schema';
 
 /**
@@ -79,17 +80,22 @@ export async function savePhoto(
   await ensurePhotoDir();
   const fileName = `${generateId()}.jpg`;
   const dest = `${photoDir()}${fileName}`;
+  // A format or size this phone's Skia cannot take becomes a JPEG it can. When
+  // that fails the original is kept, like a failed conversion below.
+  const source = await prepareSourcePhoto(sourceUri, {
+    size: opts.grayscale ? 'texture' : 'keep',
+  }).catch(() => ({ uri: sourceUri, release: () => undefined }));
   // Convert to grayscale for B&W rolls; if the source can't be decoded (e.g. an
   // unexpected format), fall back to the original in colour rather than failing
   // the whole capture.
-  let from = sourceUri;
+  let from = source.uri;
   // The grayscale pass writes a temp JPEG that copyAsync duplicates into
   // the photo folder; track it so we can delete the temp after the copy.
   let tempGrayscale: string | undefined;
   let grayscaleApplied = false;
   if (opts.grayscale) {
     try {
-      from = await toGrayscale(sourceUri);
+      from = await toGrayscale(source.uri);
       tempGrayscale = from;
       grayscaleApplied = true;
     } catch (error) {
@@ -97,11 +103,14 @@ export async function savePhoto(
         'film-log: grayscale conversion failed, saving colour',
         error
       );
+      // In colour there is no reason to keep a smaller copy.
+      from = sourceUri;
     }
   }
   try {
     await FileSystem.copyAsync({ from, to: dest });
   } finally {
+    source.release();
     if (tempGrayscale) await deletePhotoFileAt(tempGrayscale);
   }
   return {
