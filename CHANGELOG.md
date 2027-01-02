@@ -43,6 +43,7 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 
 ### Fixed
 
+- **Blade readings match the print on the Border page.** With a horizontal offset, the left and right blade readings were swapped compared with the preview and the border widths. They now follow the print as drawn. **If you wrote down left and right readings for an offset print, set them again from the page.** A positive offset moves the print left. The preview, saved presets and the Blade Readings card for portrait paper are as they were. (fixes #807)
 - **Calculator fields no longer guess at a typo.** Reciprocity asks you to check a time such as "1m30", "-30s" or "30s 30s" instead of using part of it, and shows the seconds of times over an hour. A dilution with no developer in it, such as 0+10, gives no mixing amounts, and Mat Cut refuses a negative reveal written as a decimal, as it did for a fraction.
 - **/development recovers better.** A failed refresh no longer claims the recipes did not load: they stay usable, with a short note and Retry. The Film and Developer sheets on phones have a Retry too, and a custom recipe opens once you fix its missing film or developer. (fixes #701, #702, #782)
 - **A shared recipe's Close button stays on screen.** On short windows the dialog now scrolls inside instead of running off the top. (fixes #703)

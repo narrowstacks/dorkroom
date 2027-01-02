@@ -149,6 +149,33 @@ describe('computeBorderLayout', () => {
     expect(calculation.lastValidMinBorder).toBe(0.5);
   });
 
+  it.each([
+    { isLandscape: true, horizontalOffset: 1, verticalOffset: -0.5 },
+    { isLandscape: true, horizontalOffset: -1, verticalOffset: 1 },
+    { isLandscape: false, horizontalOffset: 1, verticalOffset: -0.5 },
+  ])(
+    'reads each blade as twice its distance from the paper centre: %o (#807)',
+    (values) => {
+      const { calculation: c } = computeBorderLayout(
+        {
+          ...initialState,
+          ...values,
+          minBorder: 2,
+          enableOffset: true,
+          ignoreMinBorder: true,
+        },
+        { viewport }
+      );
+      expect(c.clampedHorizontalOffset).toBe(values.horizontalOffset);
+      expect(c.leftBladeReading).toBeCloseTo(c.paperWidth - 2 * c.leftBorder);
+      expect(c.rightBladeReading).toBeCloseTo(c.paperWidth - 2 * c.rightBorder);
+      expect(c.topBladeReading).toBeCloseTo(c.paperHeight - 2 * c.topBorder);
+      expect(c.bottomBladeReading).toBeCloseTo(
+        c.paperHeight - 2 * c.bottomBorder
+      );
+    }
+  );
+
   it('ignores offsets while they are disabled', () => {
     const base = {
       ...initialState,

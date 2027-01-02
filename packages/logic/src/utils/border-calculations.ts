@@ -334,13 +334,13 @@ export const clampOffsets = (
  *
  * @param halfW - Half of the horizontal gap between print and paper edges
  * @param halfH - Half of the vertical gap between print and paper edges
- * @param offsetH - Horizontal offset from center position
- * @param offsetV - Vertical offset from center position
+ * @param offsetH - Horizontal offset from center position; positive moves the print left
+ * @param offsetV - Vertical offset from center position; positive moves the print down
  * @returns Object containing left, right, top, and bottom border widths
  * @example
  * ```typescript
  * const borders = bordersFromGaps(1.0, 1.5, 0.25, -0.1);
- * console.log(borders); // { left: 1.25, right: 0.75, top: 1.4, bottom: 1.6 }
+ * console.log(borders); // { left: 0.75, right: 1.25, top: 1.4, bottom: 1.6 }
  * ```
  */
 export const bordersFromGaps = (
@@ -361,8 +361,8 @@ export const bordersFromGaps = (
  *
  * @param printW - Print width in inches
  * @param printH - Print height in inches
- * @param shiftX - Horizontal shift from center in inches
- * @param shiftY - Vertical shift from center in inches
+ * @param shiftX - Shift from center towards the right blade, in inches
+ * @param shiftY - Shift from center towards the bottom blade, in inches
  * @returns Object containing blade readings for left, right, top, and bottom positions
  * @example
  * ```typescript
