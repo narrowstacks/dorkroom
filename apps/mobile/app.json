@@ -38,6 +38,7 @@
       }
     },
     "android": {
+      "backgroundColor": "#070708",
       "package": "art.dorkroom.mobile",
       "allowBackup": true,
       "predictiveBackGestureEnabled": false,
