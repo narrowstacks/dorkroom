@@ -71,6 +71,10 @@ jobs:
   # Apart from the build, so a failed flow can be run again in a few minutes.
   android:
     needs: android-build
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [screens, jobs]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -88,7 +92,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Drive every screen
+      - name: Drive the app
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 36
@@ -99,14 +103,14 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back virtualscene
-          script: bash apps/mobile/scripts/drive-android.sh
+          script: bash apps/mobile/scripts/drive-android.sh ${{ matrix.part }}
       - name: Print captures
         if: always()
         run: apps/mobile/scripts/print-captures.sh "$RUNNER_TEMP/captures"
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: captures-android
+          name: captures-android-${{ matrix.part }}
           path: ${{ runner.temp }}/captures
 
   ios-build:
@@ -143,8 +147,12 @@ jobs:
 
   ios:
     needs: ios-build
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [screens, jobs]
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v6
       - uses: actions/download-artifact@v7
@@ -159,13 +167,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: apps/mobile/scripts/install-maestro.sh
-      - name: Drive every screen
-        run: bash apps/mobile/scripts/drive-ios.sh
+      - name: Drive the app
+        run: bash apps/mobile/scripts/drive-ios.sh ${{ matrix.part }}
       - name: Print captures
         if: always()
         run: apps/mobile/scripts/print-captures.sh "$RUNNER_TEMP/captures"
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: captures-ios
+          name: captures-ios-${{ matrix.part }}
           path: ${{ runner.temp }}/captures

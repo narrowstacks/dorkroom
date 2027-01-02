@@ -1,0 +1,15 @@
+# Job 10: the window opening for a given mat, then reset.
+appId: art.dorkroom.mobile
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'print/mat?outerW=16&outerH=20&top=3&bottom=3 1/2&left=2 3/4&right=2 3/4&artW=11&artH=14&reveal=1/4'
+      NAME: 10-mat
+- assertVisible: '.*10 1/2.*'
+- assertVisible: '.*13 1/2.*'
+- scrollUntilVisible:
+    element: 'Reset.*to defaults'
+- tapOn: 'Reset.*to defaults'

@@ -1,0 +1,48 @@
+# Recipes loaded once are there after a cold start with no network. Needs the network at the start.
+# On iOS the second half runs with the network on, so it proves only that the list opens again.
+appId: art.dorkroom.mobile
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - setAirplaneMode: disabled
+- launchApp:
+    clearState: true
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'develop/recipes'
+      NAME: recipes-1-online
+- extendedWaitUntil:
+    visible: '.+ in .+, .+'
+    timeout: 60000
+# The list is written to the phone shortly after it arrives.
+- extendedWaitUntil:
+    notVisible: '.+ in .+, .+'
+    timeout: 5000
+    optional: true
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - setAirplaneMode: enabled
+- stopApp
+- launchApp:
+    stopApp: false
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'develop/recipes'
+      NAME: recipes-2-no-network
+- extendedWaitUntil:
+    visible: '.+ in .+, .+'
+    timeout: 20000
+- tapOn: 'Filters and sort'
+- assertVisible: 'Sort & filter'
+- takeScreenshot: recipes-3-filters
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - setAirplaneMode: disabled

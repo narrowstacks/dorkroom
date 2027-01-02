@@ -1,0 +1,13 @@
+# Job 5: 4x6 to 8x12, and the result handed to Exposure.
+appId: art.dorkroom.mobile
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'print/resize?fromW=4&fromL=6&toW=8&toL=12&time=10'
+      NAME: 05-resize
+- assertVisible: 'New time, 40(\.0)? seconds.*'
+- tapOn: 'New print time.*'
+- assertVisible: 'New time, 40 seconds.*'

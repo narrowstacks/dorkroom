@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Runs in the iOS job of .github/workflows/mobile-screens.yml.
+# Usage: drive-ios.sh screens|jobs
 set -uo pipefail
 cd "$(dirname "$0")/.."
 out="${RUNNER_TEMP:-/tmp}/captures"
@@ -18,11 +19,24 @@ xcrun simctl launch "$udid" art.dorkroom.mobile || true
 sleep 15
 xcrun simctl io "$udid" screenshot "$out/first-launch.png"
 status=0
-for flow in .maestro/flows/*.yaml; do
-  name="$(basename "$flow" .yaml)"
+run() {
+  name="$(basename "$1" .yaml)"
   mkdir -p "$out/$name"
-  maestro --device "$udid" test --test-output-dir "$out/$name" "$flow" || status=1
-done
+  maestro --device "$udid" test --test-output-dir "$out/$name" "$1" || status=1
+}
+if [ "${1:-screens}" = screens ]; then
+  for flow in .maestro/flows/*.yaml; do run "$flow"; done
+else
+  for flow in .maestro/jobs/[0-9]*.yaml; do
+    case "$flow" in
+      # The Simulator has no airplane mode, so these would prove nothing.
+      *airplane*) continue ;;
+      *largest-text*) xcrun simctl ui "$udid" content_size accessibility-extra-extra-extra-large ;;
+    esac
+    run "$flow"
+    xcrun simctl ui "$udid" content_size large
+  done
+fi
 echo '== crash reports'
 ls "$HOME/Library/Logs/DiagnosticReports" 2>/dev/null | grep -i dorkroom | tail
 exit "$status"

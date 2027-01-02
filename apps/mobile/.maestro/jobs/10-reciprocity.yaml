@@ -1,0 +1,13 @@
+# Job 3: long exposure on HP5 Plus, then a preset chip.
+appId: art.dorkroom.mobile
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: 'shoot/reciprocity?film=hp5&time=30s'
+      NAME: 03-recip
+- assertVisible: 'Adjusted exposure, 1 minute 26(\.\d+)? seconds.*'
+- tapOn: '8s'
+- assertVisible: 'Adjusted exposure, 15(\.\d+)? seconds.*'
