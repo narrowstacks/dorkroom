@@ -29,7 +29,7 @@ export interface DustReport {
   skipped: boolean;
   /** Why a good scan was left uncleaned. After a failed `infrared-pass` the
    *  scanner needs to be switched off and on. `cleaning` failed in this
-   *  browser, most likely for lack of memory. `stopped` was the person.
+   *  browser, for lack of memory or because the two passes did not line up. `stopped` was the person.
    *  `too-dusty` film had so many spots that repairs would hide the picture. */
   problem?: 'infrared-pass' | 'cleaning' | 'stopped' | 'too-dusty';
 }

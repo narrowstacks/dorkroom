@@ -28,10 +28,19 @@ export interface DustRemovalResult {
   /** So much looks like dust that repairs would hide the picture, so it was
    *  left alone. */
   tooDusty: boolean;
+  /** There is dust, but the two passes could not be lined up, so the picture
+   *  was left alone. `shift` is then 0. */
+  misaligned: boolean;
 }
 
 // Sizes on film, in millimetres.
 const SHIFT_WINDOW = 0.09;
+/** Least height of the best match over the others, in their own standard
+ *  deviations. Passes that line up gave 4.3 and more, others 3 at most. */
+const CLEAR_MATCH = 3.7;
+/** Enough where red dims at least as much as infrared, as under dust. A long
+ *  hair or the strokes of letters fit almost as well a little way along. */
+const STRONG_MATCH = 3;
 const BACKGROUND_CELL = 0.45;
 /** Dark areas at least this long both ways are the holder, not dust. */
 const HOLDER_SIZE = 0.6;
@@ -61,6 +70,9 @@ const BARE_LIGHT = 0.9 * 65_535;
 const MIN_SEED_DIP = 0.02;
 const MIN_EDGE_DIP = 0.008;
 const SEED_SIGMAS = 5.5;
+/** Fainter spots count too, but only on plain film: see {@link MAX_PLAIN}. */
+const FAINT_SIGMAS = 4;
+const MIN_FAINT_DIP = 0.023;
 const EDGE_SIGMAS = 2.5;
 const MIN_SIGMA = 0.002;
 /** An infrared dip this deep is dust without asking the picture. */
@@ -77,6 +89,11 @@ const MIN_EVIDENCE = 7;
 /** Colour dips 2 to 5 times as deep as infrared. Past this, a shallow infrared
  *  dip only happens to lie on an edge of the picture. */
 const MAX_GAIN = 10;
+const MAX_FAINT_GAIN = 6;
+/** The grain of silver film dims both passes alike, and dust does not. */
+const MIN_FAINT_GAIN = 2;
+/** Film is plain where its log light varies less than this, grain included. */
+const MAX_PLAIN = 0.05;
 
 /** More of the frame than this is not dust, before and after the margin. A
  *  very dusty negative measured 7% before it. */
@@ -334,7 +351,8 @@ function peakOffset(before: number, at: number, after: number): number {
 
 /**
  * How far the infrared picture is off. Dust darkens both passes, so the
- * darkest small spots of infrared are matched against detail in red.
+ * darkest small spots of infrared are matched against detail in red. Null when
+ * no place within `reach` clearly fits best.
  */
 async function findShift(
   infrared: Plane,
@@ -345,7 +363,7 @@ async function findShift(
   reach: number,
   slicer: Slicer,
   [from, to]: Span
-): Promise<Shift> {
+): Promise<Shift | null> {
   const spots: number[] = [];
   const edge = reach + 1;
   // Strong spots first; take about 20,000 from all over the frame.
@@ -374,7 +392,7 @@ async function findShift(
       if (seen++ % stride === 0) spots.push(i);
     }
   });
-  if (spots.length < 20) return { x: 0, y: 0 };
+  if (spots.length < 20) return null;
 
   const side = 2 * edge + 1;
   const scores = new Float64Array(side * side);
@@ -396,9 +414,30 @@ async function findShift(
       if (scores[dy * side + dx] > scores[best]) best = dy * side + dx;
     }
   }
-  if (scores[best] <= 0) return { x: 0, y: 0 };
-  const round = (v: number) => Math.round(v * 100) / 100 || 0;
   const at = scores[best];
+  if (at <= 0) return null;
+  let others = 0;
+  let sum = 0;
+  let square = 0;
+  for (let k = 0; k < scores.length; k++) {
+    const dx = (k % side) - (best % side);
+    const dy = Math.floor(k / side) - Math.floor(best / side);
+    if (Math.max(Math.abs(dx), Math.abs(dy)) <= 1) {
+      // Still rising past the last place looked at.
+      if (scores[k] > at) return null;
+    } else if (Math.hypot(dx, dy) > edge / 2) {
+      others++;
+      sum += scores[k];
+      square += scores[k] ** 2;
+    }
+  }
+  const mean = sum / others;
+  const deviation = Math.sqrt(square / others - mean ** 2);
+  let own = 0;
+  for (const i of spots) own += clamp(-infrared[i], 0, 0.2) ** 2;
+  const needed = at > own ? STRONG_MATCH : CLEAR_MATCH;
+  if (at - mean < needed * deviation) return null;
+  const round = (v: number) => Math.round(v * 100) / 100 || 0;
   return {
     x: round(
       (best % side) - edge + peakOffset(scores[best - 1], at, scores[best + 1])
@@ -659,9 +698,13 @@ class DefectFinder {
   }
 
   private isSeed(i: number): boolean {
-    const dip = -this.dips[i];
     if (this.mask[i] || this.outside[i]) return false;
-    const noise = SEED_SIGMAS * this.sigmaAt(i);
+    return this.standsOut(i, FAINT_SIGMAS);
+  }
+
+  private standsOut(i: number, sigmas: number): boolean {
+    const dip = -this.dips[i];
+    const noise = sigmas * this.sigmaAt(i);
     return dip >= noise && dip >= noise + this.misfit(i);
   }
 
@@ -743,6 +786,9 @@ class DefectFinder {
     let xx = 0;
     let xy = 0;
     let yy = 0;
+    let around = 0;
+    let sumAround = 0;
+    let squareAround = 0;
     for (let row = top; row <= bottom; row += width) {
       for (let i = row + left; i <= row + right; i++) {
         if (outside[i]) continue;
@@ -755,6 +801,10 @@ class DefectFinder {
         xx += dip * dip;
         xy += dip * light;
         yy += light * light;
+        if (mask[i]) continue;
+        around++;
+        sumAround += light;
+        squareAround += light * light;
       }
     }
     xx -= sumX ** 2 / n;
@@ -768,7 +818,18 @@ class DefectFinder {
       match *
       Math.sqrt(Math.max(0, sample - 2) / Math.max(1e-6, 1 - match ** 2));
     const evidence = Math.hypot(deepest / this.sigmaAt(spot[0]), t);
-    return t > MIN_MATCH && evidence > MIN_EVIDENCE && xy < MAX_GAIN * xx;
+    if (t <= MIN_MATCH || evidence <= MIN_EVIDENCE || xy >= MAX_GAIN * xx) {
+      return false;
+    }
+    const isStrong = (i: number) =>
+      dips[i] <= -MIN_SEED_DIP && this.standsOut(i, SEED_SIGMAS);
+    if (spot.some(isStrong)) return true;
+    return (
+      deepest <= -MIN_FAINT_DIP &&
+      xy > MIN_FAINT_GAIN * xx &&
+      xy < MAX_FAINT_GAIN * xx &&
+      squareAround / around - (sumAround / around) ** 2 < MAX_PLAIN ** 2
+    );
   }
 }
 
@@ -906,6 +967,11 @@ const DIP_ERROR = 0.35;
 /** How far fill and brightened picture may be apart, squared, in units of
  *  their joint variance, before the picture is believed. */
 const FILL_DOUBT = 2;
+/** The clean film around a spot is plain when its variance, log units squared,
+ *  is under this, and holds picture detail from twice as much. */
+const PLAIN_SPREAD = 0.002;
+/** Variance of the fill by grain alone. */
+const FILL_NOISE = 0.0005;
 /** Directions looked at when filling, over half a turn. */
 const DIRECTIONS = 8;
 
@@ -919,6 +985,8 @@ class Filler {
   spread = 0;
   /** How near the closest clean film comes to what shows through, squared. */
   nearest = 0;
+  /** How plain the clean film all around is, 0..1. */
+  plain = 0;
 
   private readonly log = logTable();
   private readonly ends = new Float64Array(DIRECTIONS * 2 * 4);
@@ -1044,7 +1112,27 @@ class Filler {
     if (total === 0) return false;
     for (let c = 0; c < 3; c++) fill[c] /= total;
     this.spread = disagree / total;
+    this.plain = 1 - clamp(this.variance() / PLAIN_SPREAD - 1, 0, 1);
     return true;
+  }
+
+  /** Variance between the ends of all rays, mean of the three colours. */
+  private variance(): number {
+    const { ends } = this;
+    let sum = 0;
+    for (let c = 0; c < 3; c++) {
+      let n = 0;
+      let mean = 0;
+      let square = 0;
+      for (let end = 0; end < ends.length; end += 4) {
+        if (ends[end + 3] === 0) continue;
+        n++;
+        mean += ends[end + c];
+        square += ends[end + c] ** 2;
+      }
+      sum += square / n - (mean / n) ** 2;
+    }
+    return sum / 3;
   }
 
   /** Grain copied from plain clean film nearby. */
@@ -1111,7 +1199,7 @@ export async function removeDust(
   const px = (mm: number) => Math.max(1, Math.round((mm * dpi) / 25.4));
   const unchanged = (
     shift: Shift,
-    why?: 'skipped' | 'tooDusty'
+    why?: 'skipped' | 'tooDusty' | 'misaligned'
   ): DustRemovalResult => {
     options.onProgress?.(1);
     return {
@@ -1120,6 +1208,7 @@ export async function removeDust(
       shift,
       skipped: why === 'skipped',
       tooDusty: why === 'tooDusty',
+      misaligned: why === 'misaligned',
     };
   };
 
@@ -1215,7 +1304,7 @@ export async function removeDust(
       redMean[i] = red[i] - redMean[i];
     }
   });
-  const shift = await findShift(
+  const found = await findShift(
     lightMean,
     redMean,
     outside,
@@ -1225,6 +1314,7 @@ export async function removeDust(
     slicer,
     [0.28, 0.33]
   );
+  const shift = found ?? { x: 0, y: 0 };
   const shiftX = Math.round(shift.x);
   const shiftY = Math.round(shift.y);
   const moved = lightMean;
@@ -1298,6 +1388,8 @@ export async function removeDust(
   const { mask: defects, count } = finder;
   if (count === 0) return unchanged(shift);
   if (count > film * MAX_DEFECT) return unchanged(shift, 'tooDusty');
+  // Clean film may give nothing to line up by, and needs nothing either.
+  if (!found) return unchanged(shift, 'misaligned');
   const mask = await grow(
     defects,
     width,
@@ -1368,18 +1460,24 @@ export async function removeDust(
       let share = 0;
       for (let c = 0; c < 3; c++) seen[c] = log[rgb[i * 3 + c]] - loss[c];
       if (error < -0.015 && filler.read(x, y, seen, error)) {
-        const unsure = error ** 2 + filler.spread + 0.0005;
+        const { fill, plain } = filler;
+        const unsure = error ** 2 + filler.spread + FILL_NOISE;
         let apart = 0;
+        let darker = 0;
         for (let c = 0; c < 3; c++) {
-          apart += (seen[c] - filler.fill[c]) ** 2 / 3;
+          apart += (seen[c] - fill[c]) ** 2 / 3;
+          darker += (fill[c] - seen[c]) / 3;
         }
         // The film still shows something here that the fill misses. Keep it if
         // there is more like it close by. Alone, it is what is left of dust.
-        const detail = Math.max(
-          0,
-          apart - filler.nearest - FILL_DOUBT * unsure
-        );
-        share = error ** 2 / (unsure + detail);
+        const detail =
+          (1 - plain) *
+          Math.max(0, apart - filler.nearest - FILL_DOUBT * unsure);
+        // On plain film there is no detail to keep, so what is still darker
+        // than all around shows how far the dip was off.
+        const left =
+          darker > 0 ? plain * Math.max(0, darker ** 2 - FILL_NOISE) : 0;
+        share = (error ** 2 + left) / (unsure + left + detail);
         filler.readGrain(x, y);
       }
       const grain = Math.sqrt(1 - (1 - share) ** 2);
@@ -1404,5 +1502,6 @@ export async function removeDust(
     shift,
     skipped: false,
     tooDusty: false,
+    misaligned: false,
   };
 }
