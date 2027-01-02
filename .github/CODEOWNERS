@@ -14,6 +14,7 @@
 
 # API and serverless functions
 /api/ @narrowstacks
+/utils/ @narrowstacks
 /supabase/ @narrowstacks
 
 # Documentation
@@ -22,8 +23,13 @@
 
 # Configuration files
 /.github/ @narrowstacks
-/nx.json @narrowstacks
+/turbo.json @narrowstacks
+/vercel.json @narrowstacks
 /.prettierrc.json @narrowstacks
 /bunfig.toml @narrowstacks
 /package.json @narrowstacks
 /tsconfig*.json @narrowstacks
+
+# Files that decide what passes: agent settings, hooks, and the check script
+/.claude/ @narrowstacks
+/scripts/ @narrowstacks

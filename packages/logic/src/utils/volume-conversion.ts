@@ -93,6 +93,38 @@ export function formatVolume(
   return includeUnit ? `${formatted} ${unitLabel}` : formatted;
 }
 
+/** Fixed decimals without a trailing ".0", so 10.0 reads as 10. */
+const trimmed = (value: number, decimals: number) =>
+  String(Number(value.toFixed(decimals)));
+
+/** Whole ml, with a decimal below 20 ml and two below 1 ml. */
+const formatMixMl = (ml: number) =>
+  `${trimmed(ml, ml < 1 ? 2 : ml < 20 ? 1 : 0)} ml`;
+
+/** An amount as shown, and the same in ml when `amount` is not in ml. */
+export interface MixAmountText {
+  amount: string;
+  inMl: string | null;
+}
+
+/**
+ * Format an amount to measure out for a mix. `formatVolume` rounds to a whole
+ * ml or a tenth of a fl oz, which is most of the developer at 1+100, so small
+ * amounts keep enough decimals to stay within a few percent.
+ *
+ * `inMl` repeats a fl oz amount in ml, because a syringe or small graduate is
+ * marked in ml. It is null when the amount is already in ml.
+ */
+export function formatMixAmount(ml: number, unit: VolumeUnit): MixAmountText {
+  if (unit === 'ml') return { amount: formatMixMl(ml), inMl: null };
+  const floz = mlToFloz(ml);
+  const decimals = floz < 0.2 ? 3 : floz < 2 ? 2 : 1;
+  return {
+    amount: `${floz.toFixed(decimals)} ${getVolumeUnitLabel(unit)}`,
+    inMl: formatMixMl(ml),
+  };
+}
+
 /**
  * Get default volume in ml (common tank size).
  */

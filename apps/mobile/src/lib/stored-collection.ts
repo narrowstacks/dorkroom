@@ -112,7 +112,9 @@ export function writeCollection<T>(
 }
 
 /** Run `migrate` over every stored record and write back those that then pass
- * `schema`. A record that still fails is quarantined as it was stored, before
+ * `schema`, as migrated rather than as parsed: parsing strips keys the schema
+ * does not list and blanks malformed tolerant fields, and opening a store must
+ * not do that to data nobody edited. A record that still fails is quarantined as it was stored, before
  * migration, so nothing is lost. A value that is not a JSON array is left for
  * the next `writeCollection` to quarantine. */
 export function migrateCollection<T>(
@@ -131,19 +133,20 @@ export function migrateCollection<T>(
     return;
   }
   if (!Array.isArray(json)) return;
-  const valid: T[] = [];
+  const valid: JsonValue[] = [];
   const invalid: string[] = [];
   for (const item of json) {
-    let result: z.ZodSafeParseResult<T>;
+    let migrated: JsonValue;
     try {
-      result = schema.safeParse(migrate(item));
+      migrated = migrate(item);
     } catch {
       invalid.push(JSON.stringify(item));
       continue;
     }
-    if (result.success) valid.push(result.data);
+    if (schema.safeParse(migrated).success) valid.push(migrated);
     else invalid.push(JSON.stringify(item));
   }
   quarantine(store, key, invalid);
-  store.set(key, JSON.stringify(valid));
+  const next = JSON.stringify(valid);
+  if (next !== raw) store.set(key, next);
 }

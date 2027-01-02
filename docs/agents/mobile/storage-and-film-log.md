@@ -1,0 +1,66 @@
+# Mobile: persistence and the film log
+
+- Storage is synchronous MMKV. Shared calculators persist through
+  `PersistenceStorageProvider` with `calculatorStorage` (`src/lib/mmkv-storage.ts`,
+  the `dorkroom-mobile` instance). Other shared hooks use
+  `globalThis.localStorage`, an MMKV shim installed in `app/_layout.tsx` by
+  `installLocalStorage()`. That call must stay first, before anything reads
+  persisted state, and the instance id must not change, or saved state is lost.
+  The exposure, reciprocity and resize screens use string-state hooks that do not
+  persist (#427 tracks unifying them).
+- Mobile-only stores use `createMMKV({ id })` with a named id. Pull defaults from
+  `@dorkroom/logic` constants and guard reads with `Number.isFinite`.
+- A frame never stores an ISO: the roll's EI is its ISO. A logged reading's ISO is
+  shown, not saved.
+- The film log is user data with no server copy, so a parse failure must
+  degrade, never throw. Records are parsed one by one with Zod
+  (`stored-collection.ts`): a bad one is skipped and quarantined on the next
+  write. The types are `z.infer` of `src/schemas/film-log.schema.ts`; add a field
+  to the schema only, because Zod strips unlisted keys and a field on a
+  hand-written type is erased on the next read.
+- Film log schema changes are additive and optional, with a hydration test that
+  proves old data parses unchanged. Never add a value to an existing enum: an
+  older build would fail and quarantine that record. (That is why the roll
+  lifecycle maps In camera / Shot / Developed onto `active` / `finished` /
+  `developed` and "Printing" is not a status.) Give a new sub-object
+  `.optional().catch(undefined)` so a malformed one costs only itself. An older
+  build strips unknown fields on its next write to that whole collection; that is
+  the accepted cost.
+- The film log and timer preset stores carry a `schemaVersion`
+  (`src/lib/schema-version.ts`), checked when the storage module loads, before
+  any hook reads. An additive, optional change needs no bump. A change old data
+  cannot satisfy appends one step to `MIGRATIONS` (never edit a shipped one, and
+  make it safe to run twice: a crash before the stamp repeats it). A bump makes
+  every older build open the store read-only, so bump only when you must.
+- A store from a newer version is read-only: `writeCollection` drops the write.
+  Anything else a film log action does (deleting a photo file, reporting
+  success, writing the store directly) must check `isFilmLogReadOnly()` first.
+  A new collection goes in `KEYS` and in `SCHEMAS` in `film-log-storage.ts`.
+- Stored sub-objects that may gain keys (`FilmRoll.development`,
+  `Shot.location`) are `z.looseObject` with per-field `.catch(undefined)`. Their
+  stored types have an index signature, so build them through the strict field
+  types (`RollDevelopmentFields`, `ShotLocationFields`) so a misspelled key does
+  not compile.
+- Roll status changes go through `film-log-storage.ts` (`markRollShot`,
+  `markRollDevelopedByHand`, `markRollDeveloped`; only the last replaces a
+  development record) and return whether anything changed. The roll form writes
+  status fields only when its status control changed, and never `finishedAt` or
+  `development` from its own copy, so a form left open cannot undo a change made
+  from another tab. No status change deletes a development record.
+- Gear: `lensesForCamera` (`src/lib/camera-lenses.ts`) is the only rule for which
+  lenses a frame may use; every frame lens name goes through `frameLensName`; every
+  camera name through `cameraDisplayName`. A fixed lens is not a saved `Lens`: the
+  frame stores a `fixedLensName` snapshot (not `lensName`, because the JSON export
+  already writes a derived `lensName` that an import must not read back). Brands
+  are stored as display text, never ids. The gear picker's `Add "..."` writes
+  nothing until the form saves, so Cancel leaves nothing behind. Catalog aliases
+  are mount names, never a lens line that spans mounts, and no bare "M39" (it is
+  two mounts).
+- Server data uses TanStack Query persisted to MMKV. `gcTime` equals the
+  persister's `QUERY_CACHE_MAX_AGE`; change both or cached queries are collected
+  from under the cache.
+- `@dorkroom/logic`'s `searchHome` cannot see the film log (mobile-only MMKV), so
+  Home searches it separately (`matchFilmLog`).
+- Modules that subscribe at load and keep state across Fast Refresh park it on
+  `globalThis` (`__dorkroomDevelopmentSession`, `__dorkroomWidgets`, the Live
+  Activity controller) so a refresh does not add a second subscription.

@@ -23,10 +23,12 @@ export * from './constants/calculator-link-params';
 export * from './constants/camera-exposure-defaults';
 export * from './constants/development-recipes';
 export * from './constants/exposure-calculator-defaults';
+export { ILFORD_TEMPERATURE_CHART_URL } from './constants/ilford-temperature-chart';
 export * from './constants/lens-calculator-defaults';
 export * from './constants/light-meter-defaults';
 export * from './constants/mat-calculator';
 export * from './constants/reciprocity';
+export * from './constants/site-search';
 export * from './constants/reciprocity-calculator-defaults';
 export * from './constants/resize-calculator';
 export {
@@ -34,7 +36,6 @@ export {
   BORDER_PRESETS_STORAGE_KEY,
   CUSTOM_RECIPES_STORAGE_KEY,
   FAVORITE_RECIPES_STORAGE_KEY,
-  RECIPES_VIEW_MODE_STORAGE_KEY,
 } from './constants/storage-keys';
 // API Hooks
 export * from './hooks/api';
@@ -74,10 +75,6 @@ export {
   type CustomRecipeFilter,
   useDevelopmentRecipes,
 } from './hooks/development-recipes/use-development-recipes';
-export {
-  type DevelopmentCombinationView,
-  useDevelopmentTable,
-} from './hooks/development-recipes/use-development-table';
 export { useFavorites } from './hooks/development-recipes/use-favorites';
 export {
   type RecipeShareResult,
@@ -86,14 +83,19 @@ export {
 } from './hooks/development-recipes/use-recipe-sharing';
 export {
   readRecipeUrlSearchQuery,
+  slugToFilm,
   useRecipeUrlState,
 } from './hooks/development-recipes/use-recipe-url-state';
-export {
-  useViewPreference,
-  type ViewMode,
-} from './hooks/development-recipes/use-view-preference';
 // Film hooks
-export { type UseFilmDatabaseReturn, useFilmDatabase } from './hooks/films';
+export {
+  type FilmRecipeGroups,
+  type UseFilmDatabaseOptions,
+  type UseFilmDatabaseReturn,
+  type UseFilmRecipesOptions,
+  type UseFilmRecipesReturn,
+  useFilmDatabase,
+  useFilmRecipes,
+} from './hooks/films';
 export { useBorderPresets } from './hooks/use-border-presets';
 export {
   type UseCameraExposureCalculatorReturn,
@@ -171,6 +173,7 @@ export {
 export * from './types/border-calculator';
 export * from './types/camera-exposure-calculator';
 export * from './types/custom-recipes';
+export * from './types/development-recipe-view';
 export * from './types/development-recipes-url';
 export * from './types/exposure-calculator';
 export * from './types/lens-calculator';
@@ -183,6 +186,15 @@ export * from './utils/border-layout';
 export * from './utils/calculator-url-params';
 export * from './utils/camera-exposure-calculations';
 export * from './utils/combination-dilution';
+export * from './utils/film-display-name';
+export {
+  FILM_SORTS,
+  type FilmRecipe,
+  type FilmSort,
+  filmSupportsRecipes,
+  getRelatedFilms,
+  type RecipeIsoGroup,
+} from './utils/film-recipes';
 export * from './utils/combination-factory';
 export * from './utils/custom-recipe-helpers';
 export { debugError, debugLog, debugWarn } from './utils/debug-logger';
@@ -207,12 +219,15 @@ export * from './utils/object-comparison';
 export * from './utils/persisted-calculator';
 export * from './utils/precision';
 export * from './utils/preset-sharing';
+export * from './utils/recipe-search';
+export * from './utils/recipe-selection';
 export * from './utils/recipe-sharing';
 export * from './utils/reciprocity-calculations';
 export * from './utils/resize-calculations';
 export * from './utils/share-link';
 export * from './utils/temperature';
 export * from './utils/text-sanitization';
+export * from './utils/time-at-temperature';
 export * from './utils/time-formatting';
 export * from './utils/unit-conversion';
 export * from './utils/url-helpers';

@@ -1,51 +1,84 @@
 import type { SelectItem } from '@dorkroom/logic';
+import { type Ref, useImperativeHandle, useRef } from 'react';
 import { cn } from '../../lib/cn';
-import { SearchableSelect } from '../searchable-select';
+import {
+  SearchableSelect,
+  type SearchableSelectHandle,
+} from '../searchable-select';
+import { StepMark } from './step-mark';
+
+export interface FilmDeveloperSelectionHandle {
+  /**
+   * Focuses the Film input without opening its list, for after Start over. On a
+   * touch screen the browser may still raise the keyboard.
+   */
+  focusFilm: () => void;
+}
 
 interface FilmDeveloperSelectionProps {
-  className?: string;
+  ref?: Ref<FilmDeveloperSelectionHandle>;
   selectedFilm: string;
   onFilmChange: (value: string) => void;
   filmOptions: SelectItem[];
   selectedDeveloper: string;
   onDeveloperChange: (value: string) => void;
   developerOptions: SelectItem[];
+  /** The picker still needed, which `columns` marks with a filled number. */
+  needs?: 'film' | 'developer';
+  /**
+   * `columns` puts the two side by side from `md` up, `stacked` always one
+   * above the other. Both give the inputs 44px targets or more and no frame, for a
+   * page that lays out its own surfaces. The page has its own Start over, so
+   * the inputs carry no clear control.
+   */
+  layout?: 'columns' | 'stacked';
+  className?: string;
 }
 
 export function FilmDeveloperSelection({
-  className,
+  ref,
   selectedFilm,
   onFilmChange,
   filmOptions,
   selectedDeveloper,
   onDeveloperChange,
   developerOptions,
+  needs,
+  layout = 'columns',
+  className,
 }: FilmDeveloperSelectionProps) {
-  const hasSelections = selectedFilm || selectedDeveloper;
+  const filmSelectRef = useRef<SearchableSelectHandle>(null);
+  useImperativeHandle(ref, () => ({
+    focusFilm: () => filmSelectRef.current?.focusWithoutOpening(),
+  }));
 
-  const clearSelections = () => {
-    onFilmChange('');
-    onDeveloperChange('');
-  };
+  const isStacked = layout === 'stacked';
+  const triggerClass = isStacked
+    ? 'min-h-11 pr-8'
+    : 'min-h-13 rounded-xl text-base';
+  const mark = (picker: 'film' | 'developer', step: number, value: string) =>
+    isStacked ? undefined : (
+      <StepMark
+        step={step}
+        state={value ? 'done' : needs === picker ? 'needed' : 'waiting'}
+      />
+    );
 
   return (
-    <div
-      className={cn(
-        'relative z-10 rounded-2xl border p-6 shadow-subtle',
-        className
-      )}
-      style={{
-        borderColor: 'var(--color-border-secondary)',
-        backgroundColor: 'rgba(var(--color-background-rgb), 0.25)',
-      }}
-    >
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+    <div className={cn('relative z-10', className)}>
+      <div
+        className={cn('grid grid-cols-1 gap-4', !isStacked && 'md:grid-cols-2')}
+      >
         <SearchableSelect
+          ref={filmSelectRef}
           label="Film"
           placeholder="Search films..."
           selectedValue={selectedFilm}
           onValueChange={onFilmChange}
           items={filmOptions}
+          labelMark={mark('film', 1, selectedFilm)}
+          triggerClassName={triggerClass}
+          allowClear={false}
         />
         <SearchableSelect
           label="Developer"
@@ -53,25 +86,15 @@ export function FilmDeveloperSelection({
           selectedValue={selectedDeveloper}
           onValueChange={onDeveloperChange}
           items={developerOptions}
+          labelMark={mark('developer', 2, selectedDeveloper)}
+          triggerClassName={triggerClass}
+          allowClear={false}
         />
       </div>
-      <div className="flex items-center justify-between gap-4 pt-4">
-        {hasSelections && (
-          <button
-            type="button"
-            onClick={clearSelections}
-            className={cn(
-              'rounded-full border px-4 py-2 text-sm font-medium transition',
-              'border-[var(--color-border-secondary)] text-[var(--color-text-secondary)]',
-              'hover:border-[var(--color-border-primary)] hover:text-[var(--color-text-primary)]',
-              'focus-visible:border-[var(--color-border-primary)] focus-visible:text-[var(--color-text-primary)]',
-              'active:border-[var(--color-border-primary)] active:text-[var(--color-text-primary)]'
-            )}
-          >
-            Clear selections
-          </button>
-        )}
-      </div>
+      {/* The mark alone says nothing to a screen reader. */}
+      <p aria-live="polite" className="sr-only">
+        {needs ? `Choose a ${needs} next.` : ''}
+      </p>
     </div>
   );
 }

@@ -6,7 +6,13 @@ const VOLUME_OPTIONS = [
   { value: 'floz', label: 'fl oz' },
 ] as const;
 
-export function VolumeUnitToggle(): React.JSX.Element {
+interface VolumeUnitToggleProps {
+  className?: string;
+}
+
+export function VolumeUnitToggle({
+  className,
+}: VolumeUnitToggleProps): React.JSX.Element {
   const { unit, toggleUnit } = useVolume();
 
   return (
@@ -15,6 +21,7 @@ export function VolumeUnitToggle(): React.JSX.Element {
       onToggle={toggleUnit}
       options={[VOLUME_OPTIONS[0], VOLUME_OPTIONS[1]]}
       ariaLabel="Volume unit"
+      className={className}
     />
   );
 }

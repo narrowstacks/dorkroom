@@ -1,12 +1,7 @@
 import type { useDevelopmentRecipes } from '@dorkroom/logic';
-import {
-  Pressable,
-  ScrollView,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { BottomSheet } from '@/components/bottom-sheet';
+import { Button } from '@/components/button';
 import { OptionRow } from '@/components/option-row';
 import { SectionLabel } from '@/components/section-label';
 import { SegmentedControl } from '@/components/segmented-control';
@@ -69,13 +64,13 @@ export function FiltersSheet({
         <View className="gap-2">
           <SectionLabel>Sort by</SectionLabel>
           <OptionRow
-            accent="green"
+            accent="teal"
             options={SORT_OPTIONS}
             value={recipes.sortBy}
             onChange={recipes.handleSort}
           />
           <SegmentedControl
-            accent="green"
+            accent="teal"
             options={DIRECTION_OPTIONS}
             value={recipes.sortDirection}
             onChange={recipes.setSortDirection}
@@ -85,7 +80,7 @@ export function FiltersSheet({
         {recipes.selectedDeveloper ? (
           <OptionRow
             label="Dilution"
-            accent="green"
+            accent="teal"
             options={recipes.getAvailableDilutions()}
             value={recipes.dilutionFilter}
             onChange={recipes.setDilutionFilter}
@@ -95,7 +90,7 @@ export function FiltersSheet({
         {/* ISO is a top-level filter that survives a film change, as on web. */}
         <OptionRow
           label="ISO / push-pull"
-          accent="green"
+          accent="teal"
           options={recipes.getAvailableISOs()}
           value={recipes.isoFilter}
           onChange={recipes.setIsoFilter}
@@ -105,7 +100,7 @@ export function FiltersSheet({
         {recipes.selectedDeveloper ? null : (
           <OptionRow
             label="Developer type"
-            accent="green"
+            accent="teal"
             options={developerTypeOptions(recipes.allDevelopers)}
             value={recipes.developerTypeFilter}
             onChange={recipes.setDeveloperTypeFilter}
@@ -114,23 +109,19 @@ export function FiltersSheet({
 
         <OptionRow
           label="Tag"
-          accent="green"
+          accent="teal"
           options={recipes.getAvailableTags()}
           value={tagFilter}
           onChange={onTagFilterChange}
         />
 
-        <Pressable
+        <Button
+          label="Reset sort & filters"
           onPress={resetSortAndFilters}
-          accessibilityRole="button"
-          className="mt-1 items-center rounded-xl bg-white/10 px-4 py-3"
-        >
-          <Text className="text-base font-semibold text-white">
-            Reset sort &amp; filters
-          </Text>
-        </Pressable>
+          className="mt-1"
+        />
 
-        <Text className="text-center text-sm text-white/40">
+        <Text className="text-center text-sm text-ink-40">
           {matchCount} {matchCount === 1 ? 'recipe matches' : 'recipes match'}
         </Text>
       </ScrollView>

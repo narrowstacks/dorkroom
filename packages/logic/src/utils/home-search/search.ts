@@ -1,16 +1,13 @@
 import type { TemperatureUnit } from '../temperature';
-import {
-  cameraExposureAnswer,
-  isCameraExposure,
-  lensAnswer,
-  readLens,
-} from './camera';
+import { lensAnswer, readLens } from './camera';
+import { cameraExposureAnswer, namesEv } from './camera-exposure';
 import {
   type Catalog,
   catalogGroups,
   type CatalogMatch,
   catalogTokens,
   getCatalog,
+  makerAnswer,
   matchCatalog,
   recipeAnswer,
   recipesOf,
@@ -28,7 +25,6 @@ import {
 import {
   blank,
   findDilution,
-  findDims,
   findIso,
   findTemperature,
   findTime,
@@ -76,7 +72,7 @@ export interface QueryReading {
 }
 
 /** On the ISO third-stop series (100, 125, 160, 200, ...), to within rounding. */
-const onIsoSeries = (n: number) => {
+export const onIsoSeries = (n: number): boolean => {
   const thirds = 3 * Math.log2(n / 100);
   return Math.abs(thirds - Math.round(thirds)) < 0.05;
 };
@@ -86,7 +82,8 @@ const onIsoSeries = (n: number) => {
  * as the EI ("tri-x xtol 1600"). Only an EI the pair has a recipe at, or a
  * film speed of 100 or more, counts, so a dilution or temperature ("hp5
  * rodinal 50", "hp5 xtol 68") is not one. A box speed typed beside a push
- * ("hp5 400 xtol 1600") gives way to the push.
+ * ("hp5 400 xtol 1600") gives way to the push. Beside a maker and a developer
+ * ("ilford xtol 1600"), only an EI the maker's films have recipes at counts.
  */
 function bareEi(
   catalog: Catalog,
@@ -96,16 +93,19 @@ function bareEi(
 ): number | null {
   const film = match.film?.entry;
   const developer = match.developer?.entry;
-  if (!film || !developer) return null;
+  const films = film ? [film] : (match.maker?.films ?? []);
+  if (films.length === 0 || !developer) return null;
   const speeds = new Set(
-    recipesOf(catalog, { film, developer }).map((c) => c.shootingIso)
+    films.flatMap((f) =>
+      recipesOf(catalog, { film: f, developer }).map((c) => c.shootingIso)
+    )
   );
   const numbers = tokens
     .filter((t, i) => /^\d{2,5}$/.test(t) && !used.has(i))
     .map(Number)
-    .filter((n) => speeds.has(n) || (n >= 100 && onIsoSeries(n)));
+    .filter((n) => speeds.has(n) || (film && n >= 100 && onIsoSeries(n)));
   return (
-    numbers.findLast((n) => n !== film.film.isoSpeed) ?? numbers.at(-1) ?? null
+    numbers.findLast((n) => n !== film?.film.isoSpeed) ?? numbers.at(-1) ?? null
   );
 }
 
@@ -152,7 +152,8 @@ export function readQuery(query: string, data: HomeSearchData): QueryReading {
 /** The answer a calculator gives, or null when the query is not one. */
 export function calculatorAnswer(reading: QueryReading): HomeAnswer | null {
   const { text, untimed, seconds, match } = reading;
-  if (seconds !== null) {
+  // "ev -2 30s" is a scene's EV at a shutter speed, not a change of stops.
+  if (seconds !== null && !namesEv(text)) {
     const stops = findStops(untimed);
     if (stops) return stopsAnswer(seconds, stops);
   }
@@ -192,9 +193,7 @@ export function calculatorAnswer(reading: QueryReading): HomeAnswer | null {
   }
   // Last, so an f-number never hides an answer read above ("8x10 to 16x20
   // 20s f/8" is a resize).
-  return isCameraExposure(text, findDims(text).length > 0)
-    ? cameraExposureAnswer()
-    : null;
+  return cameraExposureAnswer(text);
 }
 
 function catalogAnswer(
@@ -203,6 +202,9 @@ function catalogAnswer(
 ): HomeAnswer | null {
   const { match, catalog, seconds } = reading;
   const film = match.film?.entry;
+  if (match.maker && match.developer && catalog.complete) {
+    return makerAnswer(catalog, match.maker, match.developer.entry);
+  }
   if (!film) return null;
   if (match.developer) {
     // Until the recipes load, "no recipe for this pair" may be untrue.
@@ -215,6 +217,7 @@ function catalogAnswer(
         iso: reading.iso,
         dilution: reading.dilution,
         temperature: reading.temperature,
+        filmAssumed: match.filmAssumed,
       },
       unit
     );
@@ -283,7 +286,7 @@ export function searchHome(
       reading.catalog,
       reading.tokens,
       reading.match,
-      reading.iso,
+      { iso: reading.iso, dilution: reading.dilution },
       temperatureUnit,
       answer?.kind === 'recipe' ? answer.link.target.search.recipe : undefined
     ),

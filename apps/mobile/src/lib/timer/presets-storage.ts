@@ -7,7 +7,7 @@
 
 import { createMMKV } from 'react-native-mmkv';
 import { generateId } from '@/lib/id';
-import { openVersionedStore } from '@/lib/schema-version';
+import { openVersionedStore, type StoreOpenResult } from '@/lib/schema-version';
 import { writeCollection } from '@/lib/stored-collection';
 import { DEFAULT_BW_PRESET, parsePresets, timerPresetSchema } from './presets';
 import type { TimerPreset, TimerStage } from './types';
@@ -16,10 +16,15 @@ export const storage = createMMKV({ id: 'dorkroom-timer' });
 
 export const KEYS = { presets: 'presets' } as const;
 
-// Migrate stored data to the current format before any hook reads it.
-export const storeOpenResult = openVersionedStore(storage, [
-  { key: KEYS.presets, schema: timerPresetSchema },
-]);
+/** As `openFilmLog`, for the presets. The last run (`last-run.ts`) shares this
+ * store but is not migrated: one that no longer parses reads as no last run. */
+export const openTimerStore = (): StoreOpenResult =>
+  openVersionedStore(storage, [
+    { key: KEYS.presets, schema: timerPresetSchema },
+  ]);
+
+// Runs here, at module load, so it is done before any hook reads.
+export const storeOpenResult = openTimerStore();
 
 function nowIso(): string {
   return new Date().toISOString();

@@ -103,6 +103,29 @@ describe('openVersionedStore', () => {
     expect(getQuarantined(store, 'items')).toEqual([JSON.stringify(broken)]);
   });
 
+  it('keeps keys and values the schema would strip when it migrates', () => {
+    // A key a newer build added and a value only a tolerant field accepts:
+    // both must outlive an open, which no user asked to change anything.
+    const loose = z.object({
+      id: z.string(),
+      rating: z.number().optional().catch(undefined),
+    });
+    const raw = JSON.stringify([{ id: 'a', rating: 'five', added: true }]);
+    const store = memoryStore({ items: raw });
+    openVersionedStore(store, [{ key: 'items', schema: loose }]);
+    expect(store.data.get('items')).toBe(raw);
+  });
+
+  it('keeps a value that is not a JSON array, then quarantines it on write', () => {
+    const corrupt = '[{"id":"a","lab';
+    const store = memoryStore({ items: corrupt });
+    openVersionedStore(store, collections);
+    expect(store.data.get('items')).toBe(corrupt);
+    writeCollection(store, 'items', itemSchema, [a]);
+    expect(JSON.parse(store.data.get('items') ?? '')).toEqual([a]);
+    expect(getQuarantined(store, 'items')).toEqual([corrupt]);
+  });
+
   it('quarantines a record when a step throws instead of losing it', () => {
     const boom: MigrationStep = () => {
       throw new Error('bad');

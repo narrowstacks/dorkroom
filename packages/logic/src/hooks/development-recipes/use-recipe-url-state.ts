@@ -11,6 +11,7 @@ import type {
   UrlValidationConfig,
   UrlValidationResult,
 } from '../../types/development-recipes-url';
+import { buildFilmSlugIndex } from '../../utils/film-alias-resolver';
 import type { ImportedCustomRecipe } from './use-custom-recipe-sharing';
 import { useCustomRecipeSharing } from './use-custom-recipe-sharing';
 
@@ -38,8 +39,6 @@ const MANAGED_QUERY_KEYS: Array<keyof RecipeUrlParams> = [
   'view',
 ];
 
-const VALID_DEVELOPER_TYPES = ['powder', 'concentrate'];
-
 const isManagedKey = (key: string): key is keyof RecipeUrlParams =>
   MANAGED_QUERY_KEYS.some((managed) => managed === key);
 
@@ -62,11 +61,6 @@ const parseSearchParams = (search: RecipeUrlSearch): RecipeUrlParams => {
       case 'view':
         if (value === 'favorites' || value === 'custom') {
           result.view = value;
-        }
-        break;
-      case 'developerType':
-        if (VALID_DEVELOPER_TYPES.includes(value)) {
-          result.developerType = value;
         }
         break;
       case 'recipeType': {
@@ -139,15 +133,11 @@ export const readRecipeUrlSearchQuery = (search: RecipeUrlSearch): string =>
   parseSearchParams(search).q ?? '';
 
 /**
- * Find a film entity by slug helper.
+ * Find a film by its slug or an alias. A film's own slug wins over an alias.
  */
 export const slugToFilm = (slug: string, films: Film[]): Film | null => {
   if (!slug || !films.length) return null;
-  return (
-    films.find(
-      (film) => film.slug === slug || film.aliases.some((a) => a.slug === slug)
-    ) || null
-  );
+  return buildFilmSlugIndex(films).get(slug) ?? null;
 };
 
 /**
@@ -236,14 +226,6 @@ export const validateUrlParams = (
     }
   }
 
-  if (params.developerType) {
-    if (VALID_DEVELOPER_TYPES.includes(params.developerType)) {
-      sanitized.developerType = params.developerType;
-    } else {
-      errors.push('Invalid developer type');
-    }
-  }
-
   if (params.recipeType) {
     const recipeType = customRecipeFilterSchema.safeParse(params.recipeType);
     if (recipeType.success) {
@@ -323,10 +305,14 @@ export interface RecipeFilterState {
   selectedDeveloper: Developer | null;
   dilutionFilter: string;
   isoFilter: string;
-  developerTypeFilter: string;
   customRecipeFilter: string;
   favoritesOnly: boolean;
   selectedRecipeId?: string | null;
+  /**
+   * False until the page has taken its state from the link, so that opening the
+   * link's own recipe is not taken for the user opening one.
+   */
+  isSettled?: boolean;
 }
 
 /**
@@ -335,15 +321,21 @@ export interface RecipeFilterState {
  * it into the state the page seeds from (`initialUrlState`), resolves shared
  * recipes, and is the only code that writes the managed params back: one
  * debounced `url.replaceSearch`, which the host must apply as a replace, so
- * the page never adds history entries and no two writers can race. It touches
- * no browser API itself.
+ * a filter change never adds a history entry and no two writers can race. The
+ * exception is a recipe opened from none, written at once as `url.pushSearch`.
+ * It touches no browser API itself.
+ *
+ * `recipesByUuid` is undefined until the catalogue is here. A shared uuid waits
+ * for it, unless `haveRecipesFailed` says that it is not coming; a later retry
+ * that delivers it still opens the recipe.
  */
 export const useRecipeUrlState = (
   url: RecipeUrlBinding,
   films: Film[],
   developers: Developer[],
   currentState: RecipeFilterState,
-  recipesByUuid?: Map<string, Combination>
+  recipesByUuid?: Map<string, Combination>,
+  haveRecipesFailed = false
 ): UseRecipeUrlStateReturn => {
   const searchKey = managedSearchKey(url.search);
   const params = useMemo(() => parseManagedSearchKey(searchKey), [searchKey]);
@@ -364,9 +356,14 @@ export const useRecipeUrlState = (
     paramsRef.current = params;
   }, [params]);
 
+  const pushSearchRef = useRef(url.pushSearch);
+  /** What the last sync wrote or had yet to write, once settled. */
+  const settledParamsRef = useRef<RecipeUrlParams | null>(null);
+
   useEffect(() => {
     replaceSearchRef.current = url.replaceSearch;
-  }, [url.replaceSearch]);
+    pushSearchRef.current = url.pushSearch;
+  }, [url.replaceSearch, url.pushSearch]);
 
   const { decodeSharedCustomRecipe, isCustomRecipeUrl } =
     useCustomRecipeSharing();
@@ -390,7 +387,6 @@ export const useRecipeUrlState = (
     isLoading: isLoadingSharedRecipe,
     error: sharedRecipeError,
   } = sharedRecipeState;
-  const isProcessingSharedRecipeRef = useRef(false);
 
   const initialUrlState = useMemo<InitialUrlState>(() => {
     if (!films.length || !developers.length) {
@@ -443,13 +439,8 @@ export const useRecipeUrlState = (
       }
     }
 
-    // The mirror of the dilution rule above: a developer makes developerType
-    // redundant and hides its control, so drop it rather than apply it (#325).
-    if (validation.sanitized.developerType && !state.selectedDeveloper) {
-      state.developerTypeFilter = validation.sanitized.developerType;
-    }
-
-    // New params take precedence over legacy `view`
+    // New params take precedence over the legacy `view`, which maps onto them
+    // here and is dropped from the URL on the next write.
     if (validation.sanitized.favorites === 'true') {
       state.favoritesOnly = true;
     } else if (validation.sanitized.view === 'favorites') {
@@ -464,25 +455,11 @@ export const useRecipeUrlState = (
       state.customRecipeFilter = 'only-custom';
     }
 
-    // Legacy view field (for useUrlStateSync backward compat)
-    if (validation.sanitized.view) {
-      state.view = validation.sanitized.view;
-    }
-
     if (validation.sanitized.recipe) {
       state.recipeId = validation.sanitized.recipe;
 
-      const isFromShare = validation.sanitized.source === 'share';
-
-      if (isFromShare) {
+      if (validation.sanitized.source === 'share') {
         state.fromShare = true;
-        const hasFilmDeveloper =
-          validation.sanitized.film && validation.sanitized.developer;
-        if (hasFilmDeveloper) {
-          state.isSharedApiRecipe = true;
-        }
-      } else {
-        state.isDirectSelection = true;
       }
     }
 
@@ -530,7 +507,7 @@ export const useRecipeUrlState = (
     );
   }, []);
 
-  const handleSharedRecipeLookup = useCallback(async () => {
+  const handleSharedRecipeLookup = useCallback(() => {
     const validation = validateUrlParams(params);
     const recipeId = validation.sanitized.recipe;
     const isFromShare = validation.sanitized.source === 'share';
@@ -551,15 +528,9 @@ export const useRecipeUrlState = (
               error: prev.error,
             }
       );
-      isProcessingSharedRecipeRef.current = false;
       return;
     }
 
-    if (isProcessingSharedRecipeRef.current) {
-      return;
-    }
-
-    isProcessingSharedRecipeRef.current = true;
     setSharedRecipeState((prev) => ({
       ...prev,
       isLoading: true,
@@ -586,7 +557,15 @@ export const useRecipeUrlState = (
           }));
         }
       } else {
-        if (!recipesByUuid || recipesByUuid.size === 0) {
+        if (!recipesByUuid) {
+          if (haveRecipesFailed) {
+            setSharedRecipeState((prev) => ({
+              ...prev,
+              error: 'The shared recipe could not be loaded.',
+              recipe: null,
+              customRecipe: null,
+            }));
+          }
           return;
         }
 
@@ -618,24 +597,23 @@ export const useRecipeUrlState = (
       }));
     } finally {
       const isWaitingForRecipes =
-        !isCustomRecipeUrl(recipeId) &&
-        (!recipesByUuid || recipesByUuid.size === 0);
+        !isCustomRecipeUrl(recipeId) && !recipesByUuid && !haveRecipesFailed;
 
       if (!isWaitingForRecipes) {
         setSharedRecipeState((prev) => ({ ...prev, isLoading: false }));
       }
-      isProcessingSharedRecipeRef.current = false;
     }
   }, [
     params,
     recipesByUuid,
+    haveRecipesFailed,
     isCustomRecipeUrl,
     decodeSharedCustomRecipe,
     updateUrl,
   ]);
 
   useEffect(() => {
-    void handleSharedRecipeLookup();
+    handleSharedRecipeLookup();
   }, [handleSharedRecipeLookup]);
 
   // Sync current UI state → URL
@@ -659,7 +637,12 @@ export const useRecipeUrlState = (
     // Filters
     urlParams.dilution = currentState.dilutionFilter || '';
     urlParams.iso = currentState.isoFilter || '';
-    urlParams.developerType = currentState.developerTypeFilter || '';
+
+    // The developer type filter is gone. `developerType` stays a managed key
+    // so a link that still carries it has it removed on the next write. The
+    // explicit undefined is what removes it, here and for `view` and `source`
+    // below: `updateUrl` spreads these over the params already in the URL.
+    urlParams.developerType = undefined;
 
     // Recipe type (only write non-default values)
     const recipeTypeFilter = customRecipeFilterSchema.safeParse(
@@ -677,14 +660,24 @@ export const useRecipeUrlState = (
     urlParams.view = undefined;
 
     // Selected recipe
-    if (currentState.selectedRecipeId) {
-      urlParams.recipe = currentState.selectedRecipeId;
-      urlParams.source = undefined;
-    } else {
-      urlParams.recipe = '';
-      urlParams.source = undefined;
-    }
+    urlParams.recipe = currentState.selectedRecipeId || '';
+    urlParams.source = undefined;
 
+    const previous = settledParamsRef.current;
+    settledParamsRef.current = currentState.isSettled ? urlParams : null;
+    const push = pushSearchRef.current;
+    if (push && previous && !previous.recipe && urlParams.recipe) {
+      const from = { ...paramsRef.current, ...previous };
+      if (updateTimeoutRef.current) {
+        // Back must land on what was chosen up to now, not on what the last
+        // write had got to.
+        clearTimeout(updateTimeoutRef.current);
+        updateTimeoutRef.current = null;
+        replaceSearchRef.current((prev) => applyRecipeUrlParams(prev, from));
+      }
+      push((prev) => applyRecipeUrlParams(prev, { ...from, ...urlParams }));
+      return;
+    }
     updateUrl(urlParams);
   }, [
     currentState.searchQuery,
@@ -692,10 +685,10 @@ export const useRecipeUrlState = (
     currentState.selectedDeveloper,
     currentState.dilutionFilter,
     currentState.isoFilter,
-    currentState.developerTypeFilter,
     currentState.customRecipeFilter,
     currentState.favoritesOnly,
     currentState.selectedRecipeId,
+    currentState.isSettled,
     // Ensures the canonical URL is written once right after initialization,
     // even when a lone orphaned sub-filter param means none of the
     // currentState fields above ever change.

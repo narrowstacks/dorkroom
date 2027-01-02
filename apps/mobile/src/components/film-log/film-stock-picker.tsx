@@ -6,10 +6,10 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomSheet } from '@/components/bottom-sheet';
 import { SearchBar } from '@/components/development/search-bar';
 import type { FilmStock } from '@/schemas/film-log.schema';
+import { selectableRowStyle, useSelectionTint } from '@/theme/use-phase-accent';
 import { buildFilmSections, type FilmSection } from './film-stock-picker-logic';
 
 interface FilmStockPickerProps {
@@ -34,8 +34,8 @@ export function FilmStockPicker({
   placeholder = 'Select',
 }: FilmStockPickerProps) {
   const [open, setOpen] = useState(false);
+  const tint = useSelectionTint();
   const [query, setQuery] = useState('');
-  const insets = useSafeAreaInsets();
   const selected = films.find((f) => f.id === value);
 
   const sections = useMemo(
@@ -60,33 +60,34 @@ export function FilmStockPicker({
         }}
         accessibilityRole="button"
         accessibilityState={{ selected: isSelected }}
-        className={`rounded-xl px-4 py-3 ${isSelected ? 'bg-rose-600' : 'bg-white/5'}`}
+        className="rounded-xl border px-4 py-3"
+        style={selectableRowStyle(tint, isSelected)}
       >
         <Text className="text-base text-white">
           {item.brand} {item.name}
         </Text>
-        <Text className="text-sm text-white/50">ISO {item.iso}</Text>
+        <Text className="text-sm text-ink-50">ISO {item.iso}</Text>
       </Pressable>
     );
   };
 
   return (
     <View className="gap-1">
-      <Text className="text-sm text-white/60">{label}</Text>
+      <Text className="text-sm text-ink-60">{label}</Text>
       <Pressable
         onPress={() => setOpen(true)}
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${selected ? `${selected.brand} ${selected.name}` : placeholder}`}
-        className="flex-row items-center justify-between rounded-xl bg-white/10 px-4 py-3"
+        className="flex-row items-center justify-between rounded-xl border-hw border-line bg-surface px-4 py-3"
       >
         <Text
           className={
-            selected ? 'text-base text-white' : 'text-base text-white/40'
+            selected ? 'text-base text-white' : 'text-base text-ink-40'
           }
         >
           {selected ? `${selected.brand} ${selected.name}` : placeholder}
         </Text>
-        <Text className="text-white/70">▾</Text>
+        <Text className="text-ink-70">▾</Text>
       </Pressable>
 
       <BottomSheet visible={open} title={label} onClose={close}>
@@ -100,18 +101,20 @@ export function FilmStockPicker({
         <SectionList
           sections={sections}
           keyExtractor={(item) => item.id}
+          // Enough rows to fill the list at once: the sheet takes its height from
+          // the first ones and does not grow when the rest load as it slides in.
+          initialNumToRender={20}
           style={{ maxHeight: 560 }}
           contentContainerStyle={{ gap: 4 }}
-          contentInset={{ bottom: insets.bottom }}
           keyboardShouldPersistTaps="handled"
           renderSectionHeader={({ section }) => (
-            <Text className="bg-[#161618] px-1 pb-1 pt-3 text-xs uppercase tracking-wide text-white/40">
+            <Text className="bg-[#161618] px-1 pb-1 pt-3 text-xs uppercase tracking-wide text-ink-40">
               {section.title}
             </Text>
           )}
           renderItem={renderItem}
           ListEmptyComponent={
-            <Text className="px-1 py-3 text-white/50">
+            <Text className="px-1 py-3 text-ink-50">
               No films match your search.
             </Text>
           }

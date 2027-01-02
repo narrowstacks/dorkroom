@@ -23,6 +23,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseSearch, stringifySearch } from '../../routes/search-params';
@@ -30,7 +31,7 @@ import { developmentSearchSchema } from '../../routes/search-schemas';
 import { DevelopmentRoute } from '../development-route';
 
 /**
- * The /development route's component with the real page, behind a real router on the
+ * The /development route's component with the real workbench page, behind a real router on the
  * browser history (the page reads and writes the URL through the router). A
  * link to the page already open, such as a recipe answer in the nav search,
  * must apply.
@@ -168,16 +169,21 @@ async function renderDevelopment(initialUrl = '/development') {
   );
   // The real recipes page is heavy; under a full parallel run its first render
   // can take longer than findAllByText's default 1s.
-  await screen.findAllByText(/Ilford HP5 Plus/, undefined, { timeout: 5000 });
+  await screen.findByRole(
+    'heading',
+    { name: 'What are you developing?' },
+    { timeout: 5000 }
+  );
   return router;
 }
 
-const detailPanel = () =>
-  screen.queryByRole('region', { name: /recipe details$/ });
+const panelHeading = () =>
+  screen.queryByRole('heading', { level: 2, name: / in / });
+const searchBox = () => screen.getByRole('searchbox', { name: 'Or search' });
 
 beforeEach(() => {
   localStorage.clear();
-  // Desktop width: the detail panel is a region beside the table.
+  // Desktop width.
   vi.stubGlobal('matchMedia', (query: string) => ({
     // Desktop: min-width breakpoints hold, the mobile max-width query does not.
     matches: /\(min-width:\s*\d+px\)/.test(query),
@@ -205,10 +211,109 @@ afterEach(() => {
   window.history.replaceState(null, '', '/');
 });
 
+/** The phone layout: only the mobile max-width query holds. */
+const usePhone = () =>
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('max-width'),
+    media: query,
+    onchange: null,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+    addListener: () => undefined,
+    removeListener: () => undefined,
+    dispatchEvent: () => false,
+  }));
+const param = (name: string) =>
+  new URLSearchParams(window.location.search).get(name);
+const goBack = (router: { history: { back: () => void } }) =>
+  act(async () => {
+    router.history.back();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  });
+
+describe('Back on /development', () => {
+  it('returns from a recipe to the search that found it', async () => {
+    const router = await renderDevelopment();
+    const historyLength = window.history.length;
+    // Faster than the 300ms write, so opening has to write the search first.
+    fireEvent.change(searchBox(), { target: { value: 'hp5' } });
+    fireEvent.click(await screen.findByRole('button', { name: /DD-X.*9 min/ }));
+    await waitFor(() => expect(panelHeading()).not.toBeNull());
+    expect(window.history.length).toBe(historyLength + 1);
+    await waitFor(() => expect(param('recipe')).toBe(RECIPE_ID));
+
+    await goBack(router);
+    await waitFor(() => expect(panelHeading()).toBeNull());
+    expect(searchBox()).toHaveValue('hp5');
+  });
+
+  it("does not add an entry for a link's own recipe", async () => {
+    window.history.replaceState(null, '', '/development');
+    const historyLength = window.history.length;
+    await renderDevelopment(`/development?recipe=${RECIPE_ID}`);
+    await waitFor(() => expect(panelHeading()).not.toBeNull());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 400)));
+    expect(window.history.length).toBe(historyLength);
+  });
+
+  it('closes an open sheet on the phone and stays on the page', async () => {
+    usePhone();
+    const router = await renderDevelopment();
+    fireEvent.click(screen.getByRole('button', { name: /^Or search/ }));
+    const box = await screen.findByRole('searchbox');
+    fireEvent.change(box, { target: { value: 'hp5' } });
+    await waitFor(() => expect(param('q')).toBe('hp5'));
+
+    await goBack(router);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(window.location.pathname).toBe('/development');
+    // Typed on the sheet's entry, and still true of the page without it.
+    await waitFor(() => expect(param('q')).toBe('hp5'));
+  });
+
+  it('leaves no entry behind when a sheet is closed by its button', async () => {
+    usePhone();
+    const router = await renderDevelopment();
+    const index = router.history.location.state.__TSR_index;
+    fireEvent.click(screen.getByRole('button', { name: /^Film/ }));
+    const dialog = await screen.findByRole('dialog');
+    expect(router.history.location.state.__TSR_index).toBe(index + 1);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+    await waitFor(() =>
+      expect(router.history.location.state.__TSR_index).toBe(index)
+    );
+  });
+
+  it('returns from a recipe picked in the search sheet to that search, and forward again', async () => {
+    usePhone();
+    const router = await renderDevelopment();
+    const index = router.history.location.state.__TSR_index;
+    fireEvent.click(screen.getByRole('button', { name: /^Or search/ }));
+    fireEvent.change(await screen.findByRole('searchbox'), {
+      target: { value: 'hp5' },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: /DD-X.*9 min/ }));
+    await waitFor(() => expect(panelHeading()).not.toBeNull());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    expect(router.history.location.state.__TSR_index).toBe(index + 1);
+
+    await goBack(router);
+    await waitFor(() => expect(panelHeading()).toBeNull());
+    expect(await screen.findByRole('searchbox')).toHaveValue('hp5');
+    // The sheet that comes back adds no entry, which would drop the one ahead.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 400)));
+    expect(router.history.location.state.__TSR_index).toBe(index);
+
+    act(() => router.history.forward());
+    await waitFor(() => expect(panelHeading()).not.toBeNull());
+    expect(router.history.location.state.__TSR_index).toBe(index + 1);
+  });
+});
+
 describe('/development route', () => {
   it('applies a recipe link that arrives while the page is open', async () => {
     const router = await renderDevelopment();
-    expect(detailPanel()).toBeNull();
+    expect(panelHeading()).toBeNull();
 
     await act(() =>
       router.navigate({
@@ -218,9 +323,7 @@ describe('/development route', () => {
     );
 
     await waitFor(() =>
-      expect(detailPanel()).toHaveAccessibleName(
-        'Ilford HP5 Plus with Ilford DD-X recipe details'
-      )
+      expect(panelHeading()).toHaveTextContent('Ilford HP5 Plus in Ilford DD-X')
     );
     const params = new URLSearchParams(window.location.search);
     expect(params.get('film')).toBe('hp5-plus');
@@ -229,7 +332,7 @@ describe('/development route', () => {
 
   it('applies a link clicked while the page shows its own search', async () => {
     await renderDevelopment();
-    const box = screen.getByRole('textbox', { name: 'Search recipes' });
+    const box = searchBox();
     fireEvent.change(box, { target: { value: 'tri-x' } });
     await waitFor(
       () =>
@@ -242,9 +345,7 @@ describe('/development route', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Open recipe' }));
 
     await waitFor(() =>
-      expect(detailPanel()).toHaveAccessibleName(
-        'Ilford HP5 Plus with Ilford DD-X recipe details'
-      )
+      expect(panelHeading()).toHaveTextContent('Ilford HP5 Plus in Ilford DD-X')
     );
     // Past the page's 300ms URL writer: it must not put the old search back.
     await act(() => new Promise((resolve) => setTimeout(resolve, 500)));
@@ -280,7 +381,7 @@ describe('/development route', () => {
   it('syncs its filters with a replace that keeps the hash and other params', async () => {
     await renderDevelopment('/development?utm_source=forum#notes');
     const historyLength = window.history.length;
-    const box = screen.getByRole('textbox', { name: 'Search recipes' });
+    const box = searchBox();
     fireEvent.change(box, { target: { value: 'hp5' } });
 
     await waitFor(
@@ -299,7 +400,7 @@ describe('/development route', () => {
 
   it('keeps the page mounted while it syncs its own filters to the URL', async () => {
     await renderDevelopment();
-    const box = screen.getByRole('textbox', { name: 'Search recipes' });
+    const box = searchBox();
     box.focus();
     fireEvent.change(box, { target: { value: 'hp5' } });
 
@@ -312,7 +413,7 @@ describe('/development route', () => {
       { timeout: 2000 }
     );
     // A remount would have swapped the box for a new, unfocused one.
-    expect(screen.getByRole('textbox', { name: 'Search recipes' })).toBe(box);
+    expect(searchBox()).toBe(box);
     expect(box).toHaveFocus();
   });
 });

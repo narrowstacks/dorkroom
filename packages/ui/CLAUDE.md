@@ -5,7 +5,7 @@ components and shares `@dorkroom/logic` instead.
 
 ## Before You Start
 
-1. **Check current Tailwind CSS 4 docs** (Context7 when connected) before making changes
+1. **Check the current official Tailwind CSS 4 docs** before making changes
 2. **Watch for circular dependencies** between @dorkroom packages
 
 ## Structure
@@ -13,14 +13,14 @@ components and shares `@dorkroom/logic` instead.
 ```
 src/
 ├── components/            # Reusable UI components, grouped by feature
-│   ├── border-calculator/ calculator/ detail-panel/ development-recipes/
-│   ├── films/ filters/ marketing/ resize/
+│   ├── border-calculator/ calculator/ development-recipes/ films/
+│   ├── marketing/ resize/ results/
 │   └── *.tsx              # Cross-cutting primitives (modal, select, number-input, …)
 ├── contexts/              # Theme + unit contexts (measurement, temperature, volume)
 ├── forms/                 # Form-specific components
 ├── hooks/                 # Custom React hooks
 ├── lib/                   # Utilities (cn, themes, color, select-options, …)
-├── types/                 # Ambient declarations (assets, tanstack-table)
+├── types/                 # Ambient declarations (assets)
 ├── index.ts               # Root entry point
 └── calculator.ts, border-calculator.ts,
     development-recipes.ts, films.ts    # Additional entry points
@@ -37,8 +37,8 @@ from apps:
 | `@dorkroom/ui/forms` | Form field components |
 | `@dorkroom/ui/calculator` | Calculator shell and layout pieces |
 | `@dorkroom/ui/border-calculator` | Border-calculator-specific components |
-| `@dorkroom/ui/development-recipes` | Recipe table, filters, detail views |
-| `@dorkroom/ui/films` | Film cards, detail panel, skeletons |
+| `@dorkroom/ui/development-recipes` | Recipe workbench pieces: panel, pickers, search, scope filter, forms, modals |
+| `@dorkroom/ui/films` | Film toolbar, results table and list, film page, photos |
 
 The split keeps route-specific bundles out of the root barrel. A component used
 by exactly one feature belongs on that feature's entry point, not in
@@ -72,8 +72,16 @@ Use `lucide-react` with `className` for sizing:
 
 ## Design conventions
 
-New components must follow these scales. When an existing component
-disagrees, prefer the scale for new code; don't mass-refactor.
+Read these (from the repo root) first:
+
+| File | Read it when |
+| --- | --- |
+| `docs/agents/ui-design.md` | writing or restyling a component: the radius, type, spacing, elevation, motion and focus-ring scales |
+| `docs/agents/ui-pages.md` | adding a page, changing its title or header actions, or building a results table or list |
+
+Every interactive element gets the `focus-visible` indicator from `ui-design.md`.
+Every tool page has exactly one `h1`, rendered by `PageTitleBar`, except
+`/development`, whose toolbar carries it.
 
 ### Color
 
@@ -91,68 +99,6 @@ disagrees, prefer the scale for new code; don't mass-refactor.
   classes. Hover surfaces a monochrome theme could paint invisible
   (`hover:bg-hover-surface`) are guarded by
   `apps/dorkroom/src/styles/__tests__/hover-contrast.test.ts`.
-
-### Radius
-
-| Element | Class |
-|---|---|
-| Cards (ToolCard, CalculatorCard) | `rounded-2xl` |
-| Buttons, inputs, icon tiles | `rounded-xl` |
-| Badges, tags, small controls | `rounded-lg` |
-| Modals, dialogs | `rounded-2xl` |
-| Large hero/preview panels (border calculator) | `rounded-3xl` |
-| Pills, avatars, FABs | `rounded-full` |
-
-### Type
-
-| Role | Classes |
-|---|---|
-| Page title | `text-3xl md:text-4xl font-semibold tracking-tight` |
-| Section heading | `text-xl font-semibold` |
-| Card title | `font-semibold` (base size) |
-| Body / descriptions | `text-sm` |
-| Captions, labels, eyebrows | `text-xs` (never `text-[10px]`) |
-
-Weights: `font-medium` = emphasis, `font-semibold` = headings,
-`font-bold` = stat values only.
-
-### Spacing
-
-- Card padding: `p-4` (default) / `p-5` (roomy) / `p-3.5 sm:p-4` (compact).
-- Grid gaps: `gap-4` (page sections: `gap-4 lg:gap-6`).
-- Icon-to-text: `gap-3` or `gap-4`.
-
-### Elevation
-
-`shadow-lg` = hover lift, `shadow-xl` = overlays. Resting surfaces get a border
-(`border-[color:var(--color-border-secondary)]`), not a shadow.
-
-Note on `shadow-subtle`: several existing components carry this class, but no
-`--shadow-subtle` token exists, so Tailwind emits no shadow rule for it. It
-survives only as a selector hook for one darkroom-theme rule in `theme.css`.
-Don't reach for it in new code expecting a visible shadow.
-
-### Motion and focus
-
-- Transitions only (`transition-colors` / `transition-all`, default duration).
-- The high-contrast and darkroom themes, plus the user's
-  `data-animations-disabled="true"` setting, kill every animation and transition
-  globally with `!important` (`styles/utilities.css`). So does the OS
-  `prefers-reduced-motion: reduce` setting, which also overrides an in-app
-  opt-in. Never rely on motion to convey state.
-- Interactive elements: `focus-visible:outline-none focus-visible:ring-2
-  focus-visible:ring-[color:var(--color-focus-ring)]`. Never bare
-  `focus:` rings; never remove an outline without adding a ring.
-  `--color-focus-ring` is a dedicated token (not `--color-border-primary`) so
-  the ring stays at 3:1 or better against the surface in every theme. The
-  dark/light border tokens are translucent and fail contrast for focus
-  indicators.
-- Scroll containers that take focus use an outline (`focus-visible:outline-2
-  focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--color-focus-ring)]`),
-  not a ring: an inset ring is a box shadow painted under the content, so the
-  cards or rows hide most of it. Where a sticky header or full-bleed rows would
-  still cover the outline (the recipe table), draw it on the bordered wrapper
-  with a `has-[…:focus-visible]:outline-*` variant instead.
 
 ## Accessibility
 

@@ -43,3 +43,7 @@ export const SEARCH_KEYSHORTCUTS = 'Meta+K Control+K /';
  * nav's Search buttons focus on that page instead of opening the dialog.
  */
 export const PAGE_SEARCH_ID = 'site-search';
+
+/** The search box's placeholder, shared by the panel and the home page's
+ *  stand-in box while the panel loads. */
+export const SEARCH_PLACEHOLDER = 'Ask: hp5 at 800 in dd-x';

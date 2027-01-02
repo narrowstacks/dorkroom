@@ -1,9 +1,19 @@
 import type { SelectItem } from '@dorkroom/logic';
 import { Check, ChevronDown, X } from 'lucide-react';
-import { type RefObject, useEffect, useId, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  type Ref,
+  type RefObject,
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from 'react';
 import { useSwallowOutsideClick } from '../hooks/use-swallow-outside-click';
 import { cn } from '../lib/cn';
 import { cssVars } from '../lib/dom';
+import { labelMatches } from '../lib/label-match';
 
 /**
  * Set on <html> while any list is open. The app's floating phone buttons key
@@ -14,13 +24,36 @@ const LISTBOX_OPEN_ATTRIBUTE = 'data-listbox-open';
 
 let openListCount = 0;
 
+function useListboxOpenAttribute(isListShown: boolean) {
+  useEffect(() => {
+    if (!isListShown) return;
+    const root = document.documentElement;
+    openListCount += 1;
+    root.setAttribute(LISTBOX_OPEN_ATTRIBUTE, '');
+    return () => {
+      openListCount -= 1;
+      if (openListCount === 0) root.removeAttribute(LISTBOX_OPEN_ATTRIBUTE);
+    };
+  }, [isListShown]);
+}
+
+export interface SearchableSelectHandle {
+  /** Focuses the input without opening the list. */
+  focusWithoutOpening: () => void;
+}
+
 interface SearchableSelectProps {
+  ref?: Ref<SearchableSelectHandle>;
   label?: string;
+  /** Drawn before the visible label only: the accessible name stays `label`. */
+  labelMark?: ReactNode;
   selectedValue: string;
   onValueChange: (value: string) => void;
   items: SelectItem[];
   placeholder?: string;
   className?: string;
+  /** Extra classes for the text input that doubles as the trigger. */
+  triggerClassName?: string;
   allowClear?: boolean;
 }
 
@@ -50,6 +83,7 @@ function SearchableSelectOption({
       role="option"
       id={id}
       aria-selected={isSelected}
+      aria-label={item.detail ? `${item.label}, ${item.detail}` : undefined}
       onClick={() => {
         const pointerType = lastPointerType.current;
         lastPointerType.current = '';
@@ -69,10 +103,16 @@ function SearchableSelectOption({
           ? 'bg-hover-surface text-on-hover-surface'
           : 'text-secondary hover:bg-hover-surface hover:text-on-hover-surface',
         isFocused && 'shadow-[inset_0_0_0_2px_var(--color-on-hover-surface)]',
-        isSelected ? 'font-medium' : 'font-normal'
+        isSelected ? 'font-medium' : 'font-normal',
+        item.detail && 'min-h-11'
       )}
     >
-      <span>{item.label}</span>
+      <span className={cn(item.detail && 'min-w-0 flex-1')}>{item.label}</span>
+      {item.detail && (
+        <span className="max-w-[45%] shrink-0 text-right text-xs tabular-nums">
+          {item.detail}
+        </span>
+      )}
       {isSelected && <Check className="size-4 shrink-0" aria-hidden="true" />}
     </div>
   );
@@ -113,7 +153,10 @@ function useBlurClose(
  * pen skip it: focusing a text input from a tap raises the on-screen keyboard,
  * which a tap on an X should not do.
  */
-function useClearRefocus(inputRef: RefObject<HTMLInputElement | null>) {
+function useClearRefocus(
+  inputRef: RefObject<HTMLInputElement | null>,
+  handleRef: Ref<SearchableSelectHandle> | undefined
+) {
   const suppressOpenOnFocus = useRef(false);
   const refocusInput = (pointerType: string) => {
     if (pointerType === 'touch' || pointerType === 'pen') {
@@ -127,6 +170,9 @@ function useClearRefocus(inputRef: RefObject<HTMLInputElement | null>) {
     // dispatches nothing, so never leave the flag armed.
     suppressOpenOnFocus.current = false;
   };
+  useImperativeHandle(handleRef, () => ({
+    focusWithoutOpening: () => refocusInput(''),
+  }));
   return { refocusInput, suppressOpenOnFocus };
 }
 
@@ -240,13 +286,38 @@ function NoResultsHint() {
   );
 }
 
+interface FieldLabelProps {
+  htmlFor: string;
+  mark?: ReactNode;
+  children: ReactNode;
+}
+
+function FieldLabel({ htmlFor, mark, children }: FieldLabelProps) {
+  return (
+    <label
+      htmlFor={htmlFor}
+      className={cn(
+        'text-sm font-medium',
+        mark ? 'flex items-center gap-2' : 'block'
+      )}
+      style={{ color: 'var(--color-text-secondary)' }}
+    >
+      {mark}
+      {children}
+    </label>
+  );
+}
+
 export function SearchableSelect({
+  ref,
   label,
+  labelMark,
   selectedValue,
   onValueChange,
   items,
   placeholder = 'Search...',
   className,
+  triggerClassName,
   allowClear = true,
 }: SearchableSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
@@ -268,20 +339,11 @@ export function SearchableSelect({
 
   // Filter items based on search term
   const filteredItems = items.filter((item) =>
-    item.label.toLowerCase().includes(searchTerm.toLowerCase())
+    labelMatches(item.label, searchTerm)
   );
 
   const isListShown = isOpen && filteredItems.length > 0;
-  useEffect(() => {
-    if (!isListShown) return;
-    const root = document.documentElement;
-    openListCount += 1;
-    root.setAttribute(LISTBOX_OPEN_ATTRIBUTE, '');
-    return () => {
-      openListCount -= 1;
-      if (openListCount === 0) root.removeAttribute(LISTBOX_OPEN_ATTRIBUTE);
-    };
-  }, [isListShown]);
+  useListboxOpenAttribute(isListShown);
 
   const closeList = () => {
     lastSelection.current = null;
@@ -290,7 +352,7 @@ export function SearchableSelect({
     setFocusedIndex(-1);
   };
 
-  const { refocusInput, suppressOpenOnFocus } = useClearRefocus(inputRef);
+  const { refocusInput, suppressOpenOnFocus } = useClearRefocus(inputRef, ref);
 
   const { cancelPendingClose, handleInputBlur } = useBlurClose(
     listRef,
@@ -327,7 +389,8 @@ export function SearchableSelect({
     const value = !isOpen && stripped.trim() === '' ? '' : stripped;
     setSearchTerm(value);
     setIsOpen(true);
-    setFocusedIndex(-1);
+    // The first match is marked, so Enter or Tab takes what is on screen (#699).
+    setFocusedIndex(value.trim() === '' ? -1 : 0);
   };
 
   // Handle item selection
@@ -390,6 +453,13 @@ export function SearchableSelect({
           handleSelectItem(filteredItems[focusedIndex]);
         }
         break;
+      case 'Tab':
+        // Moving on after typing keeps the marked match rather than dropping the
+        // text. Without typing nothing was chosen, so nothing changes.
+        if (searchTerm.trim() !== '' && filteredItems[focusedIndex]) {
+          handleSelectItem(filteredItems[focusedIndex]);
+        }
+        break;
       case 'Escape':
         e.preventDefault();
         closeList();
@@ -413,13 +483,9 @@ export function SearchableSelect({
   return (
     <div ref={rootRef} className={cn('relative space-y-2', className)}>
       {label && (
-        <label
-          htmlFor={id}
-          className="block text-sm font-medium"
-          style={{ color: 'var(--color-text-secondary)' }}
-        >
+        <FieldLabel htmlFor={id} mark={labelMark}>
           {label}
-        </label>
+        </FieldLabel>
       )}
 
       <div className="relative">
@@ -461,7 +527,10 @@ export function SearchableSelect({
           }}
           placeholder={selectedValue ? displayValue : placeholder}
           aria-label={label ?? placeholder}
-          className="w-full rounded-lg border px-3 py-2 pr-16 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-focus-ring)]"
+          className={cn(
+            'w-full text-ellipsis rounded-lg border px-3 py-2 pr-16 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-focus-ring)]',
+            triggerClassName
+          )}
           style={cssVars({
             borderColor: focused
               ? 'var(--color-border-primary)'

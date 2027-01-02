@@ -1,13 +1,24 @@
 import {
-  byteToLinear,
+  type DitherMatrix,
   type InversionCoefficients,
-  invertPixel,
+  invertImageInto,
   type RgbaImage,
 } from '@dorkroom/logic';
 import { DITHER_AMOUNT, orderedDither } from './inversion-shader';
 
+/** The shader's 4x4 ordered dither, scaled by `amount`. */
+function ditherMatrix(amount: number): DitherMatrix {
+  const offsets: number[] = [];
+  for (let row = 0; row < 4; row++) {
+    for (let column = 0; column < 4; column++) {
+      offsets.push(orderedDither(column, row) * amount);
+    }
+  }
+  return { size: 4, offsets };
+}
+
 /**
- * The CPU fallback for browsers without WebGL: `invertPixel` per pixel, then
+ * The CPU fallback for browsers without WebGL: the reference inversion, then
  * the shader's ordered dither before quantizing to 8 bits. With a zero dither
  * amount the output is byte for byte `invertImage`.
  *
@@ -20,23 +31,5 @@ export function invertPixelsDithered(
   out: Uint8ClampedArray,
   ditherAmount = DITHER_AMOUNT
 ): void {
-  const { width, height, data } = source;
-  for (let row = 0; row < height; row++) {
-    for (let column = 0; column < width; column++) {
-      const i = (row * width + column) * 4;
-      const [r, g, b] = invertPixel(
-        [
-          byteToLinear(data[i]),
-          byteToLinear(data[i + 1]),
-          byteToLinear(data[i + 2]),
-        ],
-        coeffs
-      );
-      const d = orderedDither(column, row) * ditherAmount;
-      out[i] = Math.round(Math.max(0, Math.min(1, r + d)) * 255);
-      out[i + 1] = Math.round(Math.max(0, Math.min(1, g + d)) * 255);
-      out[i + 2] = Math.round(Math.max(0, Math.min(1, b + d)) * 255);
-      out[i + 3] = 255;
-    }
-  }
+  invertImageInto(source, coeffs, out, ditherMatrix(ditherAmount));
 }
