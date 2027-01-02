@@ -1,6 +1,7 @@
 // The Back up screen's state: what there is to back up, the run, and handing
 // the finished file over.
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRolls } from '@/hooks/use-film-log';
 import { collectPhotos } from '@/lib/backup/backup-format';
@@ -54,15 +55,17 @@ export function useFilmLogBackup() {
   const [message, setMessage] = useState<string>();
   const running = useRef<AbortController | null>(null);
 
-  // After the first frame: a large photo folder takes a moment to measure.
-  useEffect(() => {
+  // After the first frame: a large photo folder takes a moment to measure. Again
+  // on each return, since a photo may have been added in another tab.
+  const measure = useCallback(() => {
     const timer = setTimeout(() => {
       const phone = readPhone(backupDevice);
       const found = collectPhotos(phone.log.rolls.records, phone.photoFiles);
       setPhotos({ count: found.photos.length, bytes: found.bytes });
     }, 0);
     return () => clearTimeout(timer);
-  }, [rolls]);
+  }, []);
+  useFocusEffect(measure);
 
   // Leaving the screen cancels the run; a half-written file is removed.
   useEffect(() => () => running.current?.abort(), []);

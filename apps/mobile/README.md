@@ -222,8 +222,9 @@ in `app.json`, so submissions skip the export-compliance prompt.
   Favorites widget gets your favorite tools' ids with their fixed names, icons
   and links, in your order, and nothing else. Favorites themselves are a list
   of tool ids (fixed names, never text you typed) in the app's own data.
-- Exports contain what you choose to export: a roll's CSV or GPX file, or the
-  whole log as JSON, includes any frame locations you added. Sharing one sends
+- Exports contain what you choose to export: a roll's CSV or GPX file, or a
+  backup of the whole film log, includes any frame locations you added. A backup
+  also holds the frames' photos unless "Include photos" is off. Sharing one sends
   it where you choose to send it.
 - A roll's map shows its frame locations on Apple Maps. When you open it, iOS
   fetches the map tiles for the area in view from Apple, as any map does; the

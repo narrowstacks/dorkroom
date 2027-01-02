@@ -347,6 +347,15 @@ describe('a restore that does not finish', () => {
 });
 
 describe('undo', () => {
+  it('leaves the kept photos alone in a log a newer version saved', async () => {
+    const device = busyPhone();
+    await restore(await backupBytes(oldPhone()), device, 'replace');
+    markReadOnly(device.log);
+    device.now = () => new Date('2028-01-02T12:00:00.000Z');
+    expect(await getUndo(device)).toBeUndefined();
+    expect(device.photos.files.has('mine.jpg')).toBe(true);
+  });
+
   it.each(['merge', 'replace'] as const)(
     'puts everything back after a %s',
     async (mode) => {

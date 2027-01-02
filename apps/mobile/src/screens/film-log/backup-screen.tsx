@@ -30,7 +30,7 @@ export function BackupScreen() {
     <Screen>
       <Text className="px-1 text-base text-ink-60">
         Makes one file with your whole film log. Keep it somewhere other than
-        this phone, and restore it here or on a new phone, iPhone or Android.
+        this phone. You can restore it on any phone with Dorkroom.
       </Text>
 
       <LabeledGroup
@@ -55,7 +55,7 @@ export function BackupScreen() {
                 : 'None'
           }
         />
-        {hasPhotos ? (
+        {hasPhotos && step.kind === 'ready' ? (
           <ToggleRow
             key="include"
             grouped
@@ -77,7 +77,7 @@ export function BackupScreen() {
       ) : step.kind === 'done' ? (
         <View className="gap-3">
           <StatusMessage
-            text={`Backup ready, ${formatBytes(step.file.bytes)}. It is not kept in the app, so save it before you leave.`}
+            text={`Backup ready, ${formatBytes(step.file.bytes)}. Save it somewhere before you leave this screen.`}
           />
           <Button
             variant="commit"

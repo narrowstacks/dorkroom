@@ -153,7 +153,7 @@ const IOS_APP_PRACTICES = [
   },
   {
     title: 'Exports and sharing.',
-    body: "You can export a roll as a CSV or GPX file, share the whole film log as text, and share a calculator's result or a converted negative. A film log export includes your notes, places, and any frame locations you added, but not the photos themselves. It goes only where you send it from the iOS share sheet. The app keeps the last CSV or GPX file in its temporary storage until the next export or until iOS clears it.",
+    body: "You can export a roll as a CSV or GPX file, back up the whole film log to a file, and share a calculator's result or a converted negative. An export or a backup includes your notes, places, and any frame locations you added. A backup also includes the photos attached to your frames, with any details stored in them such as where they were taken, unless you turn “Include photos” off. These files go only where you send or save them. The app keeps the last CSV, GPX, or backup file in its temporary storage until the next one or until the system clears it. When you restore a backup, the app reads it on your device, and keeps the film log from before, with its photos, on your device so you can undo the restore. That copy is removed once you undo, or after 30 days the next time you open the Restore screen, and the next restore replaces it.",
   },
   {
     title: 'Notifications.',

@@ -593,6 +593,8 @@ export interface UndoInfo {
 export async function getUndo(
   device: BackupDevice
 ): Promise<UndoInfo | undefined> {
+  // A newer version's log: which photos it uses is not for this one to judge.
+  if (isReadOnly(device.log)) return undefined;
   const copy = await readSafety(device.safety);
   if (!copy) return undefined;
   const { undo, state } = copy;

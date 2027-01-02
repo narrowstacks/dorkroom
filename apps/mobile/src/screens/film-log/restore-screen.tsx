@@ -162,9 +162,8 @@ export function RestoreScreen() {
       ) : step.kind === 'start' ? (
         <>
           <Text className="px-1 text-base text-ink-60">
-            Brings back a film log from a backup made on this phone or another
-            one, iPhone or Android. You see what is in it before anything
-            changes.
+            Brings back a film log from a backup made on this phone or any
+            other. You see what is in it before anything changes.
           </Text>
           <Button
             variant="commit"

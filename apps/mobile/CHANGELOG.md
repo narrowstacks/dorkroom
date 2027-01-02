@@ -9,6 +9,8 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 
 ### Added
 
+- **Back up your film log, and restore it on any phone.** Back up puts your rolls, frames, cameras, lenses, timer presets, favorites and, if you like, the photos on your frames into one file to keep somewhere safe. Restore reads that file on this phone or a new one, shows what is in it before anything changes, then merges it with your log or replaces it, and you can undo the last restore for 30 days. Find both in Settings, in the Film Log's More menu (Back up takes the place of Export all data), and Restore on an empty Film Log. Text you saved from Export all data can be restored too. (#533)
+
 - **Privacy Policy, Support and Open-source licenses in Settings.** Three new rows under About open the privacy policy (now covering this app), the support discussions page and the license text. (refs #537)
 
 - **Ask Search a camera exposure question.** Type "f/8 1/125 to f/2.8", "f/8 1/125 iso 400", "sunny 16 iso 400", "ev 15" or "1/60 f5.6 +2 stops" and the answer appears, with a link that opens Camera Exposure filled in with your settings. (#550)
