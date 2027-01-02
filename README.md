@@ -34,6 +34,7 @@ Dorkroom provides useful calculators for darkroom printing, film development, an
 - [**Development Recipes**](https://dorkroom.art/development) - Film + chemistry pairings and development times with many manufacturer approved development recipes, including a volume mixer.
 - [**Film Database**](https://dorkroom.art/films) - List of films and their information provided by the API.
 - [**Negative Inverter**](https://dorkroom.art/negative-inverter) - Convert negatives to positives. For phone photos, it works best for black and white film, but can also be used for color film with significantly less color accuracy due to the (relatively) limited color range of phone camera files. Color film inversion works best with scanned or DSLR/mirrorless camera photos.
+- [**Dorkroom Scan**](https://dorkroom.art/scan) - Run a USB film scanner from a browser tab. The first model is the Plustek OpticFilm 8200i, and the driver has not been tried on a real scanner yet. Needs Chrome or Edge on a computer. macOS and ChromeOS need nothing installed; Windows needs the WinUSB driver first, and Linux a udev rule.
 
 ### Documentation
 

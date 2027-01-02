@@ -11,6 +11,7 @@ import MatCalculatorPage from '../mat-calculator/mat-calculator-page';
 import NegativeInverterPage from '../negative-inverter/negative-inverter-page';
 import ReciprocityCalculatorPage from '../reciprocity-calculator/reciprocity-calculator-page';
 import ResizeCalculatorPage from '../resize-calculator/resize-calculator-page';
+import ScanPage from '../scan/scan-page';
 
 function renderPage(Page: ComponentType) {
   return render(
@@ -32,6 +33,7 @@ const PAGES: { route: string; Page: ComponentType }[] = [
   { route: '/mat', Page: MatCalculatorPage },
   { route: '/exposure', Page: CameraExposureCalculatorPage },
   { route: '/negative-inverter', Page: NegativeInverterPage },
+  { route: '/scan', Page: ScanPage },
 ];
 
 describe.each(PAGES)('$route title', ({ Page }) => {

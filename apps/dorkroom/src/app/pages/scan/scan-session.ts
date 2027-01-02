@@ -1,0 +1,234 @@
+import type { ScanDocument } from '../../lib/scan/scan-document';
+import { buildScanProxy, rotateScan } from '../../lib/scan/scan-pixels';
+import { connectScanner, createDemoScanner } from '../../lib/scanner';
+import {
+  type FilmScanner,
+  type ScannerFailure,
+  ScannerFault,
+  type ScanProgress,
+} from '../../lib/scanner/types';
+
+/** Real hardware, or the demo that needs none. */
+export type ScannerSource = 'usb' | 'demo';
+
+/** Why the last step did not work, for the page to word. */
+export type ScanProblem = ScannerFailure | 'picker-closed' | 'failed';
+
+export interface OpenScanner {
+  scanner: FilmScanner;
+  source: ScannerSource;
+}
+
+export interface ScanResult {
+  document: ScanDocument;
+  source: ScannerSource;
+  /** Small copy to draw on the page. */
+  preview: ImageData;
+}
+
+export interface ScanJob {
+  progress: ScanProgress;
+  cancelling: boolean;
+}
+
+export interface ScanSessionState {
+  /** What is being opened right now. */
+  connecting: ScannerSource | null;
+  open: OpenScanner | null;
+  /** Chosen resolution; one the open scanner offers. */
+  dpi: number;
+  job: ScanJob | null;
+  /** The one full scan kept in memory. */
+  result: ScanResult | null;
+  /** True while the result is being turned. */
+  rotating: boolean;
+  problem: ScanProblem | null;
+}
+
+/** Long edge of the picture shown after a scan. */
+const PREVIEW_EDGE = 1200;
+
+/** Picked first when the scanner offers it: fine detail, sensible file. */
+const PREFERRED_DPI = 3600;
+
+const INITIAL_STATE: ScanSessionState = {
+  connecting: null,
+  open: null,
+  dpi: PREFERRED_DPI,
+  job: null,
+  result: null,
+  rotating: false,
+  problem: null,
+};
+
+const isNamed = (cause: unknown, name: string): cause is DOMException =>
+  cause instanceof DOMException && cause.name === name;
+
+/** Keep the tab from closing under a moving carriage without a question. */
+const confirmLeaving = (event: BeforeUnloadEvent) => event.preventDefault();
+
+export interface ScanSessionDeps {
+  connect: () => Promise<FilmScanner>;
+  demo: () => Promise<FilmScanner>;
+}
+
+/**
+ * The scanner, the running scan and its result. It lives outside React so
+ * that going to the negative inverter and back keeps the scanner open and
+ * the last scan at hand, and a scan carries on while another page shows.
+ */
+export function createScanSession({ connect, demo }: ScanSessionDeps) {
+  let state = INITIAL_STATE;
+  let abort: AbortController | null = null;
+  let scanCount = 0;
+  const listeners = new Set<() => void>();
+
+  const set = (change: Partial<ScanSessionState>) => {
+    state = { ...state, ...change };
+    for (const listener of listeners) listener();
+  };
+
+  const closeScanner = async () => {
+    const open = state.open;
+    set({ open: null });
+    try {
+      await open?.scanner.close();
+    } catch {
+      // It is gone either way: unplugged, or already closed.
+    }
+  };
+
+  return {
+    getState: () => state,
+
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+
+    async connect(source: ScannerSource) {
+      if (state.connecting || state.open) return;
+      set({ connecting: source, problem: null });
+      try {
+        const scanner = await (source === 'usb' ? connect() : demo());
+        const { resolutions } = scanner.model;
+        const dpi = resolutions.includes(state.dpi)
+          ? state.dpi
+          : (resolutions.findLast((v) => v <= PREFERRED_DPI) ?? resolutions[0]);
+        set({ connecting: null, open: { scanner, source }, dpi });
+      } catch (cause) {
+        set({
+          connecting: null,
+          problem: isNamed(cause, 'NotFoundError')
+            ? 'picker-closed'
+            : cause instanceof ScannerFault
+              ? cause.reason
+              : 'failed',
+        });
+      }
+    },
+
+    async disconnect() {
+      if (state.job) return;
+      set({ problem: null });
+      await closeScanner();
+    },
+
+    setDpi: (dpi: number) => set({ dpi }),
+
+    async scan() {
+      if (!state.open || state.job) return;
+      const { scanner, source } = state.open;
+      const { dpi } = state;
+      const controller = new AbortController();
+      abort = controller;
+      // The last scan goes before the next one starts: each can be 100 MB.
+      set({
+        result: null,
+        problem: null,
+        job: {
+          progress: { phase: 'starting', fraction: null },
+          cancelling: false,
+        },
+      });
+      window.addEventListener('beforeunload', confirmLeaving);
+      try {
+        const image = await scanner.scan({
+          dpi,
+          signal: controller.signal,
+          onProgress: (progress) => {
+            if (state.job) set({ job: { ...state.job, progress } });
+          },
+        });
+        const { pixels } = await buildScanProxy(image, PREVIEW_EDGE);
+        scanCount++;
+        const name = `${source === 'demo' ? 'demo-' : ''}scan-${scanCount}-${image.dpi}dpi`;
+        set({
+          job: null,
+          result: {
+            document: { image, name, scannerName: scanner.model.name },
+            source,
+            preview: pixels,
+          },
+        });
+      } catch (cause) {
+        if (isNamed(cause, 'AbortError')) {
+          set({ job: null });
+          return;
+        }
+        const problem = cause instanceof ScannerFault ? cause.reason : 'failed';
+        set({ job: null, problem });
+        // After anything but a failed calibration the scanner's state is
+        // unknown, so the next scan starts from a fresh connection.
+        if (problem !== 'calibration') await closeScanner();
+      } finally {
+        abort = null;
+        window.removeEventListener('beforeunload', confirmLeaving);
+      }
+    },
+
+    cancel() {
+      if (!state.job || state.job.cancelling) return;
+      set({ job: { ...state.job, cancelling: true } });
+      abort?.abort();
+    },
+
+    /** Turn the result a quarter clockwise, full scan and preview alike. */
+    async rotate() {
+      const { result } = state;
+      if (!result || state.rotating) return;
+      set({ rotating: true, problem: null });
+      try {
+        const image = await rotateScan(result.document.image);
+        const { pixels } = await buildScanProxy(image, PREVIEW_EDGE);
+        // A new scan may have replaced this one meanwhile.
+        if (state.result === result) {
+          set({
+            result: {
+              ...result,
+              document: { ...result.document, image },
+              preview: pixels,
+            },
+          });
+        }
+      } catch {
+        set({ problem: 'failed' });
+      } finally {
+        set({ rotating: false });
+      }
+    },
+
+    /** Let the last scan go and get ready for the next. */
+    clearResult: () => set({ result: null, problem: null }),
+  };
+}
+
+export type ScanSession = ReturnType<typeof createScanSession>;
+
+/** The page's session, one per tab. */
+export const scanSession = createScanSession({
+  connect: connectScanner,
+  demo: createDemoScanner,
+});

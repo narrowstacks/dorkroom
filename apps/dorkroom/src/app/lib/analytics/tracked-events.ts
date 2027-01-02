@@ -63,6 +63,7 @@ export const TRACKED_ROUTES = [
   '/privacy',
   '/reciprocity',
   '/resize',
+  '/scan',
   '/settings',
   '/stops',
 ] as const;

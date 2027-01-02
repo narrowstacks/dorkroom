@@ -35,6 +35,7 @@ const LINKED_PATHS = [
   '/reciprocity',
   '/development',
   '/negative-inverter',
+  '/scan',
   '/lenses',
   '/exposure',
   '/films',

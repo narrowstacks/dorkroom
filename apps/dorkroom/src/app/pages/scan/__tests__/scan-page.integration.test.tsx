@@ -1,0 +1,302 @@
+import '@testing-library/jest-dom/vitest';
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterProvider,
+} from '@tanstack/react-router';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  type FilmScanner,
+  type ScanImage,
+  ScannerFault,
+  type ScanRequest,
+} from '../../../lib/scanner/types';
+import {
+  type FakeCanvasEnvironment,
+  installFakeCanvas,
+  syntheticNegative,
+} from '../../negative-inverter/__tests__/fake-canvas';
+import NegativeInverterPage from '../../negative-inverter/negative-inverter-page';
+import ScanPage from '../scan-page';
+import { createScanSession } from '../scan-session';
+
+const WIDTH = 120;
+const HEIGHT = 80;
+
+/** Orange film with a clear strip, as a scanner sends it. */
+function filmScan(dpi: number): ScanImage {
+  const rgb = new Uint16Array(WIDTH * HEIGHT * 3);
+  for (let i = 0; i < WIDTH * HEIGHT; i++) {
+    const x = i % WIDTH;
+    const t = 10 ** -(x < 12 ? 0 : 0.1 + (1.5 * x) / WIDTH);
+    rgb.set([40_000 * t, 17_000 * t, 8000 * t].map(Math.round), i * 3);
+  }
+  return { width: WIDTH, height: HEIGHT, dpi, rgb };
+}
+
+/** A scanner whose one running scan the test drives by hand. */
+function fakeScanner() {
+  const scans: {
+    request: ScanRequest;
+    finish: (image: ScanImage) => void;
+    fail: (cause: Error) => void;
+  }[] = [];
+  const close = vi.fn(async () => {});
+  const scanner: FilmScanner = {
+    model: {
+      id: 'opticfilm-8200i',
+      name: 'Plustek OpticFilm 8200i',
+      vendorId: 0x07_b3,
+      productId: 0x13_0d,
+      resolutions: [600, 900, 1800, 3600],
+    },
+    scan: (request) =>
+      new Promise((resolve, reject) => {
+        scans.push({ request, finish: resolve, fail: reject });
+      }),
+    close,
+  };
+  return { scanner, scans, close };
+}
+
+let env: FakeCanvasEnvironment;
+let downloads: string[];
+
+beforeEach(() => {
+  env = installFakeCanvas(() => syntheticNegative(1, 1));
+  downloads = [];
+  Object.defineProperty(URL, 'createObjectURL', {
+    configurable: true,
+    value: () => 'blob:scan',
+  });
+  Object.defineProperty(URL, 'revokeObjectURL', {
+    configurable: true,
+    value: vi.fn(),
+  });
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+    this: HTMLAnchorElement
+  ) {
+    downloads.push(this.download);
+  });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  env.restore();
+});
+
+async function openPage({
+  connect = async () => fakeScanner().scanner,
+  demo = connect,
+  canUseUsb = true,
+}: {
+  connect?: () => Promise<FilmScanner>;
+  demo?: () => Promise<FilmScanner>;
+  canUseUsb?: boolean;
+} = {}) {
+  const session = createScanSession({ connect, demo });
+  const root = createRootRoute();
+  const router = createRouter({
+    routeTree: root.addChildren([
+      createRoute({
+        getParentRoute: () => root,
+        path: '/scan',
+        component: () => <ScanPage session={session} canUseUsb={canUseUsb} />,
+      }),
+      createRoute({
+        getParentRoute: () => root,
+        path: '/negative-inverter',
+        component: NegativeInverterPage,
+      }),
+    ]),
+    history: createMemoryHistory({ initialEntries: ['/scan'] }),
+  });
+  render(<RouterProvider router={router} />);
+  await screen.findByRole('heading', { level: 1, name: 'Dorkroom Scan' });
+  return session;
+}
+
+const press = (name: string) =>
+  fireEvent.click(screen.getByRole('button', { name }));
+
+/** Connects a fake scanner and starts a scan. */
+async function startScan() {
+  const fake = fakeScanner();
+  const session = await openPage({ connect: async () => fake.scanner });
+  press('Connect scanner');
+  fireEvent.click(await screen.findByRole('button', { name: 'Scan' }));
+  await screen.findByText('Waking the scanner');
+  return { ...fake, session };
+}
+
+describe('ScanPage', () => {
+  it('says which browser to use when this one has no WebUSB', async () => {
+    await openPage({ canUseUsb: false });
+    expect(
+      screen.getByText(/open this page in Chrome or Edge on a computer/)
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Connect scanner' })
+    ).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Try it without a scanner' })
+    ).toBeEnabled();
+  });
+
+  it('says plainly that the driver is untested and Windows needs WinUSB', async () => {
+    await openPage();
+    expect(
+      screen.getByText(/Not tried on a real scanner yet/)
+    ).toBeInTheDocument();
+    expect(screen.getByText(/uses the WinUSB driver/)).toBeInTheDocument();
+  });
+
+  it('takes a closed picker as no choice, not a failure', async () => {
+    await openPage({
+      connect: () =>
+        Promise.reject(
+          new DOMException('No device selected.', 'NotFoundError')
+        ),
+    });
+    press('Connect scanner');
+    expect(
+      await screen.findByText(/No scanner was chosen/)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Connect scanner' })
+    ).toBeEnabled();
+  });
+
+  it('explains a scanner that another program holds', async () => {
+    await openPage({
+      connect: () =>
+        Promise.reject(new ScannerFault('access-denied', 'claimed')),
+    });
+    press('Connect scanner');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /Close SilverFast or any other scanning program/
+    );
+  });
+
+  it('scans at the chosen resolution, rotates, saves, and scans again', async () => {
+    const fake = fakeScanner();
+    await openPage({ connect: async () => fake.scanner });
+    press('Connect scanner');
+    expect(
+      await screen.findByRole('radio', { name: /3600 dpi/ })
+    ).toBeChecked();
+    fireEvent.click(screen.getByRole('radio', { name: /1800 dpi/ }));
+    expect(screen.getByText('2551 × 1701 px')).toBeInTheDocument();
+    press('Scan');
+
+    const [scan] = fake.scans;
+    expect(scan.request.dpi).toBe(1800);
+    act(() => scan.request.onProgress?.({ phase: 'scanning', fraction: 0.42 }));
+    expect(screen.getByText('Scanning')).toBeInTheDocument();
+    expect(screen.getByText('42%')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar')).toHaveAttribute('value', '42');
+    expect(screen.getByRole('radio', { name: /Quick look/ })).toBeDisabled();
+
+    scan.finish(filmScan(1800));
+    expect(
+      await screen.findByRole('figure', { name: 'Scanned negative' })
+    ).toBeInTheDocument();
+    expect(screen.getByText(/^120 × 80 px at 1800 dpi/)).toBeInTheDocument();
+    press('Rotate right');
+    expect(
+      await screen.findByText(/^80 × 120 px at 1800 dpi/)
+    ).toBeInTheDocument();
+
+    press('Save 16-bit TIFF');
+    expect(downloads).toEqual(['scan-1-1800dpi-linear.tif']);
+    expect(
+      screen.getByText(/^Saved scan-1-1800dpi-linear.tif/)
+    ).toBeInTheDocument();
+
+    press('Scan another');
+    expect(
+      await screen.findByRole('button', { name: 'Scan' })
+    ).toBeInTheDocument();
+  });
+
+  it('cancels, and says the carriage is going home until it is', async () => {
+    const { scans, close } = await startScan();
+    act(() =>
+      scans[0].request.onProgress?.({ phase: 'scanning', fraction: 0.2 })
+    );
+    press('Cancel');
+    expect(scans[0].request.signal?.aborted).toBe(true);
+    expect(screen.getByText(/The carriage is going home/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cancelling…' })).toBeDisabled();
+    scans[0].fail(new DOMException('Cancelled.', 'AbortError'));
+    expect(
+      await screen.findByRole('button', { name: 'Scan' })
+    ).toBeInTheDocument();
+    expect(close).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toBeEmptyDOMElement();
+  });
+
+  it('warns that a cancel waits for the lamp to be measured', async () => {
+    const { scans } = await startScan();
+    act(() =>
+      scans[0].request.onProgress?.({ phase: 'calibrating', fraction: null })
+    );
+    press('Cancel');
+    expect(screen.getByText(/about half a minute/)).toBeInTheDocument();
+  });
+
+  it('goes back to connecting when the scanner is unplugged mid-scan', async () => {
+    const { scans, close } = await startScan();
+    scans[0].fail(new ScannerFault('disconnected', 'gone'));
+    expect(
+      await screen.findByRole('button', { name: 'Connect scanner' })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      /unplugged or switched off/
+    );
+    expect(close).toHaveBeenCalled();
+  });
+
+  it('labels the demo as a recording and credits it', async () => {
+    await openPage();
+    press('Try it without a scanner');
+    expect(
+      await screen.findByText(/replays a recording of a real scan/)
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'jboneng' })).toHaveAttribute(
+      'href',
+      'https://github.com/jboneng/pyopticfilm_captures'
+    );
+  });
+
+  it('hands the scan to the inverter at 16 bits, and comes back to it', async () => {
+    const { scans } = await startScan();
+    scans[0].finish(filmScan(3600));
+    fireEvent.click(
+      await screen.findByRole('link', { name: 'Invert this negative' })
+    );
+    expect(
+      await screen.findByRole('figure', { name: 'Positive preview' })
+    ).toBeInTheDocument();
+    // The orange mask was recognised, and no image was decoded or encoded.
+    expect(
+      screen.getByRole('button', { name: 'Color (C-41)' })
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(env.createImageBitmap).not.toHaveBeenCalled();
+
+    press('Download TIFF');
+    expect(
+      await screen.findByText(/^Saved at full resolution/)
+    ).toBeInTheDocument();
+    expect(downloads).toEqual(['scan-1-3600dpi-positive.tif']);
+    expect(env.toBlob).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('link', { name: 'Back to scanner' }));
+    expect(
+      await screen.findByRole('figure', { name: 'Scanned negative' })
+    ).toBeInTheDocument();
+  });
+});
