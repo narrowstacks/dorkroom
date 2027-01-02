@@ -3,6 +3,7 @@
 // through the local module in `modules/dorkroom-camera`. The aperture is the
 // lens's own, never an assumed one.
 import type { CameraController } from 'react-native-vision-camera';
+import type { BiasScale } from '@/components/negative-inverter/live-exposure';
 import { type MeterSample, sampleFromSensor } from '@/lib/meter-reading';
 import { loadDorkroomCamera } from '../../modules/dorkroom-camera';
 
@@ -25,6 +26,13 @@ export function startExposure(deviceId: string): void {
 
 export function stopExposure(): void {
   native?.stopExposure();
+}
+
+/** CameraX counts exposure bias in compensation steps of the device's own size
+ * (often 1/3 or 1/6 EV), not in EV. */
+export function exposureBiasScale(deviceId: string): BiasScale | null {
+  const step = native?.exposureStep(deviceId) ?? null;
+  return step === null ? null : { evPerUnit: step, whole: true };
 }
 
 export function readExposure(

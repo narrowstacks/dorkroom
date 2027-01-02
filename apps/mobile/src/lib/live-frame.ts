@@ -3,10 +3,11 @@
 // react-native-vision-camera-worklets), so it is verified on device, not under
 // vitest; its geometry is in components/negative-inverter/live-geometry.ts.
 //
-// Per frame: the camera buffer (a YUV CVPixelBuffer) is wrapped as a Skia GPU
+// Per frame: the camera buffer (a CVPixelBuffer, or an AHardwareBuffer on
+// Android) is wrapped as a Skia GPU
 // texture without a copy, drawn upright and scaled down into an offscreen
 // surface, and copied to the CPU, because GPU objects belong to the thread's
-// Metal context and the stage draws on the UI thread. That copy goes to
+// GPU context and the stage draws on the UI thread. That copy goes to
 // React, which shows it through the same inversion shader as the editor. When
 // React asks, a smaller copy's pixels go along for statistics.
 //
@@ -38,7 +39,12 @@ import {
   type SkImage,
   type SkSurface,
 } from '@shopify/react-native-skia';
-import type { Frame, NativeBuffer } from 'react-native-vision-camera';
+import { Platform } from 'react-native';
+import type {
+  Frame,
+  NativeBuffer,
+  TargetVideoPixelFormat,
+} from 'react-native-vision-camera';
 import { scheduleOnRN, type Synchronizable } from 'react-native-worklets';
 import {
   bufferToOutputMatrix,
@@ -48,6 +54,14 @@ import {
   LIVE_STATS_LONG_EDGE,
   uprightSize,
 } from '@/components/negative-inverter/live-geometry';
+
+/**
+ * The buffer Skia wraps as a texture with no conversion or copy: native YUV on
+ * iOS; on Android the GPU's private format, since a YUV stream there is made for
+ * reading on the CPU and not every phone can sample it.
+ */
+export const LIVE_PIXEL_FORMAT: TargetVideoPixelFormat =
+  Platform.OS === 'android' ? 'native' : 'yuv';
 
 export interface LiveFrameTargets {
   /** Set by React to ask for a statistics snapshot; cleared here. */
@@ -176,7 +190,12 @@ export function renderLiveFrame(frame: Frame, targets: LiveFrameTargets) {
     const wantImage = !targets.imagePending.getDirty();
     const wantStats = targets.snapshotWanted.getDirty();
     if (!wantImage && !wantStats) return;
-    if (!frame.isValid || !frame.hasNativeBuffer) return;
+    if (!frame.isValid) return;
+    if (!frame.hasNativeBuffer) {
+      // Android 8 cannot hand a frame to the GPU. Say so, or the screen would
+      // wait for a picture forever.
+      throw new Error('This phone cannot show live mode. Choose a photo.');
+    }
     buffer = frame.getNativeBuffer();
     texture = Skia.Image.MakeImageFromNativeBuffer(buffer.pointer);
     const upright = uprightSize(

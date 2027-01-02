@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActionSheetIOS, View } from 'react-native';
+import { ActionSheetIOS, Alert, Platform, View } from 'react-native';
 import { MeterToast } from '@/components/meter/meter-toast';
 import { AdjustmentPanel } from '@/components/negative-inverter/adjustment-panel';
 import { EditorButton } from '@/components/negative-inverter/editor-button';
@@ -29,6 +29,7 @@ import { StatusChip } from '@/components/negative-inverter/status-chip';
 import { useNegativeInverter } from '@/hooks/use-negative-inverter';
 import { useToast } from '@/hooks/use-toast';
 import { getSafelight } from '@/lib/safelight-store';
+import { LIBRARY_NAME } from '@/lib/save-to-library';
 
 /** Long enough for the action sheet to leave before the gate sheet presents. */
 const ACTION_SHEET_EXIT_MS = 400;
@@ -94,7 +95,24 @@ export function NegativeInverterScreen() {
     );
   }
 
-  const openPhoto = () =>
+  const openPhoto = () => {
+    if (Platform.OS === 'android') {
+      // The dialog is gone before a button's action runs there.
+      Alert.alert(
+        'Open a photo',
+        undefined,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Live Camera', onPress: () => setLive(true) },
+          {
+            text: 'Choose Photo',
+            onPress: () => void actions.chooseFromLibrary(),
+          },
+        ],
+        { cancelable: true }
+      );
+      return;
+    }
     ActionSheetIOS.showActionSheetWithOptions(
       {
         options: ['Choose Photo', 'Live Camera', 'Cancel'],
@@ -115,6 +133,7 @@ export function NegativeInverterScreen() {
         } else if (index === 1) setLive(true);
       }
     );
+  };
 
   if (!negative || !proxySize || !frame || !state.crop) {
     return (
@@ -134,7 +153,7 @@ export function NegativeInverterScreen() {
   const chip = state.tool === null ? baseChip(state.base) : null;
   const save = () =>
     void actions.runExport('save', format).then((saved) => {
-      if (saved) showToast('Saved to Photos');
+      if (saved) showToast(`Saved to ${LIBRARY_NAME}`);
     });
 
   return (
@@ -185,7 +204,7 @@ export function NegativeInverterScreen() {
                 busy={exporting === 'share'}
               />
               <EditorButton
-                label="Save to Photos"
+                label={`Save to ${LIBRARY_NAME}`}
                 icon="square.and.arrow.down"
                 primary
                 onPress={save}
@@ -288,6 +307,7 @@ export function NegativeInverterScreen() {
         visible={sheet}
         onClose={() => setSheet(false)}
         size={negative.size}
+        reducedFrom={negative.reducedFrom}
         proxy={proxySize}
         crop={state.crop}
         orientation={state.orientation}
