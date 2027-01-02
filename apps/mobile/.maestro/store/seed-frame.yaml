@@ -6,9 +6,11 @@ appId: art.dorkroom.mobile
     env:
       PATH: ${LINK}
       NAME: seed-frame
-- scrollUntilVisible:
-    element: 'Choose from library'
-    centerElement: true
+# To the end, where the button is clear of the tab bar.
+- swipe:
+    direction: UP
+- swipe:
+    direction: UP
 - tapOn:
     text: 'Add frame'
     index: -1

@@ -31,10 +31,6 @@ appId: art.dorkroom.mobile
 - tapOn:
     text: '.*Select a film stock.*'
     optional: true
-- extendedWaitUntil:
-    visible: '.*HP5.*'
-    timeout: 15000
-    optional: true
 - tapOn:
     text: 'Search brand or film'
     optional: true
@@ -42,9 +38,10 @@ appId: art.dorkroom.mobile
 - tapOn:
     text: '.*Ilford HP5.*'
     optional: true
-- scrollUntilVisible:
-    element: 'Start roll'
-    centerElement: true
+- swipe:
+    direction: UP
+- swipe:
+    direction: UP
 - tapOn: 'Start roll'
 - waitForAnimationToEnd
 - runFlow:

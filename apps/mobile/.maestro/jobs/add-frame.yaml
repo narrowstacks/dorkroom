@@ -16,9 +16,11 @@ appId: art.dorkroom.mobile
 - eraseText: 40
 - inputText: ${PLACE}
 - pressKey: Enter
-- scrollUntilVisible:
-    element: 'Choose from library'
-    centerElement: true
+# To the end, where the button is clear of the tab bar.
+- swipe:
+    direction: UP
+- swipe:
+    direction: UP
 - tapOn:
     text: 'Add frame'
     index: -1
