@@ -161,6 +161,7 @@
       "./plugins/with-ios-scene-lifecycle",
       "./plugins/with-ios-status-bar-forwarding",
       "./plugins/with-widget-interaction-hold",
+      "./plugins/with-release-network-keys",
       "./plugins/with-local-notifications-only",
       "./plugins/with-android-foreground-only",
       "./plugins/with-android-backup-rules",

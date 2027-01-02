@@ -14,6 +14,7 @@
       "android.permission.SCHEDULE_EXACT_ALARM": "Process Timer alerts on time, up to Android 12L",
       "android.permission.USE_EXACT_ALARM": "Process Timer alerts on time, Android 13 and later",
       "android.permission.VIBRATE": "Timer alerts and touch feedback",
+      "android.permission.WAKE_LOCK": "Comes with a library, most likely Media3, the player under expo-audio; no prompt",
       "art.dorkroom.mobile.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION": "AndroidX's own guard for receivers inside the app"
     }
   },

@@ -172,6 +172,7 @@ What the built app holds once every library's manifest is merged. The list is
 | `RECEIVE_BOOT_COMPLETED` | Sets a running timer's alerts again after a restart |
 | `POST_PROMOTED_NOTIFICATIONS` | The running timer as a live update on Android 16 |
 | `VIBRATE` | Timer alerts and touch feedback |
+| `WAKE_LOCK` | Comes with a library, most likely the audio player; asks nothing of the person |
 | `MODIFY_AUDIO_SETTINGS` | Timer beeps, through `expo-audio` |
 | `INTERNET`, `ACCESS_NETWORK_STATE` | Downloading the film, developer and recipe lists; image loading checks for a connection |
 | `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | AndroidX's own guard for receivers inside the app; not a system permission |
