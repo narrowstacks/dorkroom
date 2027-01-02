@@ -1,0 +1,15 @@
+# Adds one frame from a link to the roll in the camera.
+appId: art.dorkroom.mobile
+---
+- runFlow:
+    file: ../open.yaml
+    env:
+      PATH: ${LINK}
+      NAME: seed-frame
+- scrollUntilVisible:
+    element: 'Choose from library'
+    centerElement: true
+- tapOn:
+    text: 'Add frame'
+    index: -1
+- waitForAnimationToEnd

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs inside the emulator step of .github/workflows/mobile-screens.yml.
-# Usage: drive-android.sh screens|jobs
+# Usage: drive-android.sh screens|jobs|store
 set -uo pipefail
 cd "$(dirname "$0")/.."
 out="${RUNNER_TEMP:-/tmp}/captures"
@@ -15,6 +15,16 @@ run() {
 }
 if [ "${1:-screens}" = screens ]; then
   for flow in .maestro/flows/*.yaml; do run "$flow"; done
+elif [ "$1" = store ]; then
+  # A tidy status bar, the one Android offers for screenshots.
+  adb shell settings put global sysui_demo_allowed 1
+  demo() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null; }
+  demo enter
+  demo clock -e hhmm 0941
+  demo battery -e level 100 -e plugged false
+  demo network -e wifi show -e level 4 -e mobile hide
+  demo notifications -e visible false
+  run .maestro/store/screenshots.yaml
 else
   adb shell mkdir -p /sdcard/Documents/dorkroom-ci
   adb shell rm -f '/sdcard/Documents/dorkroom-ci/*'

@@ -75,7 +75,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [screens, jobs]
+        part: [screens, jobs, store]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -225,7 +225,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [screens, jobs]
+        part: [screens, jobs, store]
     runs-on: macos-26
     timeout-minutes: 90
     steps:

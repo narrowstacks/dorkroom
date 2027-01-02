@@ -1,8 +1,8 @@
 # Maestro flows for CI
 
-`flows/` opens every screen. `jobs/` does what a photographer does and checks the answers. Each job starts from cleared app data, so they run in any order. Files without a number (`make-log.yaml`, `add-frame.yaml`, `check-log.yaml`, `open.yaml`) are parts of other flows.
+`flows/` opens every screen. `store/` takes the store screenshots, at the sizes the stores ask for. `jobs/` does what a photographer does and checks the answers. Each job starts from cleared app data, so they run in any order. Files without a number (`make-log.yaml`, `add-frame.yaml`, `check-log.yaml`, `open.yaml`) are parts of other flows.
 
-`scripts/drive-android.sh` and `scripts/drive-ios.sh` take `screens` or `jobs`, and set the text size and folders the jobs need.
+`scripts/drive-android.sh` and `scripts/drive-ios.sh` take `screens`, `jobs` or `store`, and set the text size and folders the jobs need.
 
 | Flow | Proves | Systems |
 | --- | --- | --- |
