@@ -90,7 +90,7 @@ describe.skipIf(names.length === 0)('more recordings', () => {
     const data = readFileSync(`${at}.bin`);
     const { image, usb, differences } = await replay(
       { steps: ops, bulk: (o, n) => data.subarray(o, o + n) },
-      request.dpi,
+      Math.max(600, request.dpi),
       request.lines
     );
     console.info(

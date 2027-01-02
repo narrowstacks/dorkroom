@@ -50,7 +50,7 @@ export const OPTICFILM_8200I: ScannerModel = {
   name: 'Plustek OpticFilm 8200i',
   vendorId: 0x07b3,
   productId: 0x130d,
-  resolutions: [600, 900, 1800, 3600],
+  resolutions: [600, 900, 1200, 1800, 3600],
 };
 
 /** Sensor pixels per inch, and motor steps that give that many lines. */
@@ -75,6 +75,7 @@ const LONG_FEED = 0x6e82;
 const RECORDED_LINES = new Map([
   [600, 1210],
   [900, 1808],
+  [1200, 2410],
   [1440, 2902],
   [1800, 3614],
   [3600, 7226],
@@ -116,20 +117,34 @@ const bytes2 = (at: number, value: number): Register[] => [
 /** Chip memory that `width` pixels need, in the chip's units of a line
  *  buffer. Slower lines (`slow` 1 and 2) need more. The divisors fit every
  *  recorded width. */
-const lineBuffers = (width: number, slow: 0 | 1 | 2) =>
-  Math.ceil(width / [460, 335, 280][slow]);
+const lineBuffers = (width: number, slow: number) =>
+  Math.ceil(width / ([460, 335, 280][slow] ?? 280));
 
-/** What changes with the resolution. */
+/** Pixels per line that the chip passes on at full speed. A picture row
+ *  takes two sensor lines, so the scan has twice the time. */
+const CALIBRATION_PIXELS = 1728;
+const SCAN_PIXELS = 2 * CALIBRATION_PIXELS;
+
+/** How many extra line times a wider line needs. */
+const slowdown = (width: number, pixels: number) =>
+  Math.ceil(width / pixels) - 1;
+
+/**
+ * What changes with the resolution. Every rule here fits the recordings at
+ * 600, 720, 900, 1200, 1440, 1800 and 3600 dpi. Below 600 dpi the maker's
+ * program scans at 600 and shrinks the picture.
+ */
 export function scanPlan(dpi: number, lines = RECORDED_LINES.get(dpi)) {
   if (lines === undefined) {
     throw new RangeError(`No recorded scan length for ${dpi} dpi.`);
   }
   const step = SENSOR_DPI / dpi;
-  const width = Math.round(SENSOR_PIXELS / step);
+  // Always an even number of pixels.
+  const width = 2 * Math.round(SENSOR_PIXELS / step / 2);
   // The sensor joins 4 pixels up to 1800 dpi, 2 up to 3600 and none above.
   const joined = dpi <= 1800 ? 4 : dpi <= 3600 ? 2 : 1;
-  const calibrationSlow = dpi <= 900 ? 0 : dpi <= 1800 ? 1 : 2;
-  const scanSlow = dpi <= 1800 ? 0 : dpi <= 3600 ? 1 : 2;
+  const calibrationSlow = slowdown(width, CALIBRATION_PIXELS);
+  const scanSlow = slowdown(width, SCAN_PIXELS);
   const stepTime = Math.floor(
     (LINE_PERIOD * dpi * (scanSlow + 1)) / SENSOR_DPI
   );
@@ -325,7 +340,8 @@ export class ScanRun {
     await chip.sleep(380);
     await this.#set('02=18');
     await this.#set(
-      bytes3(0x3d, FEED_TO_FILM - rampSteps),
+      // The speed-up is part of the way, in whole motor steps of two.
+      bytes3(0x3d, FEED_TO_FILM - 2 * Math.ceil(rampSteps / 2)),
       '02=18 38=36 39=b0 1c=20 10=00 11=00 12=00 13=00 14=00 15=00 6a=ff'
     );
     await this.#writeFeedTables(FAST_RAMP);
