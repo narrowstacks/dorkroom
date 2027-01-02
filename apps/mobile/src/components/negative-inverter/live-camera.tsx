@@ -64,7 +64,7 @@ export function LiveCamera(props: LiveCameraProps) {
         ? 'Starting camera...'
         : canRequestPermission
           ? 'Allow camera access to see your negatives as positives, live.'
-          : 'Camera access is off. Turn it on in Settings > Dorkroom to use live mode.';
+          : 'Camera access is off. Turn it on in Settings to use live mode.';
     return (
       <EditorFrame>
         {() => (

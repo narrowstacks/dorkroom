@@ -482,6 +482,9 @@ export function MeterScreen() {
           ref={meter.cameraRef}
           style={StyleSheet.absoluteFill}
           device={access.device}
+          // Android only: the default draws on its own surface, which the
+          // Safelight overlay cannot turn red.
+          implementationMode="compatible"
           isActive={meter.isActive}
           onPreviewStarted={meter.onPreviewStarted}
           outputs={[photoOutput]}
