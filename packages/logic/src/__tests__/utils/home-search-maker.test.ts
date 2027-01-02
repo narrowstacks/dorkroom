@@ -192,9 +192,11 @@ describe('a film maker named with a developer', () => {
       ],
     };
     const films = (query: string) =>
-      searchHome(query, data)
-        .groups.filter((g) => g.key === 'films')
-        .flatMap((g) => g.items.map((item) => item.target.search));
+      searchHome(query, data).groups.flatMap((g) =>
+        g.key === 'films' && 'items' in g
+          ? g.items.map((item) => item.target.search)
+          : []
+      );
     expect(films('foma hc-110 dilution b')).toEqual([
       { film: 'fomapan-100', developer: 'hc-110' },
     ]);
