@@ -24,6 +24,8 @@ import {
   useSafelight,
 } from '@/components/safelight/safelight-provider';
 import { SpotlightEffects } from '@/components/spotlight-effects';
+import { cleanUpInterruptedRestore } from '@/lib/backup/backup-run';
+import { backupDevice } from '@/lib/backup/device';
 import { clearLegacyPins } from '@/lib/legacy-pins';
 import { calculatorStorage } from '@/lib/mmkv-storage';
 import { queryClient } from '@/providers/query-client';
@@ -56,6 +58,8 @@ export default function RootLayout() {
   // Pinned tabs are gone; drop the setting they left behind (once is enough).
   useEffect(() => {
     clearLegacyPins();
+    // Delete photos copied by a restore the app was closed in.
+    void cleanUpInterruptedRestore(backupDevice).catch(() => {});
   }, []);
 
   return (

@@ -1,7 +1,7 @@
 // Ships film-log exports through the iOS share sheet via the RN core `Share`
-// API (no extra native dep). The JSON payload shape lives in
-// `film-log-export.ts`, the CSV format in `film-log-csv.ts`, the GPX format in
-// `film-log-gpx.ts`.
+// API (no extra native dep). The CSV format lives in `film-log-csv.ts`, the GPX
+// format in `film-log-gpx.ts`. The whole log goes out as a backup
+// (`src/lib/backup/`).
 //
 // A file is shared by handing `Share.share` its `file://` URL: on iOS that opens
 // the share sheet with the file itself (name and type from the path), so
@@ -10,30 +10,10 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { Alert, Share } from 'react-native';
 import { shouldIgnoreExportTap } from '@/lib/export-tap-guard';
 import { csvFileName, gpxFileName, rollToCsv } from '@/lib/film-log-csv';
-import { buildRollsExport } from '@/lib/film-log-export';
 import { buildRollGpx } from '@/lib/film-log-gpx';
-import {
-  getCameras,
-  getCustomBrands,
-  getCustomMounts,
-  getLenses,
-  getRolls,
-} from '@/lib/film-log-storage';
+import { getCameras, getLenses, getRolls } from '@/lib/film-log-storage';
 import { cameraDisplayName } from '@/lib/gear-display';
 import type { FilmRoll } from '@/schemas/film-log.schema';
-
-/** Opens the share sheet with the full log serialized as pretty JSON. */
-export async function shareRollsAsJson(): Promise<void> {
-  const payload = buildRollsExport({
-    rolls: getRolls(),
-    cameras: getCameras(),
-    lenses: getLenses(),
-    customBrands: getCustomBrands(),
-    customMounts: getCustomMounts(),
-    exportedAt: new Date().toISOString(),
-  });
-  await Share.share({ message: JSON.stringify(payload, null, 2) });
-}
 
 // Exports (CSV and GPX) live alone in one cache folder. Before each export
 // every file except the one about to be written is removed (a share extension

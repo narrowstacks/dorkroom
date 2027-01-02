@@ -29,7 +29,6 @@ import {
   rollDateLabel,
   rollRowText,
 } from '@/lib/film-log-list';
-import { shareRollsAsJson } from '@/lib/film-log-share';
 import { cameraDisplayName } from '@/lib/gear-display';
 import { LINK_OPENED_PARAM } from '@/lib/link-prefill';
 import type { FilmRoll } from '@/schemas/film-log.schema';
@@ -37,6 +36,8 @@ import { usePhase } from '@/theme/phase-context';
 
 const openNewRoll = () => router.push('/shoot/film-log/roll-form');
 const openGear = () => router.push('/shoot/film-log/gear');
+const openBackup = () => router.push('/shoot/film-log/backup');
+const openRestore = () => router.push('/shoot/film-log/restore');
 
 interface HeaderItemsProps {
   hasRolls: boolean;
@@ -69,11 +70,15 @@ const FilmLogHeaderItems = memo(function FilmLogHeaderItems({
         </Stack.Toolbar.MenuAction>
         <Stack.Toolbar.MenuAction
           icon="square.and.arrow.up"
-          disabled={!hasRolls}
-          subtitle={hasRolls ? undefined : 'Add a roll first.'}
-          onPress={() => void shareRollsAsJson()}
+          onPress={openBackup}
         >
-          Export all data
+          Back up
+        </Stack.Toolbar.MenuAction>
+        <Stack.Toolbar.MenuAction
+          icon="square.and.arrow.down"
+          onPress={openRestore}
+        >
+          Restore
         </Stack.Toolbar.MenuAction>
       </Stack.Toolbar.Menu>
       <Stack.Toolbar.View hidden={!offersSafelightButton(phase, on)}>
@@ -168,6 +173,7 @@ export function FilmListScreen() {
       <FirstRollEmptyState
         hint={firstRollHint(cameras.length)}
         onNewRoll={openNewRoll}
+        onRestore={openRestore}
       />
     ) : empty.kind === 'no-match' ? (
       <NoMatchEmptyState message={empty.message} onShowAll={showAll} />

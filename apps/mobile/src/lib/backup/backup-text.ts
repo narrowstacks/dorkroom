@@ -159,7 +159,7 @@ export function planWarnings(opened: OpenedBackup, plan: ImportPlan): string[] {
   }
   if (renumbered > 0) {
     warnings.push(
-      `${count(renumbered, 'record')} had the same number as another one. Both are kept.`
+      `${count(renumbered, 'record')} had the same id as another one. Both are kept.`
     );
   }
   if (sharedCameras > 0) {

@@ -54,6 +54,8 @@ export default function ShootLayout() {
         name="film-log/gear"
         options={{ title: 'Cameras & lenses' }}
       />
+      <Stack.Screen name="film-log/backup" options={{ title: 'Back up' }} />
+      <Stack.Screen name="film-log/restore" options={{ title: 'Restore' }} />
     </PhaseStack>
   );
 }
