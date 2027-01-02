@@ -43,6 +43,8 @@ This project uses [CalVer](https://calver.org/) date-based versioning: `YYYY.MM.
 
 ### Fixed
 
+- **/development recovers better.** A failed refresh no longer claims the recipes did not load: they stay usable, with a short note and Retry. The Film and Developer sheets on phones have a Retry too, and a custom recipe opens once you fix its missing film or developer. (fixes #701, #702, #782)
+- **A shared recipe's Close button stays on screen.** On short windows the dialog now scrolls inside instead of running off the top. (fixes #703)
 - **Page load timings no longer include what you searched for.** The timing service was sent the full page address, which on /films and /development could hold your search or filters. It now gets the page only, as page views always have. The privacy page says plainly what a page address holds. (#549)
 - **"Skip to content" stays on the page.** Choosing it with the keyboard took you to the home page; it now moves to the content of the page you are on. (#549)
 - **Saved recipes stay saved with two tabs open.** Saving a recipe in one tab no longer drops the ones you saved in another. (#708)
