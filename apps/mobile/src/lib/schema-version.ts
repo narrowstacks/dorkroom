@@ -54,6 +54,13 @@ function readVersion(raw: string | undefined): number | 'unknown' {
   return /^\d+$/.test(raw) ? Number(raw) : 'unknown';
 }
 
+/** Whether a newer build wrote the store, or a version this one cannot read.
+ * `openVersionedStore` then leaves it alone; so must anything run before it. */
+export function isFromNewerBuild(store: StringStore): boolean {
+  const version = readVersion(store.getString(SCHEMA_VERSION_KEY));
+  return version === 'unknown' || version > CURRENT_SCHEMA_VERSION;
+}
+
 export function openVersionedStore(
   store: StringStore,
   collections: readonly VersionedCollection[],
