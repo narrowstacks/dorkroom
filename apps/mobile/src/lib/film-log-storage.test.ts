@@ -598,7 +598,6 @@ describe('roll development record (hydration)', () => {
     const [roll] = getRolls();
     expect(roll?.name).toBe('Renamed');
     expect(roll?.development).toEqual({ ...fullDevelopment, rating: 4 });
-    // It is the parsed value that is written back, so the key is in storage.
     expect(storage.getString(KEYS.rolls)).toContain('"rating":4');
   });
 
@@ -627,15 +626,14 @@ describe('roll development record (hydration)', () => {
     expect(getQuarantined(storage, KEYS.rolls)).toEqual([]);
   });
 
-  it('documents the intended loss: an undated record is gone after the next write', () => {
-    stored([
-      { ...fullRoll, development: { ...fullDevelopment, developedAt: 42 } },
-    ]);
+  it('moves an undated record to the quarantine when its roll is edited', () => {
+    const undated = { ...fullDevelopment, developedAt: 42 };
+    stored([{ ...fullRoll, development: undated }]);
     updateRoll('r1', { name: 'Renamed' });
-    // Neither the roll list nor the quarantine keeps it: the roll decoded,
-    // so only the record (which had no usable date) is lost.
     expect(storage.getString(KEYS.rolls)).not.toContain('Kodak D-76');
-    expect(getQuarantined(storage, KEYS.rolls)).toEqual([]);
+    expect(getQuarantined(storage, KEYS.rolls)).toEqual([
+      JSON.stringify({ id: 'r1', development: undated }),
+    ]);
   });
 
   it('still skips a roll whose other fields are invalid (unchanged behaviour)', () => {

@@ -1,0 +1,165 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { type FilmRoll } from '@/schemas/film-log.schema';
+import {
+  deleteRoll,
+  getRolls,
+  KEYS,
+  setRolls,
+  storage,
+  updateCamera,
+  updateRoll,
+  updateShot,
+} from './film-log-storage';
+import { getQuarantined } from './stored-collection';
+
+const at = '2026-06-20T00:00:00.000Z';
+const roll = <T>(id: string, extra?: T) => ({
+  id,
+  cameraId: 'cam1',
+  process: 'bw',
+  status: 'finished',
+  shots: [{ id: `${id}-f1`, frameNumber: 1, source: 'manual' }],
+  startedAt: at,
+  createdAt: at,
+  updatedAt: at,
+  ...extra,
+});
+const frame = <T>(id: string, extra?: T) => ({
+  id,
+  frameNumber: 1,
+  source: 'manual',
+  ...extra,
+});
+
+const store = (rolls: ReturnType<typeof roll>[]) =>
+  storage.set(KEYS.rolls, JSON.stringify(rolls));
+const stored = (key: string = KEYS.rolls) =>
+  JSON.parse(storage.getString(key) ?? '[]');
+const quarantined = () =>
+  getQuarantined(storage, KEYS.rolls).map((entry) => JSON.parse(entry));
+beforeEach(() => storage.clearAll());
+afterEach(() => storage.clearAll());
+
+// One of everything this build reads as absent or does not know.
+const badLocation = { latitude: 'north', longitude: 2 };
+const damaged = roll('odd', {
+  rating: 5,
+  development: { developedAt: at, timeSeconds: 'nine', batch: 'B7' },
+  shots: [
+    frame('f1', { location: badLocation, mood: 'dim' }),
+    frame('f2', {
+      location: { latitude: 1, longitude: 2, accuracyMeters: 'close' },
+      photo: {
+        fileName: 'a.jpg',
+        width: 1,
+        height: 1,
+        capturedAt: at,
+        source: 'library',
+        rotation: 90,
+      },
+    }),
+  ],
+});
+
+describe('a record nobody changed', () => {
+  it('is written back exactly as stored when another one is edited', () => {
+    store([roll('a'), damaged, roll('b', { development: 'soon' })]);
+    updateRoll('a', { name: 'Renamed' });
+    expect(stored()[0].name).toBe('Renamed');
+    expect(JSON.stringify(stored()[1])).toBe(JSON.stringify(damaged));
+    expect(stored()[2].development).toBe('soon');
+    expect(quarantined()).toEqual([]);
+  });
+
+  it('is also recognised when the caller hands over a copy', () => {
+    store([roll('a'), damaged]);
+    const copy: FilmRoll[] = structuredClone(getRolls());
+    setRolls([...copy].reverse());
+    expect(stored()).toEqual([damaged, roll('a')]);
+  });
+
+  it('keeps unknown keys and damaged values on cameras too', () => {
+    const camera = {
+      id: 'c2',
+      name: 'FM2',
+      format: '35mm',
+      createdAt: at,
+      mountId: 42,
+      shutterCount: 12000,
+    };
+    storage.set(
+      KEYS.cameras,
+      JSON.stringify([{ ...camera, id: 'c1', mountId: 'm' }, camera])
+    );
+    updateCamera('c1', { name: 'F3' });
+    expect(stored(KEYS.cameras)).toEqual([
+      { ...camera, id: 'c1', mountId: 'm', name: 'F3' },
+      camera,
+    ]);
+    updateCamera('c2', { name: 'FE' });
+    const { mountId: _damaged, ...rest } = camera;
+    expect(stored(KEYS.cameras)[1]).toEqual({ ...rest, name: 'FE' });
+    expect(getQuarantined(storage, KEYS.cameras)).toEqual([
+      JSON.stringify({ id: 'c2', mountId: 42 }),
+    ]);
+  });
+});
+
+describe('a changed record', () => {
+  it('keeps its unknown keys and quarantines what could not be read', () => {
+    store([damaged]);
+    updateRoll('odd', { name: 'Renamed' });
+    const [saved] = stored();
+    expect(saved).toMatchObject({
+      name: 'Renamed',
+      rating: 5,
+      development: { developedAt: at, batch: 'B7' },
+    });
+    expect(saved.development).not.toHaveProperty('timeSeconds');
+    // Its frames were not changed, so they stay as stored.
+    expect(saved.shots).toEqual(damaged.shots);
+    expect(quarantined()).toEqual([
+      { id: 'odd', shots: [{ id: 'f1', location: badLocation }] },
+      {
+        id: 'odd',
+        shots: [{ id: 'f2', location: { accuracyMeters: 'close' } }],
+      },
+      { id: 'odd', development: { timeSeconds: 'nine' } },
+    ]);
+    // Later writes add no second copy.
+    updateRoll('odd', { name: 'Again' });
+    updateShot('odd', 'f1', { notes: 'x' });
+    expect(quarantined()).toHaveLength(3);
+  });
+
+  it('keeps the unknown keys of an edited frame and its photo', () => {
+    store([damaged]);
+    updateShot('odd', 'f1', { notes: 'x' });
+    updateShot('odd', 'f2', { notes: 'y' });
+    const [first, second] = stored()[0].shots;
+    expect(first).toEqual({
+      id: 'f1',
+      frameNumber: 1,
+      source: 'manual',
+      mood: 'dim',
+      notes: 'x',
+    });
+    expect(second.photo.rotation).toBe(90);
+    expect(second.location).toEqual({ latitude: 1, longitude: 2 });
+  });
+
+  it('takes nothing from a sub-object that was replaced or removed', () => {
+    store([damaged]);
+    updateRoll('odd', { development: { developedAt: 'later' } });
+    updateShot('odd', 'f2', { photo: undefined, location: undefined });
+    expect(stored()[0].development).toEqual({ developedAt: 'later' });
+    expect(stored()[0].shots[1]).toEqual(frame('f2'));
+  });
+
+  it('copies the unreadable parts of a deleted roll first', () => {
+    store([damaged]);
+    deleteRoll('odd');
+    expect(stored()).toEqual([]);
+    expect(quarantined()).toHaveLength(3);
+  });
+});
